@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Traits\HasRoles;
+
+#[Fillable(['employee_id', 'name', 'email', 'nip', 'password', 'is_active', 'fcm_token', 'last_login_at'])]
+#[Hidden(['password', 'remember_token'])]
+class User extends Authenticatable implements FilamentUser
+{
+    /** @use HasFactory<UserFactory> */
+    use HasApiTokens, HasFactory, HasRoles, Notifiable;
+
+    public const ROLE_SUPERADMIN = 'superadmin';
+
+    public const ROLE_ADMIN_HR = 'admin_hr';
+
+    public const ROLE_ADMIN_PAYROLL = 'admin_payroll';
+
+    public const ROLE_SUPERVISOR = 'supervisor';
+
+    public const ROLE_PEGAWAI = 'pegawai';
+
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_active' => true,
+    ];
+
+    /**
+     * Role yang boleh masuk ke panel web admin.
+     *
+     * @var list<string>
+     */
+    public const PANEL_ROLES = [
+        self::ROLE_SUPERADMIN,
+        self::ROLE_ADMIN_HR,
+        self::ROLE_ADMIN_PAYROLL,
+        self::ROLE_SUPERVISOR,
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'password' => 'hashed',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Employee, $this>
+     */
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->is_active && $this->hasAnyRole(self::PANEL_ROLES);
+    }
+
+    /**
+     * Supervisor yang bukan admin hanya melihat data timnya.
+     */
+    public function isScopedToTeam(): bool
+    {
+        return $this->hasRole(self::ROLE_SUPERVISOR)
+            && ! $this->hasAnyRole([self::ROLE_SUPERADMIN, self::ROLE_ADMIN_HR, self::ROLE_ADMIN_PAYROLL]);
+    }
+}

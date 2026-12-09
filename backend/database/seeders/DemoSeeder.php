@@ -1,0 +1,163 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\AttendanceStatus;
+use App\Models\Area;
+use App\Models\Attendance;
+use App\Models\Branch;
+use App\Models\Client;
+use App\Models\Department;
+use App\Models\Employee;
+use App\Models\Position;
+use App\Models\Shift;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Seeder;
+
+class DemoSeeder extends Seeder
+{
+    /**
+     * Data contoh untuk uji coba (bukan untuk production).
+     */
+    public function run(): void
+    {
+        $jakarta = Branch::query()->firstOrCreate(['name' => 'Head Office Jakarta'], ['address' => 'Jakarta Selatan']);
+        $aceh = Branch::query()->firstOrCreate(['name' => 'Cabang Banda Aceh'], ['address' => 'Banda Aceh']);
+
+        $client = Client::query()->firstOrCreate(['name' => 'Head Office'], [
+            'address' => 'Jl. Raya Cilandak KKO No. 1 Jakarta Selatan 12550',
+        ]);
+        $bank = Client::query()->firstOrCreate(['name' => 'Klien Demo Bank'], ['address' => 'Banda Aceh']);
+
+        $headOffice = Area::query()->firstOrCreate(['name' => 'Head Office'], [
+            'client_id' => $client->id,
+            'branch_id' => $jakarta->id,
+            'address' => 'Jl. Raya Cilandak KKO No. 1 Jakarta Selatan 12550',
+            'latitude' => -6.2915000,
+            'longitude' => 106.8075000,
+            'radius_m' => 100,
+        ]);
+        $bnaOffice = Area::query()->firstOrCreate(['name' => 'BNA Office'], [
+            'client_id' => $bank->id,
+            'branch_id' => $aceh->id,
+            'address' => 'Jl. Al Ikhlas No. 16 Banda Aceh',
+            'latitude' => 5.5483000,
+            'longitude' => 95.3238000,
+            'radius_m' => 100,
+        ]);
+
+        $shiftIds = Shift::query()->pluck('id', 'name');
+        $headOffice->shifts()->syncWithoutDetaching([$shiftIds['Office Hour'], $shiftIds['CMO Pagi'], $shiftIds['CMO Malam']]);
+        $bnaOffice->shifts()->syncWithoutDetaching([$shiftIds['Ops. ATM'], $shiftIds['Ops. CIT']]);
+
+        $departments = Department::query()->pluck('id', 'code');
+        $positions = Position::query()->pluck('id', 'name');
+
+        $supervisor = $this->employee('A0100', 'Budi Santoso', 'Budi', $departments['SS'], $positions['Danru'], $jakarta->id, $headOffice->id, null, 'tetap');
+        $this->panelUser($supervisor, 'danru@zguard.local', User::ROLE_SUPERVISOR);
+
+        $this->employee('A0225', 'Sarifudin', 'Udin', $departments['SS'], $positions['Anggota'], $jakarta->id, $headOffice->id, $supervisor->id);
+        $this->employee('A0226', 'Rahmat Hidayat', 'Rahmat', $departments['SS'], $positions['Anggota'], $jakarta->id, $headOffice->id, $supervisor->id);
+        $this->employee('A1516', 'Diana Utami', 'Diana', $departments['HO'], $positions['Branch Manager'], $jakarta->id, $headOffice->id, null, 'tetap');
+        $this->employee('BA214', 'Maliki Akbar', 'Maliki', $departments['OPS'], $positions['Custody ATM'], $aceh->id, $bnaOffice->id, null);
+
+        $this->attendanceHistory();
+    }
+
+    /**
+     * Riwayat absensi 3 minggu terakhir (tanpa foto) agar dashboard dan laporan terisi.
+     */
+    private function attendanceHistory(): void
+    {
+        if (Attendance::query()->exists()) {
+            return;
+        }
+
+        mt_srand(2026);
+        $shifts = Shift::query()->get()->keyBy('name');
+        $shiftByNip = ['A0100' => 'Office Hour', 'A0225' => 'CMO Pagi', 'A0226' => 'CMO Pagi', 'A1516' => 'Office Hour', 'BA214' => 'Ops. ATM'];
+        $now = CarbonImmutable::now();
+
+        foreach (Employee::query()->whereIn('nip', array_keys($shiftByNip))->with('area')->get() as $employee) {
+            $shift = $shifts[$shiftByNip[$employee->nip]];
+
+            for ($daysAgo = 21; $daysAgo >= 0; $daysAgo--) {
+                $workDate = $now->subDays($daysAgo)->startOfDay();
+                if ($workDate->isSunday() || mt_rand(1, 100) <= 5) {
+                    continue;
+                }
+
+                [$start, $end] = $shift->scheduleFor($workDate);
+                $lateMinutes = mt_rand(1, 100) <= 15 ? $shift->late_tolerance_minutes + mt_rand(3, 45) : 0;
+                $checkIn = $lateMinutes > 0 ? $start->addMinutes($lateMinutes) : $start->subMinutes(mt_rand(5, 25));
+                if ($checkIn->isAfter($now)) {
+                    continue;
+                }
+                $checkOut = $end->addMinutes(mt_rand(0, 20));
+
+                Attendance::query()->create([
+                    'employee_id' => $employee->id,
+                    'work_date' => $workDate->toDateString(),
+                    'shift_id' => $shift->id,
+                    'area_id' => $employee->area_id,
+                    'scheduled_start' => $start,
+                    'scheduled_end' => $end,
+                    'check_in_at' => $checkIn,
+                    'check_in_lat' => $employee->area->latitude,
+                    'check_in_lng' => $employee->area->longitude,
+                    'check_in_distance_m' => mt_rand(3, 60),
+                    'check_out_at' => $checkOut->isAfter($now) ? null : $checkOut,
+                    'check_out_lat' => $checkOut->isAfter($now) ? null : $employee->area->latitude,
+                    'check_out_lng' => $checkOut->isAfter($now) ? null : $employee->area->longitude,
+                    'check_out_distance_m' => $checkOut->isAfter($now) ? null : mt_rand(3, 60),
+                    'status' => $lateMinutes > 0 ? AttendanceStatus::Terlambat : AttendanceStatus::Hadir,
+                    'late_minutes' => $lateMinutes,
+                    'note' => 'Data demo',
+                ]);
+            }
+        }
+    }
+
+    private function employee(
+        string $nip,
+        string $name,
+        string $nickname,
+        int $departmentId,
+        int $positionId,
+        int $branchId,
+        int $areaId,
+        ?int $supervisorId,
+        string $status = 'kontrak',
+    ): Employee {
+        $employee = Employee::query()->firstOrCreate(['nip' => $nip], [
+            'name' => $name,
+            'nickname' => $nickname,
+            'department_id' => $departmentId,
+            'position_id' => $positionId,
+            'branch_id' => $branchId,
+            'area_id' => $areaId,
+            'supervisor_id' => $supervisorId,
+            'employment_status' => $status,
+            'join_date' => '2020-01-01',
+            'contract_start' => '2025-01-01',
+            'contract_end' => '2027-12-31',
+        ]);
+
+        $user = User::query()->firstOrCreate(['nip' => $nip], [
+            'employee_id' => $employee->id,
+            'name' => $name,
+            'password' => 'password',
+        ]);
+        $user->assignRole(User::ROLE_PEGAWAI);
+
+        return $employee;
+    }
+
+    private function panelUser(Employee $employee, string $email, string $role): void
+    {
+        $user = $employee->user;
+        $user->update(['email' => $email]);
+        $user->assignRole($role);
+    }
+}

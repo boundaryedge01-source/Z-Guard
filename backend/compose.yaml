@@ -1,0 +1,23 @@
+# Database lokal untuk pengembangan: docker compose up -d
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-zguard}
+      MYSQL_USER: ${DB_USERNAME:-zguard}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-zguard}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      TZ: Asia/Jakarta
+    ports:
+      - "${FORWARD_DB_PORT:-3306}:3306"
+    volumes:
+      - zguard-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_ROOT_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  zguard-mysql:

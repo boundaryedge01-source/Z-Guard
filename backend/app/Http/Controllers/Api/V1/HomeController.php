@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Domain\Attendance\OpenAttendance;
+use App\Enums\AttendanceStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Resources\AttendanceResource;
+use App\Models\Attendance;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class HomeController extends Controller
+{
+    /**
+     * Data beranda: greeting, absensi aktif, rekap bulan, dan 7 hari terakhir.
+     */
+    public function __invoke(Request $request): JsonResponse
+    {
+        $employee = $request->user()->employee;
+        $now = CarbonImmutable::now();
+        $month = (int) $request->integer('month', $now->month);
+        $year = (int) $request->integer('year', $now->year);
+
+        $current = OpenAttendance::for($employee, $now)
+            ?? Attendance::query()->with(['shift', 'area'])
+                ->where('employee_id', $employee->id)
+                ->whereDate('work_date', $now->toDateString())
+                ->first();
+
+        $monthStatuses = Attendance::query()
+            ->where('employee_id', $employee->id)
+            ->whereYear('work_date', $year)
+            ->whereMonth('work_date', $month)
+            ->pluck('status');
+
+        $count = fn (AttendanceStatus ...$statuses): int => $monthStatuses
+            ->filter(fn (AttendanceStatus $status): bool => in_array($status, $statuses, true))
+            ->count();
+
+        $lastWeek = Attendance::query()
+            ->with('shift')
+            ->where('employee_id', $employee->id)
+            ->whereDate('work_date', '>=', $now->subDays(6)->toDateString())
+            ->orderByDesc('work_date')
+            ->get();
+
+        return response()->json([
+            'greeting' => $this->greeting($now),
+            'call_name' => $employee->call_name,
+            'server_time' => $now->toIso8601String(),
+            'current_attendance' => $current ? new AttendanceResource($current->loadMissing(['shift', 'area'])) : null,
+            'can_check_in' => $current === null,
+            'can_check_out' => $current !== null && $current->check_out_at === null,
+            'summary' => [
+                'month' => $month,
+                'year' => $year,
+                'hadir' => $count(AttendanceStatus::Hadir, AttendanceStatus::Terlambat),
+                'izin' => $count(AttendanceStatus::Izin, AttendanceStatus::Cuti),
+                'sakit' => $count(AttendanceStatus::Sakit),
+                'terlambat' => $count(AttendanceStatus::Terlambat),
+            ],
+            'last_week' => AttendanceResource::collection($lastWeek),
+        ]);
+    }
+
+    private function greeting(CarbonImmutable $now): string
+    {
+        return match (true) {
+            $now->hour >= 4 && $now->hour < 11 => 'Selamat Pagi',
+            $now->hour >= 11 && $now->hour < 15 => 'Selamat Siang',
+            $now->hour >= 15 && $now->hour < 18 => 'Selamat Sore',
+            default => 'Selamat Malam',
+        };
+    }
+}

@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Domain\Attendance;
+
+use App\Models\Employee;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\Geometry\Factories\RectangleFactory;
+use Intervention\Image\ImageManager;
+use Intervention\Image\Typography\FontFactory;
+
+class AttendancePhotoService
+{
+    public const DISK = 'local';
+
+    private const MAX_SIZE = 720;
+
+    private const JPEG_QUALITY = 70;
+
+    /**
+     * Kecilkan selfie, beri watermark nama, waktu, dan koordinat, lalu simpan ke disk privat.
+     *
+     * @return string path file di disk privat
+     */
+    public function store(UploadedFile $photo, Employee $employee, CarbonImmutable $takenAt, float $lat, float $lng, string $type): string
+    {
+        $image = ImageManager::usingDriver(Driver::class)
+            ->decodePath($photo->getRealPath())
+            ->scaleDown(self::MAX_SIZE, self::MAX_SIZE);
+
+        $bandHeight = 64;
+        $width = $image->width();
+        $height = $image->height();
+
+        $image->drawRectangle(function (RectangleFactory $rectangle) use ($width, $bandHeight, $height): void {
+            $rectangle->at(0, $height - $bandHeight);
+            $rectangle->size($width, $bandHeight);
+            $rectangle->background('rgba(0, 0, 0, 0.55)');
+        });
+
+        $label = $type === 'in' ? 'ABSEN MASUK' : 'ABSEN PULANG';
+        $lines = [
+            sprintf('%s  %s (%s)', $label, $employee->name, $employee->nip),
+            sprintf('%s WIB  |  %.6f, %.6f', $takenAt->format('d-m-Y H:i:s'), $lat, $lng),
+        ];
+
+        foreach ($lines as $index => $line) {
+            $image->text($line, 12, $height - $bandHeight + 24 + ($index * 24), function (FontFactory $font): void {
+                $font->filename(resource_path('fonts/DejaVuSans.ttf'));
+                $font->size(15);
+                $font->color('ffffff');
+            });
+        }
+
+        $path = sprintf('attendance/%s/%s-%s.jpg', $takenAt->format('Y/m'), $type, Str::uuid());
+        Storage::disk(self::DISK)->put($path, (string) $image->encodeUsingMediaType('image/jpeg', quality: self::JPEG_QUALITY));
+
+        return $path;
+    }
+}

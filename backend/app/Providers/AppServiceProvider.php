@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models\Area;
+use App\Models\Branch;
+use App\Models\Client;
+use App\Models\Department;
+use App\Models\Holiday;
+use App\Models\LeaveType;
+use App\Models\Position;
+use App\Models\Shift;
+use App\Models\User;
+use App\Policies\MasterDataPolicy;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        //
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        Gate::before(fn (User $user): ?bool => $user->is_active && $user->hasRole(User::ROLE_SUPERADMIN) ? true : null);
+
+        foreach ([Area::class, Branch::class, Client::class, Department::class, Holiday::class, LeaveType::class, Position::class, Shift::class] as $masterDataModel) {
+            Gate::policy($masterDataModel, MasterDataPolicy::class);
+        }
+
+        RateLimiter::for('login', fn (Request $request): Limit => Limit::perMinute(5)
+            ->by($request->input('nip').'|'.$request->ip())
+            ->response(fn () => response()->json(['message' => 'Terlalu banyak percobaan login. Coba lagi dalam 1 menit.'], 429)));
+
+        RateLimiter::for('attendance', fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->user()?->id));
+    }
+}
