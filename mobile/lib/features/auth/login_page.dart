@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
+import '../../core/branding.dart';
+import '../../core/config.dart';
 import '../../core/theme.dart';
 import 'auth_controller.dart';
 
@@ -51,6 +53,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final branding = ref.watch(brandingProvider).value;
+
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -63,18 +67,18 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(Icons.shield_rounded, size: 64, color: ZColors.primary),
+                    _BrandLogo(url: branding?.logoUrl),
                     const SizedBox(height: 12),
-                    const Text(
-                      'Z-Guard',
+                    Text(
+                      branding?.brandName ?? AppConfig.appName,
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: ZColors.text),
+                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: ZColors.text),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'PT. Zeta Karya CIGS',
+                    Text(
+                      branding?.companyName ?? AppConfig.companyName,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: ZColors.muted),
+                      style: const TextStyle(color: ZColors.muted),
                     ),
                     const SizedBox(height: 32),
                     TextFormField(
@@ -136,6 +140,26 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _BrandLogo extends StatelessWidget {
+  const _BrandLogo({this.url});
+
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Icon(Icons.shield_rounded, size: 64, color: ZColors.primary);
+    final logoUrl = url;
+    if (logoUrl == null) {
+      return fallback;
+    }
+
+    return SizedBox(
+      height: 72,
+      child: Image.network(logoUrl, fit: BoxFit.contain, errorBuilder: (_, _, _) => fallback),
     );
   }
 }

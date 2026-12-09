@@ -13,6 +13,7 @@ services:
       - "${FORWARD_DB_PORT:-3306}:3306"
     volumes:
       - zguard-mysql:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/01-tenant-grants.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_ROOT_PASSWORD:-root}"]
       interval: 5s

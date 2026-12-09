@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Providers\Filament;
+
+use App\Filament\AvatarProviders\InitialsAvatarProvider;
+use App\Http\Middleware\EnsureCentralDomain;
+use Filament\Http\Middleware\Authenticate;
+use Filament\Http\Middleware\AuthenticateSession;
+use Filament\Http\Middleware\DisableBladeIconComponents;
+use Filament\Http\Middleware\DispatchServingFilamentEvent;
+use Filament\Pages\Dashboard;
+use Filament\Panel;
+use Filament\PanelProvider;
+use Filament\Support\Colors\Color;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+
+/**
+ * Panel pemilik SaaS di domain pusat: kelola perusahaan penyewa, masa sewa, dan branding.
+ */
+class OwnerPanelProvider extends PanelProvider
+{
+    public function panel(Panel $panel): Panel
+    {
+        return $panel
+            ->id('owner')
+            ->path('owner')
+            ->login()
+            ->authGuard('owner')
+            ->brandName(fn (): string => config('app.name').' · Pemilik')
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
+            ->colors([
+                'primary' => Color::Emerald,
+                'gray' => Color::Slate,
+            ])
+            ->databaseNotifications(false)
+            ->discoverResources(in: app_path('Filament/Owner/Resources'), for: 'App\Filament\Owner\Resources')
+            ->pages([
+                Dashboard::class,
+            ])
+            ->discoverWidgets(in: app_path('Filament/Owner/Widgets'), for: 'App\Filament\Owner\Widgets')
+            ->middleware([
+                EnsureCentralDomain::class,
+            ], isPersistent: true)
+            ->middleware([
+                DisableBladeIconComponents::class,
+                EncryptCookies::class,
+                AddQueuedCookiesToResponse::class,
+                StartSession::class,
+                ShareErrorsFromSession::class,
+                PreventRequestForgery::class,
+                AuthenticateSession::class,
+                SubstituteBindings::class,
+                DispatchServingFilamentEvent::class,
+            ])
+            ->authMiddleware([
+                Authenticate::class,
+            ]);
+    }
+}

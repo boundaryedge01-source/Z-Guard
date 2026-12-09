@@ -3,6 +3,8 @@
 namespace App\Providers\Filament;
 
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
+use App\Http\Middleware\EnsureTenantIsAccessible;
+use App\Models\Tenant;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -19,6 +21,8 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain;
+use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -29,10 +33,12 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->brandName('Z-Guard')
+            ->brandName(fn (): string => self::currentTenant()?->brandName() ?? config('app.name'))
+            ->brandLogo(fn (): ?string => self::currentTenant()?->logoUrl())
+            ->brandLogoHeight('2.25rem')
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
-            ->colors([
-                'primary' => Color::Indigo,
+            ->colors(fn (): array => [
+                'primary' => Color::hex(self::currentTenant()?->primaryColor() ?? Tenant::DEFAULT_PRIMARY_COLOR),
                 'gray' => Color::Slate,
             ])
             ->maxContentWidth(Width::Full)
@@ -51,6 +57,11 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->middleware([
+                InitializeTenancyByDomainOrSubdomain::class,
+                PreventAccessFromCentralDomains::class,
+                EnsureTenantIsAccessible::class,
+            ], isPersistent: true)
+            ->middleware([
                 DisableBladeIconComponents::class,
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -64,5 +75,15 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ]);
+    }
+
+    /**
+     * Panel admin selalu berjalan di domain tenant; nama, logo, dan warna mengikuti tenant.
+     */
+    private static function currentTenant(): ?Tenant
+    {
+        $tenant = tenant();
+
+        return $tenant instanceof Tenant ? $tenant : null;
     }
 }

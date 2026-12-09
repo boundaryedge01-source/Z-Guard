@@ -3,6 +3,7 @@
 namespace App\Imports;
 
 use App\Domain\Employees\EmployeeAccountService;
+use App\Domain\Tenancy\EmployeeQuota;
 use App\Enums\EmploymentStatus;
 use App\Models\Area;
 use App\Models\Branch;
@@ -107,6 +108,10 @@ class EmployeesImport implements ToCollection, WithHeadingRow
         DB::transaction(function () use ($data, $attributes): void {
             $employee = Employee::withTrashed()->firstOrNew(['nip' => (string) $data['nip']]);
             $isNew = ! $employee->exists;
+
+            if ($isNew || $employee->trashed()) {
+                app(EmployeeQuota::class)->ensureAvailable();
+            }
 
             $employee->fill($attributes);
             if ($employee->trashed()) {

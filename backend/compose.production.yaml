@@ -1,0 +1,63 @@
+# Produksi di VPS: docker compose -f compose.production.yaml up -d --build
+# Isi .env dari .env.production.example terlebih dahulu. Panduan lengkap: docs/Deploy_VPS.md
+services:
+  app:
+    build: .
+    image: zguard-app
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - storage:/app/storage
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  queue:
+    image: zguard-app
+    restart: unless-stopped
+    env_file: .env
+    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600"]
+    volumes:
+      - storage:/app/storage
+    depends_on:
+      - app
+
+  scheduler:
+    image: zguard-app
+    restart: unless-stopped
+    env_file: .env
+    command: ["php", "artisan", "schedule:work"]
+    volumes:
+      - storage:/app/storage
+    depends_on:
+      - app
+
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      TZ: Asia/Jakarta
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/01-tenant-grants.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${DB_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  storage:
+  caddy-data:
+  caddy-config:
+  mysql-data:

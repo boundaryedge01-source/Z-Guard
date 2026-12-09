@@ -112,7 +112,7 @@ class _TodayCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [ZColors.primary, ZColors.primaryDark]),
+        gradient: LinearGradient(colors: [ZColors.primary, ZColors.primaryDark]),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(

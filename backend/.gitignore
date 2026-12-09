@@ -28,3 +28,6 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+/database/tenant_*
+/database/testing_tenant_*
+/storage/tenant_*

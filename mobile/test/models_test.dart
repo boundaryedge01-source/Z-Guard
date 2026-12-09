@@ -1,8 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zguard/core/api_client.dart';
+import 'package:zguard/core/branding.dart';
 import 'package:zguard/core/format.dart';
 import 'package:zguard/core/models.dart';
+import 'package:zguard/core/theme.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'fakes.dart';
@@ -111,5 +114,23 @@ void main() {
     expect(Fmt.minutes(338), '5 jam 38 menit');
     expect(Fmt.distance(1674), '1.7 km');
     expect(Fmt.distance(87.4), '87 m');
+  });
+
+  test('parses the white-label primary color and falls back on invalid values', () {
+    expect(parseHexColor('#B91C1C'), const Color(0xFFB91C1C));
+    expect(parseHexColor('B91C1C'), const Color(0xFFB91C1C));
+    expect(parseHexColor('merah'), const Color(0xFF4F46E5));
+  });
+
+  test('parses branding from the API', () {
+    final branding = Branding.fromJson({
+      'company_name': 'PT Acme Security',
+      'brand_name': 'Acme Guard',
+      'primary_color': '#B91C1C',
+      'logo_url': null,
+    });
+
+    expect(branding.brandName, 'Acme Guard');
+    expect(branding.logoUrl, isNull);
   });
 }

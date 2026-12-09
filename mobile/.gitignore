@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# White label: file sementara build & kunci rilis per perusahaan (jangan di-commit)
+/android/tenant.properties
+/tenants/*/key.properties
+/tenants/*/*.jks
+/tenants/*/*.keystore

@@ -33,16 +33,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Gate::before(fn (User $user): ?bool => $user->is_active && $user->hasRole(User::ROLE_SUPERADMIN) ? true : null);
+        Gate::before(fn (mixed $user): ?bool => $user instanceof User && $user->is_active && $user->hasRole(User::ROLE_SUPERADMIN) ? true : null);
 
         foreach ([Area::class, Branch::class, Client::class, Department::class, Holiday::class, LeaveType::class, Position::class, Shift::class] as $masterDataModel) {
             Gate::policy($masterDataModel, MasterDataPolicy::class);
         }
 
         RateLimiter::for('login', fn (Request $request): Limit => Limit::perMinute(5)
-            ->by($request->input('nip').'|'.$request->ip())
+            ->by(tenant('id').'|'.$request->input('nip').'|'.$request->ip())
             ->response(fn () => response()->json(['message' => 'Terlalu banyak percobaan login. Coba lagi dalam 1 menit.'], 429)));
 
-        RateLimiter::for('attendance', fn (Request $request): Limit => Limit::perMinute(10)->by((string) $request->user()?->id));
+        RateLimiter::for('attendance', fn (Request $request): Limit => Limit::perMinute(10)->by(tenant('id').'|'.$request->user()?->id));
     }
 }

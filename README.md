@@ -1,13 +1,30 @@
 # Z-Guard — Sistem Manajemen Perusahaan
 
-HRIS untuk **PT. Zeta Karya CIGS** (BUJP & outsourcing): web admin + aplikasi Android pegawai.
-Rancangan lengkap ada di [`docs/Rancangan_Sistem_ZGuard.md`](docs/Rancangan_Sistem_ZGuard.md).
+HRIS untuk perusahaan BUJP & outsourcing: web admin + aplikasi Android pegawai. Dibangun untuk
+**PT. Zeta Karya CIGS** dan disewakan ke perusahaan lain sebagai **white label**: satu server, database dan
+subdomain terpisah per perusahaan, nama/logo/warna dan APK masing-masing.
+
+- Rancangan sistem: [`docs/Rancangan_Sistem_ZGuard.md`](docs/Rancangan_Sistem_ZGuard.md)
+- Deploy ke VPS & menambah perusahaan penyewa: [`docs/Deploy_VPS.md`](docs/Deploy_VPS.md)
 
 | Folder | Isi |
 | --- | --- |
 | `backend/` | Laravel 13 (PHP 8.3) — REST API `/api/v1` untuk aplikasi + web admin Filament 5 di `/admin` |
 | `mobile/` | Flutter — aplikasi Android pegawai (absensi) |
-| `docs/` | Dokumen rancangan sistem |
+| `docs/` | Dokumen rancangan sistem dan panduan deploy |
+
+## Multi-perusahaan (white label)
+
+| Bagian | Alamat | Isi |
+| --- | --- | --- |
+| Panel pemilik | `https://<domain-pusat>/owner` | Daftarkan perusahaan penyewa (database dibuat otomatis), masa sewa, kuota pegawai, aktif/nonaktif, branding |
+| Web admin perusahaan | `https://<kode>.<domain-pusat>/admin` atau domain sendiri | Semua fitur HRIS, dengan nama/logo/warna perusahaan |
+| API aplikasi | `https://<kode>.<domain-pusat>/api/v1` | Setiap APK diarahkan ke subdomain perusahaannya |
+
+- Data tiap perusahaan terpisah total: database MySQL sendiri (`tenant_<kode>`), folder file sendiri, sesi login dan token tidak berlaku di perusahaan lain.
+- Perusahaan yang dinonaktifkan atau masa sewanya habis langsung tertolak (web & aplikasi); datanya tetap tersimpan.
+- Kuota pegawai per paket dicek saat tambah pegawai dan import Excel.
+- HTTPS otomatis untuk setiap subdomain/domain terdaftar (Caddy on-demand TLS).
 
 ## Status: Fase 1 (Absensi)
 
@@ -38,19 +55,25 @@ composer install
 cp .env.example .env
 php artisan key:generate
 docker compose up -d            # MySQL 8.4 di port 3306 (user/db: zguard)
-php artisan migrate --seed      # role, master data, superadmin, + data demo (selain production)
-php artisan serve               # http://localhost:8000/admin
+php artisan migrate --seed      # pemilik demo + perusahaan "demo" (database tenant_demo) berisi data contoh
+php artisan serve               # panel pemilik: http://localhost:8000/owner
+                                # web admin perusahaan demo: http://demo.localhost:8000/admin
 ```
 
-Akun awal (ubah lewat env `SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD` sebelum seeding di production):
+Di produksi, seeder tidak membuat data demo; gunakan `php artisan zguard:owner-create` dan
+`php artisan zguard:tenant-create` (lihat [`docs/Deploy_VPS.md`](docs/Deploy_VPS.md)).
+
+Akun demo lokal:
 
 | Akun | Login | Password |
 | --- | --- | --- |
-| Superadmin (web) | `admin@zguard.local` | `password` |
+| Pemilik SaaS (`localhost:8000/owner`) | `owner@zguard.local` | `password` |
+| Superadmin perusahaan demo (`demo.localhost:8000/admin`) | `admin@zguard.local` | `password` |
 | Supervisor demo (web) | `danru@zguard.local` | `password` |
 | Pegawai demo (aplikasi) | NIP `A0225`, `A0226`, `A1516`, `BA214`, `A0100` | `password` |
 
-Test: `php artisan test` (SQLite in-memory; juga sudah dijalankan di MySQL 8.4).
+Test: `php artisan test`. Setiap test berjalan di perusahaan uji `test.localhost` dengan database SQLite sendiri
+(termasuk test isolasi data antarperusahaan dan panel pemilik). Alur multi-tenant juga sudah dicoba manual di MySQL 8.4.
 
 ## Menjalankan aplikasi Android
 
@@ -59,19 +82,24 @@ Kebutuhan: Flutter 3.50+ (Dart 3.14), Android SDK, HP/emulator Android 8.0+ (min
 ```bash
 cd mobile
 flutter pub get
-flutter run                                           # emulator → http://10.0.2.2:8000/api/v1
-flutter run --dart-define=API_URL=http://192.168.1.10:8000/api/v1   # HP fisik di jaringan yang sama
-flutter build apk --release --dart-define=API_URL=https://domain-anda/api/v1
+flutter run                                  # emulator → http://10.0.2.2:8000/api/v1 (perusahaan demo)
+dart run tool/build_tenant.dart demo         # APK rilis untuk satu perusahaan → build/tenants/demo/
 ```
+
+Satu APK per perusahaan: nama aplikasi, `applicationId`, ikon, warna, alamat server, dan kunci tanda tangan diatur
+di `mobile/tenants/<kode>/` (lihat [`docs/Deploy_VPS.md`](docs/Deploy_VPS.md#8-apk-per-perusahaan)). HP fisik di
+jaringan yang sama: tambahkan IP komputer (mis. `192.168.1.10`) sebagai domain perusahaan demo di panel pemilik, lalu
+`flutter run --dart-define=API_URL=http://192.168.1.10:8000/api/v1`.
 
 Build rilis wajib memakai HTTPS (HTTP hanya diizinkan di build debug). Test: `flutter analyze` dan `flutter test`.
 
 ## API v1
 
-Semua endpoint memakai header `Accept: application/json`; selain login wajib `Authorization: Bearer <token>`.
+Semua endpoint ada di domain perusahaan (`<kode>.<domain-pusat>`) dan memakai header `Accept: application/json`; selain branding & login wajib `Authorization: Bearer <token>`.
 
 | Method | Endpoint | Keterangan |
 | --- | --- | --- |
+| GET | `/api/v1/branding` | Nama perusahaan, nama aplikasi, warna, logo (tanpa login) |
 | POST | `/api/v1/auth/login` | `nip`, `password`, `device_name` → `token`, `employee` (maks. 5 percobaan/menit) |
 | POST | `/api/v1/auth/logout` | Cabut token |
 | GET | `/api/v1/me` | Profil pegawai + area (titik & radius) |

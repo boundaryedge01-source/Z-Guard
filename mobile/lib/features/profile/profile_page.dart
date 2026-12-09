@@ -127,7 +127,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   ),
                   const SizedBox(height: 16),
                   const Text(
-                    '${AppConfig.appName} · PT. Zeta Karya CIGS',
+                    '${AppConfig.appName} · ${AppConfig.companyName}',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: ZColors.muted, fontSize: 12),
                   ),

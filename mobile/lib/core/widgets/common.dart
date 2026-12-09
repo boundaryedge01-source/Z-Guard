@@ -112,7 +112,7 @@ class Avatar extends StatelessWidget {
 
     return CircleAvatar(
       radius: radius,
-      backgroundColor: const Color(0xFFE0E7FF),
+      backgroundColor: ZColors.primaryLight,
       child: url == null
           ? Text(_initials, style: TextStyle(color: ZColors.primaryDark, fontWeight: FontWeight.w700, fontSize: radius * 0.7))
           : ClipOval(child: AuthImage(url, width: radius * 2, height: radius * 2)),

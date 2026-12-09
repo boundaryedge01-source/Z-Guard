@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zguard/app.dart';
+import 'package:zguard/core/branding.dart';
 import 'package:zguard/core/token_storage.dart';
 import 'package:zguard/features/auth/auth_repository.dart';
 import 'package:zguard/features/home/home_repository.dart';
@@ -18,6 +19,7 @@ void main() {
     String? storedToken,
     Map<String, dynamic>? home,
     FakeAuthRepository? auth,
+    Branding? branding,
   }) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
@@ -31,6 +33,7 @@ void main() {
           tokenStorageProvider.overrideWithValue(MemoryTokenStorage(storedToken)),
           authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
           homeRepositoryProvider.overrideWithValue(FakeHomeRepository(home ?? homeResponse())),
+          brandingProvider.overrideWith((ref) async => branding),
         ],
         child: const ZGuardApp(),
       ),
@@ -43,6 +46,16 @@ void main() {
 
     expect(find.text('Z-Guard'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
+  });
+
+  testWidgets('shows the company branding from the server on the login screen', (tester) async {
+    await pumpApp(
+      tester,
+      branding: const Branding(companyName: 'PT Acme Security', brandName: 'Acme Guard', primaryColor: '#B91C1C'),
+    );
+
+    expect(find.text('Acme Guard'), findsOneWidget);
+    expect(find.text('PT Acme Security'), findsOneWidget);
   });
 
   testWidgets('validates empty login fields', (tester) async {

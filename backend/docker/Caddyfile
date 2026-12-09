@@ -1,0 +1,33 @@
+# HTTPS otomatis untuk domain pusat, semua subdomain tenant, dan domain sendiri milik tenant.
+# Sertifikat diterbitkan saat domain pertama kali diakses (on-demand TLS), setelah aplikasi
+# mengonfirmasi domain itu terdaftar lewat /_tls/allowed. Tidak perlu sertifikat wildcard/DNS API.
+{
+	email {$ACME_EMAIL}
+
+	on_demand_tls {
+		ask http://127.0.0.1:8081/_tls/allowed
+	}
+
+	frankenphp
+}
+
+# Hanya untuk pemeriksaan domain oleh Caddy sendiri (tidak bisa diakses dari luar).
+http://127.0.0.1:8081 {
+	bind 127.0.0.1
+	root * /app/public
+	php_server
+}
+
+http:// {
+	redir https://{host}{uri} permanent
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+
+	root * /app/public
+	encode zstd br gzip
+	php_server
+}

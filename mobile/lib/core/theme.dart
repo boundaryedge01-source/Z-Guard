@@ -1,13 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'config.dart';
 import 'models.dart';
 
-/// Warna & tema Z-Guard: kartu putih di latar abu muda, aksen biru-ungu.
+/// Ubah `#RRGGBB` menjadi [Color]; nilai tidak valid memakai warna bawaan.
+Color parseHexColor(String hex, {Color fallback = const Color(0xFF4F46E5)}) {
+  final value = hex.replaceFirst('#', '');
+  if (!RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(value)) {
+    return fallback;
+  }
+
+  return Color(int.parse('FF$value', radix: 16));
+}
+
+/// Warna & tema aplikasi: kartu putih di latar abu muda, aksen warna utama perusahaan.
 class ZColors {
   const ZColors._();
 
-  static const primary = Color(0xFF4F46E5);
-  static const primaryDark = Color(0xFF3730A3);
+  /// Warna utama perusahaan (white label), dari `--dart-define=PRIMARY_COLOR`.
+  static final Color primary = parseHexColor(AppConfig.primaryColor);
+  static final Color primaryDark = Color.lerp(primary, Colors.black, 0.3)!;
+  static final Color primaryLight = Color.lerp(primary, Colors.white, 0.85)!;
   static const background = Color(0xFFF4F5FA);
   static const surface = Colors.white;
   static const text = Color(0xFF1E1B4B);
@@ -75,9 +88,9 @@ ThemeData buildTheme() {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
-    navigationBarTheme: const NavigationBarThemeData(
+    navigationBarTheme: NavigationBarThemeData(
       backgroundColor: ZColors.surface,
-      indicatorColor: Color(0xFFE0E7FF),
+      indicatorColor: ZColors.primaryLight,
     ),
   );
 }

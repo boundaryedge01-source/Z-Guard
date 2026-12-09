@@ -2,12 +2,26 @@
 
 use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\ShiftController;
 use Illuminate\Support\Facades\Route;
+use Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain;
+use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
 
-Route::prefix('v1')->name('api.v1.')->group(function (): void {
+/*
+| API aplikasi pegawai. Selalu berjalan dalam konteks tenant (subdomain/domain perusahaan),
+| sehingga setiap perusahaan memakai database-nya sendiri.
+*/
+
+Route::prefix('v1')->name('api.v1.')->middleware([
+    InitializeTenancyByDomainOrSubdomain::class,
+    PreventAccessFromCentralDomains::class,
+    'tenant.accessible',
+])->group(function (): void {
+    Route::get('branding', BrandingController::class)->name('branding');
+
     Route::post('auth/login', [AuthController::class, 'login'])
         ->middleware('throttle:login')
         ->name('auth.login');

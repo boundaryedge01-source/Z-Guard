@@ -14,6 +14,9 @@ use App\Models\Department;
 use App\Models\Employee;
 use App\Models\Position;
 use App\Models\User;
+use Database\Seeders\DemoSeeder;
+use Database\Seeders\SuperadminSeeder;
+use Database\Seeders\TenantDatabaseSeeder;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -38,7 +41,7 @@ dataset('admin pages', [
 ]);
 
 it('lets superadmin open every admin page', function (string $url) {
-    $this->seed();
+    $this->seed([TenantDatabaseSeeder::class, SuperadminSeeder::class, DemoSeeder::class]);
 
     $this->actingAs(User::where('email', 'admin@zguard.local')->firstOrFail())
         ->get($url)
@@ -155,7 +158,7 @@ it('resets an employee password and revokes app sessions', function () {
 
 it('imports employees from the excel template', function () {
     Storage::fake('local');
-    $this->seed();
+    $this->seed([TenantDatabaseSeeder::class, SuperadminSeeder::class, DemoSeeder::class]);
     $this->actingAs(User::where('email', 'admin@zguard.local')->firstOrFail());
 
     $content = Excel::raw(new EmployeesTemplateExport, Maatwebsite\Excel\Excel::XLSX);
@@ -176,7 +179,7 @@ it('imports employees from the excel template', function () {
 
 it('reports rows that reference unknown master data', function () {
     Storage::fake('local');
-    $this->seed();
+    $this->seed([TenantDatabaseSeeder::class, SuperadminSeeder::class, DemoSeeder::class]);
 
     $import = new EmployeesImport(app(EmployeeAccountService::class));
     $import->collection(collect([
