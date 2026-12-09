@@ -11,7 +11,7 @@ use Spatie\Permission\PermissionRegistrar;
 class RoleSeeder extends Seeder
 {
     /**
-     * Daftar permission per modul Fase 1.
+     * Daftar permission per modul.
      *
      * @var list<string>
      */
@@ -24,6 +24,9 @@ class RoleSeeder extends Seeder
         'attendances.manage',
         'admins.manage',
         'settings.manage',
+        'requests.view',
+        'requests.manage',
+        'approval_flows.manage',
     ];
 
     /**
@@ -41,10 +44,10 @@ class RoleSeeder extends Seeder
             User::ROLE_SUPERADMIN => self::PERMISSIONS,
             User::ROLE_ADMIN_HR => [
                 'dashboard.view', 'master_data.manage', 'employees.view', 'employees.manage',
-                'attendances.view', 'attendances.manage',
+                'attendances.view', 'attendances.manage', 'requests.view', 'requests.manage', 'approval_flows.manage',
             ],
-            User::ROLE_ADMIN_PAYROLL => ['dashboard.view', 'employees.view', 'attendances.view'],
-            User::ROLE_SUPERVISOR => ['dashboard.view', 'employees.view', 'attendances.view'],
+            User::ROLE_ADMIN_PAYROLL => ['dashboard.view', 'employees.view', 'attendances.view', 'requests.view'],
+            User::ROLE_SUPERVISOR => ['dashboard.view', 'employees.view', 'attendances.view', 'requests.view'],
             User::ROLE_PEGAWAI => [],
         ];
 

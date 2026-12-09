@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Domain\Approvals\Approvable;
+use App\Domain\Approvals\ApprovalService;
+use App\Domain\Overtime\OvertimeCalculator;
+use App\Models\ApprovalStep;
+use App\Models\AttendanceCorrection;
+use App\Models\LeaveRequest;
+use App\Models\OvertimeRequest;
+use App\Models\Resignation;
+use App\Models\Setting;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * Bentuk JSON bersama untuk semua jenis pengajuan (izin, lembur, resign, koreksi).
+ *
+ * @property-read Model&Approvable $resource
+ */
+class RequestResource extends JsonResource
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        $model = $this->resource;
+        $type = $model->requestType();
+        $user = $request->user();
+        $isOwner = $user?->employee_id !== null && $user->employee_id === $model->employee_id;
+        $editable = $model->isEditable();
+
+        return [
+            'id' => $model->getKey(),
+            'type' => $type->value,
+            'type_label' => $type->label(),
+            'status' => $model->status->value,
+            'status_label' => $model->status->label(),
+            'summary' => $model->summary(),
+            'reason' => $model->reason,
+            'employee' => [
+                'id' => $model->employee?->id,
+                'nip' => $model->employee?->nip,
+                'name' => $model->employee?->name,
+                'position' => $model->employee?->position?->name,
+                'department' => $model->employee?->department?->name,
+            ],
+            'details' => $this->details($model),
+            'attachment_url' => $model->attachment_path
+                ? route('api.v1.requests.attachment', [$type->value, $model->getKey()])
+                : null,
+            'current_step' => $model->current_step,
+            'steps' => $model->approvalSteps->map(fn (ApprovalStep $step): array => [
+                'sequence' => $step->sequence,
+                'label' => $step->label,
+                'status' => $step->status->value,
+                'status_label' => $step->status->label(),
+                'acted_by' => $step->actor?->name,
+                'is_override' => $step->is_override,
+                'note' => $step->note,
+                'acted_at' => $step->acted_at?->toIso8601String(),
+            ])->values(),
+            'can_edit' => $isOwner && $editable,
+            'can_cancel' => $isOwner && $editable,
+            'can_approve' => $user !== null && ! $isOwner && app(ApprovalService::class)->canAct($model, $user),
+            'submitted_at' => $model->created_at?->toIso8601String(),
+            'decided_at' => $model->decided_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function details(Model $model): array
+    {
+        return match (true) {
+            $model instanceof LeaveRequest => [
+                'leave_type' => [
+                    'id' => $model->leaveType?->id,
+                    'name' => $model->leaveType?->name,
+                    'deducts_salary' => (bool) $model->leaveType?->deducts_salary,
+                ],
+                'start_date' => $model->start_date->toDateString(),
+                'end_date' => $model->end_date->toDateString(),
+                'days' => $model->days,
+            ],
+            $model instanceof OvertimeRequest => [
+                'work_date' => $model->work_date->toDateString(),
+                'start_at' => $model->start_at->toIso8601String(),
+                'end_at' => $model->end_at->toIso8601String(),
+                'start_time' => $model->start_at->format('H:i'),
+                'end_time' => $model->end_at->format('H:i'),
+                'minutes' => $model->minutes,
+                'hours_label' => $model->hoursLabel(),
+                'day_type' => $model->day_type->value,
+                'day_type_label' => $model->day_type->label(),
+                'multipliers' => OvertimeCalculator::breakdown(
+                    $model->minutes,
+                    $model->day_type,
+                    (int) Setting::get('overtime.workdays_per_week', 6),
+                ),
+            ],
+            $model instanceof Resignation => [
+                'last_working_date' => $model->last_working_date->toDateString(),
+                'applied_at' => $model->applied_at?->toIso8601String(),
+            ],
+            $model instanceof AttendanceCorrection => [
+                'work_date' => $model->work_date->toDateString(),
+                'shift' => $model->shift ? ['id' => $model->shift->id, 'name' => $model->shift->name] : null,
+                'requested_status' => $model->requested_status->value,
+                'requested_status_label' => $model->requested_status->label(),
+                'requested_check_in' => $model->requested_check_in ? substr($model->requested_check_in, 0, 5) : null,
+                'requested_check_out' => $model->requested_check_out ? substr($model->requested_check_out, 0, 5) : null,
+            ],
+            default => [],
+        };
+    }
+}

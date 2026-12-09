@@ -5,7 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 
 /**
- * Data awal setiap database tenant baru: role & permission serta master data bawaan.
+ * Data awal setiap database tenant baru: role & permission, master data, dan alur approval bawaan.
  */
 class TenantDatabaseSeeder extends Seeder
 {
@@ -14,6 +14,7 @@ class TenantDatabaseSeeder extends Seeder
         $this->call([
             RoleSeeder::class,
             MasterDataSeeder::class,
+            ApprovalFlowSeeder::class,
         ]);
     }
 }

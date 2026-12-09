@@ -28,6 +28,16 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    /*
+    | Push notification Firebase Cloud Messaging (HTTP v1). Kosongkan untuk mematikan push;
+    | notifikasi tetap tersimpan di aplikasi dan web admin.
+    | FCM_CREDENTIALS: path file JSON service account, atau isi JSON-nya langsung.
+    */
+    'fcm' => [
+        'project_id' => env('FCM_PROJECT_ID'),
+        'credentials' => env('FCM_CREDENTIALS'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Domain\Requests;
+
+use App\Enums\RequestType;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/**
+ * Lampiran pengajuan (surat dokter, undangan, dll.) di disk privat tenant.
+ */
+class RequestAttachmentService
+{
+    public const DISK = 'local';
+
+    /**
+     * Aturan validasi bersama: foto atau PDF, maksimal 5 MB.
+     *
+     * @var list<string>
+     */
+    public const RULES = ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'];
+
+    public function store(UploadedFile $file, RequestType $type): string
+    {
+        $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'bin');
+        $path = sprintf('requests/%s/%s/%s.%s', $type->value, now()->format('Y/m'), Str::uuid(), $extension);
+
+        Storage::disk(self::DISK)->put($path, (string) file_get_contents($file->getRealPath()));
+
+        return $path;
+    }
+
+    public function replace(?string $oldPath, UploadedFile $file, RequestType $type): string
+    {
+        $path = $this->store($file, $type);
+        $this->delete($oldPath);
+
+        return $path;
+    }
+
+    public function delete(?string $path): void
+    {
+        if (filled($path)) {
+            Storage::disk(self::DISK)->delete($path);
+        }
+    }
+}

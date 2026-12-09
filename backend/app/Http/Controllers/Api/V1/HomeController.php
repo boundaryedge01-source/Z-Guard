@@ -2,17 +2,22 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Approvals\ApprovalService;
 use App\Domain\Attendance\OpenAttendance;
 use App\Enums\AttendanceStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AttendanceResource;
+use App\Models\ApprovalStep;
 use App\Models\Attendance;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class HomeController extends Controller
 {
+    public function __construct(private ApprovalService $approvals) {}
+
     /**
      * Data beranda: greeting, absensi aktif, rekap bulan, dan 7 hari terakhir.
      */
@@ -62,7 +67,23 @@ class HomeController extends Controller
                 'terlambat' => $count(AttendanceStatus::Terlambat),
             ],
             'last_week' => AttendanceResource::collection($lastWeek),
+            'pending_approvals' => $this->approvals->pendingFor($request->user())->count(),
+            'is_approver' => $this->isApprover($request),
+            'unread_notifications' => $request->user()->unreadNotifications()->count(),
         ]);
+    }
+
+    /**
+     * Menu Approval tampil untuk atasan (punya anak buah), admin, atau yang pernah/sedang jadi approver.
+     */
+    private function isApprover(Request $request): bool
+    {
+        $user = $request->user();
+
+        return $user->employee->subordinates()->exists()
+            || $user->hasAnyRole([User::ROLE_SUPERADMIN, User::ROLE_ADMIN_HR])
+            || $this->approvals->pendingFor($user)->exists()
+            || ApprovalStep::query()->where('acted_by', $user->id)->exists();
     }
 
     private function greeting(CarbonImmutable $now): string

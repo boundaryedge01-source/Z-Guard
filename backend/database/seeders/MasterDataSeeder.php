@@ -12,6 +12,24 @@ use Illuminate\Database\Seeder;
 class MasterDataSeeder extends Seeder
 {
     /**
+     * Pengaturan bawaan setiap perusahaan; nilai yang sudah diubah HR tidak ditimpa.
+     *
+     * @var array<string, string>
+     */
+    public const DEFAULT_SETTINGS = [
+        'company_name' => 'PT. Zeta Karya CIGS',
+        'attendance.check_in_open_minutes' => '120',
+        'attendance.late_deduction_enabled' => '0',
+        'attendance.correction_max_days' => '30',
+        'leave.annual_days' => '12',
+        'leave.exclude_weekends' => '0',
+        'leave.max_backdate_days' => '7',
+        'overtime.max_backdate_days' => '7',
+        'overtime.workdays_per_week' => '6',
+        'resignation.notice_days' => '30',
+    ];
+
+    /**
      * Data master bawaan: divisi, jabatan, shift, jenis izin, pengaturan.
      */
     public function run(): void
@@ -65,12 +83,12 @@ class MasterDataSeeder extends Seeder
             ]);
         }
 
-        $settings = [
-            'company_name' => 'PT. Zeta Karya CIGS',
-            'attendance.check_in_open_minutes' => '120',
-            'attendance.late_deduction_enabled' => '0',
-        ];
-        foreach ($settings as $key => $value) {
+        self::seedSettings();
+    }
+
+    public static function seedSettings(): void
+    {
+        foreach (self::DEFAULT_SETTINGS as $key => $value) {
             Setting::query()->firstOrCreate(['key' => $key], ['value' => $value]);
         }
     }

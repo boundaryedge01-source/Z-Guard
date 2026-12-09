@@ -1,10 +1,18 @@
 <?php
 
+use App\Enums\RequestType;
+use App\Http\Controllers\Api\V1\ApprovalController;
 use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\HomeController;
+use App\Http\Controllers\Api\V1\LeaveController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\Requests\AttendanceCorrectionController;
+use App\Http\Controllers\Api\V1\Requests\LeaveRequestController;
+use App\Http\Controllers\Api\V1\Requests\OvertimeRequestController;
+use App\Http\Controllers\Api\V1\Requests\ResignationController;
 use App\Http\Controllers\Api\V1\ShiftController;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain;
@@ -44,6 +52,41 @@ Route::prefix('v1')->name('api.v1.')->middleware([
         Route::post('attendances/check-out', [AttendanceController::class, 'checkOut'])
             ->middleware('throttle:attendance')
             ->name('attendances.check-out');
+        Route::put('me/device-token', [NotificationController::class, 'deviceToken'])->name('me.device-token');
+
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::post('notifications/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+
+        Route::get('leave-types', [LeaveController::class, 'types'])->name('leave-types.index');
+        Route::get('leave-balance', [LeaveController::class, 'balance'])->name('leave-balance');
+
+        // Pengajuan milik pegawai. Ubah dengan file: kirim POST + _method=PUT (multipart).
+        $requestControllers = [
+            'leave-requests' => LeaveRequestController::class,
+            'overtime-requests' => OvertimeRequestController::class,
+            'resignations' => ResignationController::class,
+            'attendance-corrections' => AttendanceCorrectionController::class,
+        ];
+        foreach ($requestControllers as $uri => $controller) {
+            Route::get($uri, [$controller, 'index'])->name("{$uri}.index");
+            Route::post($uri, [$controller, 'store'])->middleware('throttle:requests')->name("{$uri}.store");
+            Route::get("{$uri}/{id}", [$controller, 'show'])->whereNumber('id')->name("{$uri}.show");
+            Route::put("{$uri}/{id}", [$controller, 'update'])->whereNumber('id')->middleware('throttle:requests')->name("{$uri}.update");
+            Route::post("{$uri}/{id}/cancel", [$controller, 'cancel'])->whereNumber('id')->name("{$uri}.cancel");
+        }
+
+        $requestTypes = array_column(RequestType::cases(), 'value');
+        Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
+        Route::get('approvals/history', [ApprovalController::class, 'history'])->name('approvals.history');
+        Route::get('approvals/{type}/{id}', [ApprovalController::class, 'show'])
+            ->whereIn('type', $requestTypes)->whereNumber('id')->name('approvals.show');
+        Route::post('approvals/{type}/{id}/approve', [ApprovalController::class, 'approve'])
+            ->whereIn('type', $requestTypes)->whereNumber('id')->middleware('throttle:requests')->name('approvals.approve');
+        Route::post('approvals/{type}/{id}/reject', [ApprovalController::class, 'reject'])
+            ->whereIn('type', $requestTypes)->whereNumber('id')->middleware('throttle:requests')->name('approvals.reject');
+        Route::get('requests/{type}/{id}/attachment', [ApprovalController::class, 'attachment'])
+            ->whereIn('type', $requestTypes)->whereNumber('id')->name('requests.attachment');
+
         Route::get('attendances/{attendance}/photo/{type}', [AttendanceController::class, 'photo'])
             ->whereIn('type', ['in', 'out'])
             ->name('attendances.photo');

@@ -1,9 +1,13 @@
 <?php
 
 use App\Models\Area;
+use App\Models\Department;
 use App\Models\Employee;
+use App\Models\Position;
 use App\Models\Shift;
 use App\Models\User;
+use Database\Seeders\ApprovalFlowSeeder;
+use Database\Seeders\MasterDataSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -108,6 +112,49 @@ function makePanelUser(string $role, ?Employee $employee = null): User
         'nip' => $employee?->nip,
     ]);
     $user->assignRole($role);
+
+    return $user;
+}
+
+/**
+ * Struktur organisasi kecil untuk uji pengajuan: divisi SS dengan Danru (atasan), dua anggota, Manager,
+ * dan satu Admin HR. Master data, permission, dan alur approval bawaan ikut dibuat.
+ *
+ * @return object{department: Department, supervisor: User, employee: User, peer: User, manager: User, hr: User}
+ */
+function makeRequestOrg(): object
+{
+    (new RoleSeeder)->run();
+    (new MasterDataSeeder)->run();
+    (new ApprovalFlowSeeder)->run();
+
+    $department = Department::query()->where('code', 'SS')->firstOrFail();
+    $position = fn (string $name): int => Position::query()->where('name', $name)->value('id');
+
+    $supervisor = employeeAccount(['department_id' => $department->id, 'position_id' => $position('Danru')], [User::ROLE_SUPERVISOR]);
+    $member = ['department_id' => $department->id, 'position_id' => $position('Anggota'), 'supervisor_id' => $supervisor->employee_id];
+
+    return (object) [
+        'department' => $department,
+        'supervisor' => $supervisor,
+        'employee' => employeeAccount([...$member, 'join_date' => now()->subYears(2)]),
+        'peer' => employeeAccount($member),
+        'manager' => employeeAccount(['department_id' => $department->id, 'position_id' => $position('Manager')]),
+        'hr' => makePanelUser(User::ROLE_ADMIN_HR),
+    ];
+}
+
+/**
+ * Pegawai aktif beserta akun login (role pegawai + role tambahan).
+ *
+ * @param  array<string, mixed>  $attributes
+ * @param  list<string>  $roles
+ */
+function employeeAccount(array $attributes = [], array $roles = []): User
+{
+    $employee = Employee::factory()->create($attributes);
+    $user = User::factory()->create(['employee_id' => $employee->id, 'nip' => $employee->nip, 'email' => null]);
+    $user->assignRole([User::ROLE_PEGAWAI, ...$roles]);
 
     return $user;
 }

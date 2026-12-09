@@ -2,6 +2,7 @@
 
 namespace App\Domain\Attendance;
 
+use App\Domain\Leave\ApplyApprovedLeave;
 use App\Enums\AttendanceStatus;
 use App\Models\Attendance;
 use App\Models\AttendanceRejection;
@@ -62,6 +63,14 @@ class CheckInAction
         $window = ShiftWindow::resolve($shift, $now);
         if ($window === null) {
             throw new AttendanceException('outside_shift_window', "Belum waktunya atau sudah lewat jam shift {$shift->label}.");
+        }
+
+        $leave = ApplyApprovedLeave::approvedOn($employee->id, $window->workDate->toDateString());
+        if ($leave !== null) {
+            throw new AttendanceException('on_leave', sprintf(
+                'Anda tercatat %s pada tanggal ini (pengajuan disetujui). Batalkan lewat HRD bila ternyata masuk kerja.',
+                mb_strtolower($leave->leaveType->name),
+            ));
         }
 
         $existing = Attendance::query()
