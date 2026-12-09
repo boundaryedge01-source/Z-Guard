@@ -1,0 +1,72 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/attendance/attendance_page.dart';
+import '../features/attendance/attendance_repository.dart';
+import '../features/auth/auth_controller.dart';
+import '../features/auth/login_page.dart';
+import '../features/history/history_page.dart';
+import '../features/home/home_page.dart';
+import '../features/profile/change_password_page.dart';
+import '../features/profile/profile_page.dart';
+import '../features/shell/main_shell.dart';
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final auth = ValueNotifier<AsyncValue<AuthSession?>>(ref.read(authControllerProvider));
+  ref
+    ..listen(authControllerProvider, (_, next) => auth.value = next)
+    ..onDispose(auth.dispose);
+
+  final router = GoRouter(
+    initialLocation: '/home',
+    refreshListenable: auth,
+    redirect: (context, state) {
+      final session = auth.value;
+      final location = state.matchedLocation;
+      if (session.isLoading && !session.hasValue) {
+        return location == '/splash' ? null : '/splash';
+      }
+      final loggedIn = session.value != null;
+      if (!loggedIn) {
+        return location == '/login' ? null : '/login';
+      }
+      if (location == '/login' || location == '/splash') {
+        return '/home';
+      }
+
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/splash', builder: (_, _) => const _SplashPage()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
+      GoRoute(
+        path: '/attendance/:type',
+        builder: (_, state) => AttendancePage(
+          type: state.pathParameters['type'] == 'out' ? AttendanceType.checkOut : AttendanceType.checkIn,
+        ),
+      ),
+      GoRoute(path: '/profile/password', builder: (_, _) => const ChangePasswordPage()),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => MainShell(shell: shell),
+        branches: [
+          StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, _) => const HomePage())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/history', builder: (_, _) => const HistoryPage())]),
+          StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfilePage())]),
+        ],
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+
+  return router;
+});
+
+class _SplashPage extends StatelessWidget {
+  const _SplashPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(body: Center(child: CircularProgressIndicator()));
+  }
+}
