@@ -4,6 +4,7 @@ HRIS untuk perusahaan BUJP & outsourcing: web admin + aplikasi Android pegawai. 
 **PT. Zeta Karya CIGS** dan disewakan ke perusahaan lain sebagai **white label**: satu server, database dan
 subdomain terpisah per perusahaan, nama/logo/warna dan APK masing-masing.
 
+- **Cara deploy untuk pemula (Windows, langkah demi langkah): [`docs/Panduan_Deploy_Pemula.md`](docs/Panduan_Deploy_Pemula.md)**
 - Rancangan sistem: [`docs/Rancangan_Sistem_ZGuard.md`](docs/Rancangan_Sistem_ZGuard.md)
 - Deploy ke VPS & menambah perusahaan penyewa: [`docs/Deploy_VPS.md`](docs/Deploy_VPS.md)
 
@@ -12,6 +13,8 @@ subdomain terpisah per perusahaan, nama/logo/warna dan APK masing-masing.
 | `backend/` | Laravel 13 (PHP 8.3) — REST API `/api/v1` untuk aplikasi + web admin Filament 5 di `/admin` |
 | `mobile/` | Flutter — aplikasi Android pegawai (absensi, pengajuan, approval) |
 | `docs/` | Dokumen rancangan sistem dan panduan deploy |
+| `deploy/` | Skrip server: pasang 1 perintah, update, backup, kunci APK |
+| `.github/workflows/` | Build APK otomatis (tombol *Run workflow*) dan uji skrip pemasangan |
 
 ## Multi-perusahaan (white label)
 

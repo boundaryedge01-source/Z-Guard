@@ -33,7 +33,7 @@ jobs:
       ZGUARD_SKIP_PULL: "1"
       ZGUARD_ACCOUNT_FILE: /root/zguard-akun.txt
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Lint skrip
         run: shellcheck -S warning deploy/*.sh
@@ -57,7 +57,7 @@ jobs:
           compose exec -T app php artisan tenants:list | grep -q zeta || fail "Perusahaan zeta tidak terdaftar"
 
           code="$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: zeta.zguard.test' http://127.0.0.1/)"
-          [ "$code" = "308" ] || fail "HTTP seharusnya dialihkan ke HTTPS (dapat $code)"
+          [[ "$code" =~ ^30[178]$ ]] || fail "HTTP seharusnya dialihkan ke HTTPS (dapat $code)"
 
           # Lewat port internal Caddy (tanpa TLS): izin sertifikat dan API perusahaan.
           php_get() {
@@ -70,6 +70,9 @@ jobs:
           php_get 127.0.0.1 '/_tls/allowed?domain=asing.example.com' | grep -q '^200' && fail "Domain asing tidak boleh mendapat HTTPS"
           php_get zeta.zguard.test /api/v1/branding | tee /dev/stderr | grep -q 'Zeta Karya' || fail "API branding perusahaan tidak menjawab"
           php_get zguard.test /owner/login | grep -q '^200' || fail "Panel pemilik tidak terbuka"
+          # Perintah di panduan pemula: "docker compose" tanpa -f (COMPOSE_FILE di .env).
+          (cd backend && sudo docker compose exec -T app php artisan zguard:reset-password zeta pemilik@zguard.test) \
+            | grep -q 'Password baru' || fail "zguard:reset-password lewat docker compose biasa gagal"
           echo "Semua pemeriksaan lulus"
 
       - name: Pasang ulang (tidak boleh menimpa)

@@ -33,6 +33,7 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
+            ->profile(isSimple: false)
             ->brandName(fn (): string => self::currentTenant()?->brandName() ?? config('app.name'))
             ->brandLogo(fn (): ?string => self::currentTenant()?->logoUrl())
             ->brandLogoHeight('2.25rem')

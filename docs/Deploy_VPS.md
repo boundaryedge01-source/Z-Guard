@@ -8,6 +8,10 @@ Z-Guard dijalankan sebagai **satu server untuk semua perusahaan penyewa**. Setia
 
 Pemilik layanan (Anda) mengelola semua perusahaan dari **panel pemilik** di domain pusat: `https://zguard.id/owner`.
 
+> **Baru pertama kali?** Baca [`Panduan_Deploy_Pemula.md`](Panduan_Deploy_Pemula.md). Pemasangan cukup satu perintah
+> (`deploy/install.sh`) yang menjalankan langkah 3–7 di bawah secara otomatis, dan APK dibuat oleh GitHub Actions.
+> Dokumen ini adalah rujukan teknis untuk pemasangan manual.
+
 > **Kenapa tidak Vercel?** Vercel ditujukan untuk aplikasi frontend/serverless. Z-Guard butuh PHP yang berjalan
 > terus, database MySQL, penyimpanan file permanen untuk selfie, antrian (queue), dan penjadwal. Karena itu deploy
 > ke Vercel gagal. VPS dengan Docker memenuhi semuanya dengan biaya tetap.
@@ -213,6 +217,7 @@ Nama volume `zguard_storage` berasal dari `name: zguard` di `compose.production.
 | Daftar perusahaan | `docker compose -f compose.production.yaml exec app php artisan tenants:list` |
 | Jalankan perintah di satu perusahaan | `docker compose -f compose.production.yaml exec app php artisan tenants:run <perintah> --tenants=acme` |
 | Restart semua | `docker compose -f compose.production.yaml restart` |
+| Atur ulang password admin perusahaan | `docker compose -f compose.production.yaml exec app php artisan zguard:reset-password acme hr@acme.co.id` |
 
 ## 12. Pengembangan lokal
 

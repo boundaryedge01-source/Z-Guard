@@ -25,6 +25,7 @@ it('lets an owner open the dashboard and tenant list', function () {
 
     $this->actingAs($owner, 'owner')->get('http://localhost/owner')->assertOk();
     $this->actingAs($owner, 'owner')->get('http://localhost/owner/tenants')->assertOk()->assertSee('PT Uji Coba');
+    $this->actingAs($owner, 'owner')->get('http://localhost/owner/profile')->assertOk();
 });
 
 it('redirects guests and company admins to the owner login', function () {

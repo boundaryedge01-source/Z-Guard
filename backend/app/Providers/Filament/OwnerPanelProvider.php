@@ -30,6 +30,7 @@ class OwnerPanelProvider extends PanelProvider
             ->id('owner')
             ->path('owner')
             ->login()
+            ->profile(isSimple: false)
             ->authGuard('owner')
             ->brandName(fn (): string => config('app.name').' · Pemilik')
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
