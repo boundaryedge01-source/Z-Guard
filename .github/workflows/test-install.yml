@@ -68,8 +68,18 @@ jobs:
           }
           php_get 127.0.0.1 '/_tls/allowed?domain=zeta.zguard.test' | grep -q '^200' || fail "Domain perusahaan tidak diizinkan untuk HTTPS"
           php_get 127.0.0.1 '/_tls/allowed?domain=asing.example.com' | grep -q '^200' && fail "Domain asing tidak boleh mendapat HTTPS"
-          php_get zeta.zguard.test /api/v1/branding | tee /dev/stderr | grep -q 'Zeta Karya' || fail "API branding perusahaan tidak menjawab"
-          php_get zguard.test /owner/login | grep -q '^200' || fail "Panel pemilik tidak terbuka"
+
+          # Permintaan dengan host perusahaan/pusat langsung ke kernel Laravel di image produksi
+          # (HTTPS asli butuh domain publik untuk sertifikat Let's Encrypt).
+          app_get() {
+            compose exec -T app php artisan tinker --execute "
+              \$response = app(Illuminate\Contracts\Http\Kernel::class)->handle(
+                  Illuminate\Http\Request::create('https://$1$2', 'GET', [], [], [], ['HTTP_ACCEPT' => 'application/json']));
+              echo \$response->getStatusCode(), ' ', \$response->getContent();"
+          }
+          app_get zeta.zguard.test /api/v1/branding | tee /dev/stderr | grep -q 'Zeta Karya' || fail "API branding perusahaan tidak menjawab"
+          app_get zguard.test /owner/login | grep -q '200' || fail "Panel pemilik tidak terbuka"
+          app_get zeta.zguard.test /admin/login | grep -q '200' || fail "Web admin perusahaan tidak terbuka"
           # Perintah di panduan pemula: "docker compose" tanpa -f (COMPOSE_FILE di .env).
           (cd backend && sudo docker compose exec -T app php artisan zguard:reset-password zeta pemilik@zguard.test) \
             | grep -q 'Password baru' || fail "zguard:reset-password lewat docker compose biasa gagal"
