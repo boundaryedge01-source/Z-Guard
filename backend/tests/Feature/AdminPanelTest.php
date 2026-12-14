@@ -38,6 +38,18 @@ dataset('admin pages', [
     'tambah pegawai' => '/admin/employees/create',
     'absensi' => '/admin/attendances',
     'admin' => '/admin/users',
+    'inbox approval' => '/admin/approvals',
+    'izin & cuti' => '/admin/leave-requests',
+    'buat izin' => '/admin/leave-requests/create',
+    'lembur' => '/admin/overtime-requests',
+    'buat lembur' => '/admin/overtime-requests/create',
+    'resign' => '/admin/resignations',
+    'buat resign' => '/admin/resignations/create',
+    'koreksi absensi' => '/admin/attendance-corrections',
+    'buat koreksi' => '/admin/attendance-corrections/create',
+    'alur approval' => '/admin/approval-flows',
+    'buat alur approval' => '/admin/approval-flows/create',
+    'saldo cuti' => '/admin/leave-balances',
 ]);
 
 it('lets superadmin open every admin page', function (string $url) {

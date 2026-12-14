@@ -8,7 +8,6 @@ use App\Models\AttendanceCorrection;
 use App\Models\Holiday;
 use App\Models\LeaveBalance;
 use App\Models\LeaveRequest;
-use App\Models\LeaveType;
 use App\Models\OvertimeRequest;
 use App\Models\Resignation;
 use App\Models\Shift;
@@ -24,11 +23,6 @@ beforeEach(function () {
     $this->travelTo('2026-12-09 09:00:00');
     $this->org = makeRequestOrg();
 });
-
-function leaveTypeId(string $code): int
-{
-    return LeaveType::query()->where('code', $code)->value('id');
-}
 
 /**
  * Setujui semua langkah pengajuan memakai superadmin.

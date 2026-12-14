@@ -37,9 +37,9 @@ class LeaveRequestService
      *
      * @throws ValidationException
      */
-    public function create(Employee $employee, array $data, ?UploadedFile $attachment, User $submittedBy): LeaveRequest
+    public function create(Employee $employee, array $data, UploadedFile|string|null $attachment, User $submittedBy): LeaveRequest
     {
-        [$leaveType, $start, $end, $days] = $this->validate($employee, $data, $attachment !== null);
+        [$leaveType, $start, $end, $days] = $this->validate($employee, $data, filled($attachment));
 
         $request = DB::transaction(fn (): LeaveRequest => LeaveRequest::query()->create([
             'employee_id' => $employee->id,
@@ -48,7 +48,7 @@ class LeaveRequestService
             'end_date' => $end->toDateString(),
             'days' => $days,
             'reason' => $data['reason'],
-            'attachment_path' => $attachment ? $this->attachments->store($attachment, RequestType::Leave) : null,
+            'attachment_path' => $this->attachments->persist($attachment, null, RequestType::Leave),
             'submitted_by' => $submittedBy->id,
         ]));
 
@@ -64,7 +64,7 @@ class LeaveRequestService
      *
      * @throws ValidationException|ApprovalException
      */
-    public function update(LeaveRequest $request, array $data, ?UploadedFile $attachment): LeaveRequest
+    public function update(LeaveRequest $request, array $data, UploadedFile|string|null $attachment): LeaveRequest
     {
         if (! $request->isEditable()) {
             throw new ApprovalException('not_editable', 'Pengajuan sudah diproses dan tidak bisa diubah.');
@@ -73,7 +73,7 @@ class LeaveRequestService
         [$leaveType, $start, $end, $days] = $this->validate(
             $request->employee,
             $data,
-            $attachment !== null || filled($request->attachment_path),
+            filled($attachment) || filled($request->attachment_path),
             $request->id,
         );
 
@@ -83,9 +83,7 @@ class LeaveRequestService
             'end_date' => $end->toDateString(),
             'days' => $days,
             'reason' => $data['reason'],
-            'attachment_path' => $attachment
-                ? $this->attachments->replace($request->attachment_path, $attachment, RequestType::Leave)
-                : $request->attachment_path,
+            'attachment_path' => $this->attachments->persist($attachment, $request->attachment_path, RequestType::Leave),
         ]);
 
         return $request->refresh();

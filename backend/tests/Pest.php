@@ -3,6 +3,7 @@
 use App\Models\Area;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\LeaveType;
 use App\Models\Position;
 use App\Models\Shift;
 use App\Models\User;
@@ -157,4 +158,9 @@ function employeeAccount(array $attributes = [], array $roles = []): User
     $user->assignRole([User::ROLE_PEGAWAI, ...$roles]);
 
     return $user;
+}
+
+function leaveTypeId(string $code): int
+{
+    return LeaveType::query()->where('code', $code)->value('id');
 }

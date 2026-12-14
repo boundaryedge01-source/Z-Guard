@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Domain\Approvals\Approvable;
+use App\Domain\Approvals\RequestAccess;
+use App\Domain\Overtime\OvertimeCalculator;
+use App\Domain\Requests\RequestAttachmentService;
+use App\Enums\RequestType;
+use App\Models\Setting;
+use App\Models\Tenant;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Lampiran dan formulir cetak pengajuan untuk web admin.
+ */
+class RequestDocumentController extends Controller
+{
+    public function __construct(private RequestAccess $access) {}
+
+    public function attachment(Request $request, string $type, int $id): StreamedResponse
+    {
+        $model = $this->viewableOrFail($request, $type, $id);
+        $disk = Storage::disk(RequestAttachmentService::DISK);
+        abort_if($model->attachment_path === null || ! $disk->exists($model->attachment_path), 404);
+
+        return $disk->response($model->attachment_path);
+    }
+
+    /**
+     * Formulir siap cetak (Ctrl+P / simpan sebagai PDF dari browser).
+     */
+    public function print(Request $request, string $type, int $id): View
+    {
+        $model = $this->viewableOrFail($request, $type, $id);
+        $tenant = tenant();
+
+        return view('requests.print', [
+            'request' => $model,
+            'type' => $model->requestType(),
+            'companyName' => Setting::get('company_name', $tenant instanceof Tenant ? $tenant->name : config('app.name')),
+            'brandName' => $tenant instanceof Tenant ? $tenant->brandName() : config('app.name'),
+            'logoUrl' => $tenant instanceof Tenant ? $tenant->logoUrl() : null,
+            'multipliers' => $model->requestType() === RequestType::Overtime
+                ? OvertimeCalculator::breakdown($model->minutes, $model->day_type, (int) Setting::get('overtime.workdays_per_week', 6))
+                : [],
+        ]);
+    }
+
+    private function viewableOrFail(Request $request, string $type, int $id): Model&Approvable
+    {
+        $requestType = RequestType::from($type);
+
+        /** @var Model&Approvable $model */
+        $model = $requestType->modelClass()::query()
+            ->with([...$requestType->detailRelations(), 'employee.branch', 'approvalSteps.actor'])
+            ->findOrFail($id);
+        abort_unless($this->access->canView($request->user(), $model), 403);
+
+        return $model;
+    }
+}

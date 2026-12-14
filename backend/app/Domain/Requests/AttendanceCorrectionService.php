@@ -33,7 +33,7 @@ class AttendanceCorrectionService
      *
      * @throws ValidationException
      */
-    public function create(Employee $employee, array $data, ?UploadedFile $attachment, User $submittedBy): AttendanceCorrection
+    public function create(Employee $employee, array $data, UploadedFile|string|null $attachment, User $submittedBy): AttendanceCorrection
     {
         $attributes = $this->validate($employee, $data);
 
@@ -41,7 +41,7 @@ class AttendanceCorrectionService
             ...$attributes,
             'employee_id' => $employee->id,
             'reason' => $data['reason'],
-            'attachment_path' => $attachment ? $this->attachments->store($attachment, RequestType::AttendanceCorrection) : null,
+            'attachment_path' => $this->attachments->persist($attachment, null, RequestType::AttendanceCorrection),
             'submitted_by' => $submittedBy->id,
         ]));
 
@@ -55,7 +55,7 @@ class AttendanceCorrectionService
      *
      * @throws ValidationException|ApprovalException
      */
-    public function update(AttendanceCorrection $request, array $data, ?UploadedFile $attachment): AttendanceCorrection
+    public function update(AttendanceCorrection $request, array $data, UploadedFile|string|null $attachment): AttendanceCorrection
     {
         if (! $request->isEditable()) {
             throw new ApprovalException('not_editable', 'Pengajuan sudah diproses dan tidak bisa diubah.');
@@ -64,9 +64,7 @@ class AttendanceCorrectionService
         $request->update([
             ...$this->validate($request->employee, $data, $request->id),
             'reason' => $data['reason'],
-            'attachment_path' => $attachment
-                ? $this->attachments->replace($request->attachment_path, $attachment, RequestType::AttendanceCorrection)
-                : $request->attachment_path,
+            'attachment_path' => $this->attachments->persist($attachment, $request->attachment_path, RequestType::AttendanceCorrection),
         ]);
 
         return $request->refresh();

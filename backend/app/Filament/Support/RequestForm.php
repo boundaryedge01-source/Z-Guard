@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Filament\Support;
+
+use App\Domain\Requests\RequestAttachmentService;
+use App\Enums\RequestType;
+use App\Models\User;
+use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * Field form yang sama untuk semua jenis pengajuan yang dibuat HR atas nama pegawai.
+ */
+class RequestForm
+{
+    /**
+     * Pegawai aktif; supervisor hanya bisa memilih anggota timnya. Tidak bisa diganti setelah dibuat.
+     */
+    public static function employee(): Select
+    {
+        return Select::make('employee_id')
+            ->label('Pegawai')
+            ->relationship('employee', 'name', function (Builder $query): Builder {
+                /** @var User|null $user */
+                $user = auth()->user();
+
+                return $query
+                    ->where('is_active', true)
+                    ->when($user?->isScopedToTeam(), fn (Builder $query) => $query->where('supervisor_id', $user->employee_id ?? 0));
+            })
+            ->getOptionLabelFromRecordUsing(fn ($record): string => "{$record->nip} - {$record->name}")
+            ->searchable(['name', 'nip'])
+            ->preload()
+            ->required()
+            ->live()
+            ->disabledOn('edit');
+    }
+
+    public static function reason(string $label = 'Alasan'): Textarea
+    {
+        return Textarea::make('reason')
+            ->label($label)
+            ->required()
+            ->rows(3)
+            ->maxLength(1000)
+            ->columnSpanFull();
+    }
+
+    /**
+     * Lampiran di disk privat tenant, foto atau PDF maksimal 5 MB (sama dengan aturan API).
+     */
+    public static function attachment(RequestType $type, string $helperText = 'Foto atau PDF, maksimal 5 MB.'): FileUpload
+    {
+        return FileUpload::make('attachment_path')
+            ->label('Lampiran')
+            ->disk(RequestAttachmentService::DISK)
+            ->directory(fn (): string => "requests/{$type->value}/".now()->format('Y/m'))
+            ->visibility('private')
+            ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
+            ->maxSize(5120)
+            ->previewable(false)
+            ->helperText($helperText)
+            ->columnSpanFull();
+    }
+}

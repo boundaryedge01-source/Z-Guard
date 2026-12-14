@@ -2,13 +2,20 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Approvals\ApprovalService;
+use App\Domain\Leave\LeaveRequestService;
+use App\Domain\Overtime\OvertimeRequestService;
+use App\Domain\Requests\AttendanceCorrectionService;
 use App\Enums\AttendanceStatus;
+use App\Enums\RequestStatus;
 use App\Models\Area;
 use App\Models\Attendance;
 use App\Models\Branch;
 use App\Models\Client;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\LeaveRequest;
+use App\Models\LeaveType;
 use App\Models\Position;
 use App\Models\Shift;
 use App\Models\User;
@@ -63,6 +70,65 @@ class DemoSeeder extends Seeder
         $this->employee('BA214', 'Maliki Akbar', 'Maliki', $departments['OPS'], $positions['Custody ATM'], $aceh->id, $bnaOffice->id, null);
 
         $this->attendanceHistory();
+        $this->sampleRequests();
+    }
+
+    /**
+     * Contoh pengajuan (menunggu, sebagian disetujui, disetujui, ditolak) agar inbox approval dan riwayat terisi.
+     * Semua lewat service sehingga alur approval terbentuk seperti pengajuan asli.
+     */
+    private function sampleRequests(): void
+    {
+        if (LeaveRequest::query()->exists()) {
+            return;
+        }
+
+        $users = User::query()->with('employee')->whereIn('nip', ['A0100', 'A0225', 'A0226'])->get()->keyBy('nip');
+        $danru = $users['A0100'];
+        $udin = $users['A0225'];
+        $rahmat = $users['A0226'];
+        $superadmin = User::role(User::ROLE_SUPERADMIN)->first();
+        $leaveTypes = LeaveType::query()->pluck('id', 'code');
+        $today = CarbonImmutable::today();
+        $approvals = app(ApprovalService::class);
+
+        app(LeaveRequestService::class)->create($udin->employee, [
+            'leave_type_id' => $leaveTypes['CUTI_TAHUNAN'],
+            'start_date' => $today->addDays(7)->toDateString(),
+            'end_date' => $today->addDays(8)->toDateString(),
+            'reason' => 'Menghadiri pernikahan saudara di kampung',
+        ], null, $udin);
+
+        $overtime = app(OvertimeRequestService::class)->create($udin->employee, [
+            'work_date' => $today->subDay()->toDateString(),
+            'start_time' => '17:30',
+            'end_time' => '20:00',
+            'reason' => 'Pengamanan tambahan acara kantor',
+        ], null, $udin);
+        $approvals->approve($overtime, $danru, 'Sesuai perintah Danru');
+
+        $correction = app(AttendanceCorrectionService::class)->create($rahmat->employee, [
+            'work_date' => $today->subDays(3)->toDateString(),
+            'requested_status' => AttendanceStatus::Hadir->value,
+            'shift_id' => Shift::query()->where('name', 'CMO Pagi')->value('id'),
+            'requested_check_in' => '06:55',
+            'requested_check_out' => '15:05',
+            'reason' => 'Lupa absen karena HP mati, ada di buku jaga',
+        ], null, $rahmat);
+        $approvals->reject($correction, $danru, 'Tidak tercatat di buku jaga pos');
+
+        $leave = app(LeaveRequestService::class)->create($rahmat->employee, [
+            'leave_type_id' => $leaveTypes['IZIN_PRIBADI'],
+            'start_date' => $today->subDays(2)->toDateString(),
+            'end_date' => $today->subDays(2)->toDateString(),
+            'reason' => 'Mengurus perpanjangan KTA satpam',
+        ], null, $rahmat);
+
+        if ($superadmin !== null) {
+            while ($leave->refresh()->status === RequestStatus::Pending) {
+                $approvals->approve($leave, $superadmin);
+            }
+        }
     }
 
     /**

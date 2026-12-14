@@ -46,20 +46,7 @@ class ApprovalService
                 $this->snapshotStep($request, $employee, $flowStep, ++$sequence);
             }
 
-            $active = $this->activateNext($request);
-            if ($active === null) {
-                $active = $request->approvalSteps()->create([
-                    'employee_id' => $employee->id,
-                    'sequence' => $sequence + 1,
-                    'approver_type' => ApproverType::Role,
-                    'role_name' => self::FALLBACK_ROLE,
-                    'label' => 'Admin HR',
-                    'status' => ApprovalStepStatus::Pending,
-                ]);
-                $request->forceFill(['current_step' => $active->sequence])->save();
-            }
-
-            return $active;
+            return $this->activateNext($request) ?? $this->activateFallback($request);
         });
 
         $this->notifyApprovers($request, $active);
@@ -84,7 +71,13 @@ class ApprovalService
                 'acted_at' => now(),
             ]);
 
-            $next = $this->activateNext($locked);
+            $skipped = false;
+            $next = $this->activateNext($locked, $skipped);
+            if ($next === null && $skipped) {
+                // Tahap sisanya tidak punya approver: jangan langsung disetujui, minta konfirmasi HR.
+                $next = $this->activateFallback($locked);
+            }
+
             if ($next !== null) {
                 return ['next' => $next, 'step' => $step];
             }
@@ -293,14 +286,17 @@ class ApprovalService
 
     /**
      * Aktifkan langkah berikutnya yang punya approver; langkah tanpa approver ditandai dilewati.
+     *
+     * @param  bool  $skipped  diisi true bila ada langkah yang dilewati
      */
-    private function activateNext(Model&Approvable $request): ?ApprovalStep
+    private function activateNext(Model&Approvable $request, bool &$skipped = false): ?ApprovalStep
     {
         $waiting = $request->approvalSteps()->where('status', ApprovalStepStatus::Waiting->value)->get();
 
         foreach ($waiting as $step) {
             if (! $this->eligibleUsersQuery($step)->exists()) {
                 $step->update(['status' => ApprovalStepStatus::Skipped]);
+                $skipped = true;
 
                 continue;
             }
@@ -312,6 +308,25 @@ class ApprovalService
         }
 
         return null;
+    }
+
+    /**
+     * Langkah cadangan untuk role Admin HR agar pengajuan tidak pernah disetujui otomatis.
+     * Bila belum ada akun Admin HR, superadmin tetap bisa memutuskannya dari inbox.
+     */
+    private function activateFallback(Model&Approvable $request): ApprovalStep
+    {
+        $step = $request->approvalSteps()->create([
+            'employee_id' => $request->employee_id,
+            'sequence' => (int) $request->approvalSteps()->max('sequence') + 1,
+            'approver_type' => ApproverType::Role,
+            'role_name' => self::FALLBACK_ROLE,
+            'label' => 'Konfirmasi Admin HR',
+            'status' => ApprovalStepStatus::Pending,
+        ]);
+        $request->forceFill(['current_step' => $step->sequence])->save();
+
+        return $step;
     }
 
     private function closeRemainingSteps(Model&Approvable $request): void

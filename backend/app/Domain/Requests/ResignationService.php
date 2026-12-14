@@ -33,7 +33,7 @@ class ResignationService
      *
      * @throws ValidationException
      */
-    public function create(Employee $employee, array $data, ?UploadedFile $attachment, User $submittedBy, bool $allowPastDate = false): Resignation
+    public function create(Employee $employee, array $data, UploadedFile|string|null $attachment, User $submittedBy, bool $allowPastDate = false): Resignation
     {
         $lastDay = $this->validate($employee, $data, $allowPastDate);
 
@@ -41,7 +41,7 @@ class ResignationService
             'employee_id' => $employee->id,
             'last_working_date' => $lastDay->toDateString(),
             'reason' => $data['reason'],
-            'attachment_path' => $attachment ? $this->attachments->store($attachment, RequestType::Resignation) : null,
+            'attachment_path' => $this->attachments->persist($attachment, null, RequestType::Resignation),
             'submitted_by' => $submittedBy->id,
         ]));
 
@@ -52,23 +52,22 @@ class ResignationService
 
     /**
      * @param  array{last_working_date: string, reason: string}  $data
+     * @param  bool  $allowPastDate  HR boleh mencatat resign yang tanggalnya sudah lewat
      *
      * @throws ValidationException|ApprovalException
      */
-    public function update(Resignation $request, array $data, ?UploadedFile $attachment): Resignation
+    public function update(Resignation $request, array $data, UploadedFile|string|null $attachment, bool $allowPastDate = false): Resignation
     {
         if (! $request->isEditable()) {
             throw new ApprovalException('not_editable', 'Pengajuan sudah diproses dan tidak bisa diubah.');
         }
 
-        $lastDay = $this->validate($request->employee, $data, false, $request->id);
+        $lastDay = $this->validate($request->employee, $data, $allowPastDate, $request->id);
 
         $request->update([
             'last_working_date' => $lastDay->toDateString(),
             'reason' => $data['reason'],
-            'attachment_path' => $attachment
-                ? $this->attachments->replace($request->attachment_path, $attachment, RequestType::Resignation)
-                : $request->attachment_path,
+            'attachment_path' => $this->attachments->persist($attachment, $request->attachment_path, RequestType::Resignation),
         ]);
 
         return $request->refresh();

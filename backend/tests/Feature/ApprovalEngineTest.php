@@ -2,6 +2,7 @@
 
 use App\Domain\Approvals\ApprovalException;
 use App\Domain\Approvals\ApprovalService;
+use App\Domain\Overtime\OvertimeRequestService;
 use App\Enums\ApprovalStepStatus;
 use App\Enums\ApproverType;
 use App\Enums\AttendanceStatus;
@@ -102,6 +103,26 @@ it('never lets employees approve their own request', function () {
         ->and(app(ApprovalService::class)->pendingFor($org->supervisor)->count())->toBe(0);
 });
 
+it('asks admin HR to confirm when the remaining steps have no approver', function () {
+    $org = $this->org;
+    $org->manager->update(['is_active' => false]);
+    $org->hr->update(['is_active' => false]);
+
+    $request = app(OvertimeRequestService::class)->create($org->employee->employee, [
+        'work_date' => '2026-12-09', 'start_time' => '17:30', 'end_time' => '19:30', 'reason' => 'Patroli',
+    ], null, $org->employee);
+
+    app(ApprovalService::class)->approve($request, $org->supervisor);
+
+    $steps = $request->refresh()->approvalSteps;
+    expect($request->status)->toBe(RequestStatus::Pending)
+        ->and($steps->pluck('status')->all())->toBe([
+            ApprovalStepStatus::Approved, ApprovalStepStatus::Skipped, ApprovalStepStatus::Skipped, ApprovalStepStatus::Pending,
+        ])
+        ->and($steps->last()->role_name)->toBe(User::ROLE_ADMIN_HR)
+        ->and(app(ApprovalService::class)->pendingFor(makePanelUser(User::ROLE_SUPERADMIN))->count())->toBe(1);
+});
+
 it('skips steps without an eligible approver and falls back to admin HR', function () {
     $org = $this->org;
     $org->hr->update(['is_active' => false]);
@@ -111,7 +132,7 @@ it('skips steps without an eligible approver and falls back to admin HR', functi
         ->assertCreated()
         ->assertJsonPath('data.steps.0.status', 'skipped')
         ->assertJsonPath('data.steps.1.status', 'skipped')
-        ->assertJsonPath('data.steps.2.label', 'Admin HR')
+        ->assertJsonPath('data.steps.2.label', 'Konfirmasi Admin HR')
         ->assertJsonPath('data.steps.2.status', 'pending')
         ->json('data.id');
 

@@ -31,10 +31,20 @@ class RequestAttachmentService
         return $path;
     }
 
-    public function replace(?string $oldPath, UploadedFile $file, RequestType $type): string
+    /**
+     * Simpan lampiran baru. Dari aplikasi berupa file unggahan; dari web admin berupa path yang sudah
+     * disimpan komponen FileUpload. Lampiran lama dihapus bila diganti; null berarti tidak berubah.
+     */
+    public function persist(UploadedFile|string|null $attachment, ?string $oldPath, RequestType $type): ?string
     {
-        $path = $this->store($file, $type);
-        $this->delete($oldPath);
+        if ($attachment === null || $attachment === '') {
+            return $oldPath;
+        }
+
+        $path = $attachment instanceof UploadedFile ? $this->store($attachment, $type) : $attachment;
+        if ($oldPath !== null && $oldPath !== $path) {
+            $this->delete($oldPath);
+        }
 
         return $path;
     }

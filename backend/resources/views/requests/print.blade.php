@@ -1,0 +1,160 @@
+@php
+    use App\Enums\ApprovalStepStatus;
+    use App\Enums\RequestType;
+
+    $titles = [
+        RequestType::Leave->value => 'Formulir Permohonan Izin / Cuti',
+        RequestType::Overtime->value => 'Formulir Pengajuan Lembur',
+        RequestType::Resignation->value => 'Surat Pengunduran Diri',
+        RequestType::AttendanceCorrection->value => 'Formulir Koreksi Absensi',
+    ];
+    $prefixes = [
+        RequestType::Leave->value => 'IZN',
+        RequestType::Overtime->value => 'LBR',
+        RequestType::Resignation->value => 'RSG',
+        RequestType::AttendanceCorrection->value => 'KRS',
+    ];
+    $employee = $request->employee;
+    $number = sprintf('%s/%s/%05d', $prefixes[$type->value], $request->created_at->format('Y'), $request->id);
+    $signers = $request->approvalSteps->filter(fn ($step) => $step->status === ApprovalStepStatus::Approved);
+    $fmt = fn ($date) => $date ? $date->locale('id')->translatedFormat('j F Y') : '-';
+@endphp
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <title>{{ $titles[$type->value] }} - {{ $employee->name }}</title>
+    <style>
+        @page { size: A4; margin: 18mm 16mm; }
+        * { box-sizing: border-box; }
+        body { font-family: "Segoe UI", Arial, sans-serif; font-size: 12.5px; color: #111827; margin: 0; background: #f3f4f6; }
+        .sheet { background: #fff; max-width: 210mm; margin: 24px auto; padding: 18mm 16mm; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+        .letterhead { display: flex; align-items: center; gap: 14px; border-bottom: 3px double #111827; padding-bottom: 10px; }
+        .letterhead img { height: 54px; width: auto; }
+        .letterhead .company { font-size: 18px; font-weight: 700; letter-spacing: .3px; }
+        .letterhead .brand { color: #4b5563; font-size: 12px; }
+        h1 { text-align: center; font-size: 16px; text-transform: uppercase; margin: 22px 0 2px; letter-spacing: .5px; }
+        .number { text-align: center; color: #4b5563; margin-bottom: 18px; }
+        h2 { font-size: 12.5px; text-transform: uppercase; margin: 18px 0 6px; color: #374151; }
+        table { width: 100%; border-collapse: collapse; }
+        .fields td { padding: 4px 0; vertical-align: top; }
+        .fields td:first-child { width: 34%; color: #374151; }
+        .fields td:nth-child(2) { width: 2%; }
+        .grid th, .grid td { border: 1px solid #9ca3af; padding: 6px 8px; text-align: left; vertical-align: top; }
+        .grid th { background: #f3f4f6; font-weight: 600; }
+        .reason { border: 1px solid #d1d5db; border-radius: 4px; padding: 8px 10px; min-height: 48px; white-space: pre-line; }
+        .status { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 600; font-size: 11.5px; border: 1px solid currentColor; }
+        .status-approved { color: #047857; } .status-rejected { color: #b91c1c; } .status-pending { color: #b45309; } .status-cancelled { color: #6b7280; }
+        .signatures { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 26px; }
+        .signature { flex: 1 1 150px; text-align: center; }
+        .signature .role { color: #374151; min-height: 32px; }
+        .signature .mark { height: 64px; display: flex; align-items: center; justify-content: center; color: #047857; font-size: 11px; }
+        .signature .name { border-top: 1px solid #111827; padding-top: 4px; font-weight: 600; }
+        .footer { margin-top: 26px; color: #6b7280; font-size: 11px; }
+        .toolbar { max-width: 210mm; margin: 16px auto 0; text-align: right; }
+        .toolbar button { background: #111827; color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; font-size: 13px; cursor: pointer; }
+        @media print {
+            body { background: #fff; }
+            .sheet { box-shadow: none; margin: 0; padding: 0; max-width: none; }
+            .toolbar { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="toolbar"><button type="button" onclick="window.print()">Cetak / Simpan PDF</button></div>
+<div class="sheet">
+    <div class="letterhead">
+        @if ($logoUrl)
+            <img src="{{ $logoUrl }}" alt="{{ $brandName }}">
+        @endif
+        <div>
+            <div class="company">{{ $companyName }}</div>
+            @if ($brandName !== $companyName)
+                <div class="brand">{{ $brandName }}</div>
+            @endif
+        </div>
+    </div>
+
+    <h1>{{ $titles[$type->value] }}</h1>
+    <div class="number">No. {{ $number }}</div>
+
+    <h2>Data pegawai</h2>
+    <table class="fields">
+        <tr><td>NIP</td><td>:</td><td>{{ $employee->nip }}</td></tr>
+        <tr><td>Nama</td><td>:</td><td>{{ $employee->name }}</td></tr>
+        <tr><td>Jabatan</td><td>:</td><td>{{ $employee->position?->name ?? '-' }}</td></tr>
+        <tr><td>Divisi</td><td>:</td><td>{{ $employee->department?->name ?? '-' }}</td></tr>
+        <tr><td>Cabang</td><td>:</td><td>{{ $employee->branch?->name ?? '-' }}</td></tr>
+    </table>
+
+    <h2>Rincian pengajuan</h2>
+    <table class="fields">
+        @switch($type)
+            @case(RequestType::Leave)
+                <tr><td>Jenis</td><td>:</td><td>{{ $request->leaveType->name }}{{ $request->leaveType->deducts_salary ? ' (potong gaji)' : '' }}</td></tr>
+                <tr><td>Tanggal</td><td>:</td><td>{{ $fmt($request->start_date) }} s/d {{ $fmt($request->end_date) }}</td></tr>
+                <tr><td>Jumlah hari</td><td>:</td><td>{{ $request->days }} hari</td></tr>
+                @break
+            @case(RequestType::Overtime)
+                <tr><td>Tanggal</td><td>:</td><td>{{ $fmt($request->work_date) }} ({{ $request->day_type->label() }})</td></tr>
+                <tr><td>Jam</td><td>:</td><td>{{ $request->start_at->format('H:i') }} - {{ $request->end_at->format('H:i') }}{{ $request->end_at->isSameDay($request->start_at) ? '' : ' (hari berikutnya)' }}</td></tr>
+                <tr><td>Durasi</td><td>:</td><td>{{ $request->hoursLabel() }} jam</td></tr>
+                <tr><td>Rincian pengali</td><td>:</td><td>
+                    @foreach ($multipliers as $row)
+                        {{ rtrim(rtrim(number_format($row['hours'], 2, ',', ''), '0'), ',') }} jam x {{ rtrim(rtrim(number_format($row['multiplier'], 1, ',', ''), '0'), ',') }}@if (! $loop->last); @endif
+                    @endforeach
+                </td></tr>
+                @break
+            @case(RequestType::Resignation)
+                <tr><td>Hari kerja terakhir</td><td>:</td><td>{{ $fmt($request->last_working_date) }}</td></tr>
+                <tr><td>Tanggal pengajuan</td><td>:</td><td>{{ $fmt($request->created_at) }}</td></tr>
+                @break
+            @case(RequestType::AttendanceCorrection)
+                <tr><td>Tanggal absensi</td><td>:</td><td>{{ $fmt($request->work_date) }}</td></tr>
+                <tr><td>Shift</td><td>:</td><td>{{ $request->shift?->label ?? '-' }}</td></tr>
+                <tr><td>Status yang diajukan</td><td>:</td><td>{{ $request->requested_status->label() }}</td></tr>
+                <tr><td>Jam masuk / pulang</td><td>:</td><td>{{ $request->requested_check_in ? substr($request->requested_check_in, 0, 5) : '-' }} / {{ $request->requested_check_out ? substr($request->requested_check_out, 0, 5) : '-' }}</td></tr>
+                @break
+        @endswitch
+        <tr><td>Status</td><td>:</td><td><span class="status status-{{ $request->status->value }}">{{ $request->status->label() }}</span></td></tr>
+    </table>
+
+    <h2>{{ $type === RequestType::Overtime ? 'Uraian pekerjaan' : 'Alasan' }}</h2>
+    <div class="reason">{{ $request->reason }}</div>
+
+    <h2>Riwayat persetujuan</h2>
+    <table class="grid">
+        <thead><tr><th style="width:5%">#</th><th>Tahap</th><th>Diproses oleh</th><th>Status</th><th>Waktu</th><th>Catatan</th></tr></thead>
+        <tbody>
+        @foreach ($request->approvalSteps as $step)
+            <tr>
+                <td>{{ $step->sequence }}</td>
+                <td>{{ $step->label }}</td>
+                <td>{{ $step->actor?->name ?? '-' }}{{ $step->is_override ? ' (override)' : '' }}</td>
+                <td>{{ $step->status->label() }}</td>
+                <td>{{ $step->acted_at ? $step->acted_at->format('d-m-Y H:i') : '-' }}</td>
+                <td>{{ $step->note ?? '' }}</td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+
+    <div class="signatures">
+        <div class="signature">
+            <div class="role">Pemohon</div>
+            <div class="mark">Diajukan {{ $request->created_at->format('d-m-Y H:i') }}</div>
+            <div class="name">{{ $employee->name }}</div>
+        </div>
+        @foreach ($signers as $step)
+            <div class="signature">
+                <div class="role">{{ $step->label }}</div>
+                <div class="mark">Disetujui elektronik<br>{{ $step->acted_at?->format('d-m-Y H:i') }}</div>
+                <div class="name">{{ $step->actor?->name ?? '-' }}</div>
+            </div>
+        @endforeach
+    </div>
+
+    <div class="footer">Dokumen ini dibuat dari sistem {{ $brandName }} pada {{ now()->locale('id')->translatedFormat('j F Y H:i') }}. Persetujuan tercatat secara elektronik.</div>
+</div>
+</body>
+</html>

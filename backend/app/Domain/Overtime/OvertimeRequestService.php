@@ -33,11 +33,11 @@ class OvertimeRequestService
     ) {}
 
     /**
-     * @param  array{work_date: string, start_time: string, end_time: string, reason: string, day_type?: ?string}  $data
+     * @param  array{work_date: string, start_time: string, end_time: string, reason: string, day_type?: OvertimeDayType|string|null}  $data
      *
      * @throws ValidationException
      */
-    public function create(Employee $employee, array $data, ?UploadedFile $attachment, User $submittedBy): OvertimeRequest
+    public function create(Employee $employee, array $data, UploadedFile|string|null $attachment, User $submittedBy): OvertimeRequest
     {
         $attributes = $this->validate($employee, $data);
 
@@ -45,7 +45,7 @@ class OvertimeRequestService
             ...$attributes,
             'employee_id' => $employee->id,
             'reason' => $data['reason'],
-            'attachment_path' => $attachment ? $this->attachments->store($attachment, RequestType::Overtime) : null,
+            'attachment_path' => $this->attachments->persist($attachment, null, RequestType::Overtime),
             'submitted_by' => $submittedBy->id,
         ]));
 
@@ -55,11 +55,11 @@ class OvertimeRequestService
     }
 
     /**
-     * @param  array{work_date: string, start_time: string, end_time: string, reason: string, day_type?: ?string}  $data
+     * @param  array{work_date: string, start_time: string, end_time: string, reason: string, day_type?: OvertimeDayType|string|null}  $data
      *
      * @throws ValidationException|ApprovalException
      */
-    public function update(OvertimeRequest $request, array $data, ?UploadedFile $attachment): OvertimeRequest
+    public function update(OvertimeRequest $request, array $data, UploadedFile|string|null $attachment): OvertimeRequest
     {
         if (! $request->isEditable()) {
             throw new ApprovalException('not_editable', 'Pengajuan sudah diproses dan tidak bisa diubah.');
@@ -68,9 +68,7 @@ class OvertimeRequestService
         $request->update([
             ...$this->validate($request->employee, $data, $request->id),
             'reason' => $data['reason'],
-            'attachment_path' => $attachment
-                ? $this->attachments->replace($request->attachment_path, $attachment, RequestType::Overtime)
-                : $request->attachment_path,
+            'attachment_path' => $this->attachments->persist($attachment, $request->attachment_path, RequestType::Overtime),
         ]);
 
         return $request->refresh();
@@ -89,7 +87,7 @@ class OvertimeRequestService
     }
 
     /**
-     * @param  array{work_date: string, start_time: string, end_time: string, reason: string, day_type?: ?string}  $data
+     * @param  array{work_date: string, start_time: string, end_time: string, reason: string, day_type?: OvertimeDayType|string|null}  $data
      * @return array{work_date: string, start_at: CarbonImmutable, end_at: CarbonImmutable, minutes: int, day_type: OvertimeDayType}
      *
      * @throws ValidationException
@@ -117,9 +115,11 @@ class OvertimeRequestService
             throw ValidationException::withMessages(['end_time' => 'Durasi lembur minimal 30 menit.']);
         }
 
-        $dayType = filled($data['day_type'] ?? null)
-            ? OvertimeDayType::from($data['day_type'])
-            : $this->detectDayType($workDate);
+        $dayType = match (true) {
+            ($data['day_type'] ?? null) instanceof OvertimeDayType => $data['day_type'],
+            filled($data['day_type'] ?? null) => OvertimeDayType::from($data['day_type']),
+            default => $this->detectDayType($workDate),
+        };
 
         $overlap = OvertimeRequest::query()
             ->where('employee_id', $employee->id)

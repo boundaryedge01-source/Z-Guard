@@ -43,9 +43,11 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->maxContentWidth(Width::Full)
             ->sidebarCollapsibleOnDesktop()
-            ->databaseNotifications(false)
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('30s')
             ->navigationGroups([
                 NavigationGroup::make('Absensi'),
+                NavigationGroup::make('Pengajuan'),
                 NavigationGroup::make('Kepegawaian'),
                 NavigationGroup::make('Master Data'),
                 NavigationGroup::make('Pengaturan'),
