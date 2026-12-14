@@ -111,17 +111,35 @@ cat /root/zguard-akun.txt
 
 **Salin data login itu ke tempat aman** (mis. pengelola password atau catatan pribadi).
 
+Skrip juga membuat **kunci enkripsi data** (`DATA_ENCRYPTION_KEY`) yang mengunci data pribadi pegawai dan foto.
+Lihat, salin ke pengelola password, lalu hapus filenya dari server:
+
+```bash
+cat /root/zguard-kunci-data.txt
+```
+
+```bash
+shred -u /root/zguard-kunci-data.txt
+```
+
+> Kunci ini **wajib disimpan**. Bila server rusak, backup hanya bisa dibuka dengan kunci yang sama.
+
 Perintah yang sama boleh dijalankan ulang kapan saja (mis. bila terputus di tengah jalan). Data dan password yang
 sudah ada tidak akan ditimpa.
 
 ## Langkah 5. Coba buka
 
-1. Buka `https://zguard.id/owner` di browser, login dengan akun **panel pemilik**.
-   Di sini Anda mendaftarkan perusahaan penyewa berikutnya, mengatur masa sewa, kuota pegawai, dan logo.
-2. Buka `https://zeta.zguard.id/admin`, login dengan akun **web admin**.
-3. **Ganti password**: klik inisial nama di pojok kanan atas → **Profil** → isi password baru → Simpan.
+1. Pasang aplikasi authenticator di HP (Google Authenticator, Microsoft Authenticator, atau sejenisnya).
+   Login web admin dan panel pemilik **wajib 2FA**.
+2. Buka `https://zguard.id/owner` di browser, login dengan akun **panel pemilik**. Saat pertama login muncul
+   halaman **Aktifkan autentikasi dua faktor** → **Aktifkan** → pindai kode QR dengan aplikasi authenticator → isi
+   kode 6 digit dan password → **Selanjutnya**. Simpan **kode pemulihan** yang tampil (klik *unduh*), lalu
+   **Aktifkan aplikasi authenticator**. Login berikutnya selalu meminta kode 6 digit dari HP.
+   Di panel ini Anda mendaftarkan perusahaan penyewa berikutnya, mengatur masa sewa, kuota pegawai, dan logo.
+3. Buka `https://zeta.zguard.id/admin`, login dengan akun **web admin**, pasang 2FA dengan cara yang sama.
+4. **Ganti password**: klik inisial nama di pojok kanan atas → **Profil** → isi password baru → Simpan.
    Lakukan di kedua panel.
-4. Isi data awal di web admin, berurutan: **Master Data** (cabang, departemen, jabatan, klien, area + titik GPS,
+5. Isi data awal di web admin, berurutan: **Master Data** (cabang, departemen, jabatan, klien, area + titik GPS,
    shift) → **Data Pegawai** (bisa import Excel; unduh templatenya di halaman itu). Akun aplikasi pegawai dibuat
    otomatis: login = NIP, passwordnya ditampilkan saat pegawai disimpan dan bisa direset dari daftar pegawai.
 
@@ -194,7 +212,8 @@ sudo /opt/zguard/deploy/update.sh
 ```
 
 Skrip membuat backup dulu, mengambil versi terbaru, lalu menyalakan ulang server (±5 menit; selama itu web dan
-aplikasi sebentar tidak bisa dibuka). Bila aplikasi Android ikut berubah, jalankan juga **Build APK** (langkah 6c)
+aplikasi sebentar tidak bisa dibuka). Bila skrip menampilkan "Kunci enkripsi data baru dibuat", simpan isi
+`/root/zguard-kunci-data.txt` seperti di langkah 4. Bila aplikasi Android ikut berubah, jalankan juga **Build APK** (langkah 6c)
 dan bagikan APK barunya.
 
 ## Langkah 8. Backup
@@ -205,6 +224,9 @@ Server otomatis mem-backup **setiap hari**: semua database dan file (selfie, fot
 ```bash
 sudo /opt/zguard/deploy/backup.sh
 ```
+
+Data pribadi dan foto di dalam backup terenkripsi. Untuk memulihkannya Anda butuh **kunci enkripsi data** dari
+langkah 4 (bukan bagian dari backup). Pastikan kunci itu tersimpan di pengelola password.
 
 Backup di server ikut hilang bila VPS rusak, jadi **salin ke laptop minimal seminggu sekali**. Di PowerShell laptop:
 
@@ -223,6 +245,8 @@ scp -r root@IP_VPS:/var/backups/zguard $HOME\Documents\zguard-backup
 | "Port 80/443 sudah dipakai" | VPS sudah berisi web server lain. Jalankan `sudo systemctl disable --now apache2 nginx`, lalu ulangi langkah 4. |
 | Lupa password panel pemilik | Di server: `cd /opt/zguard/backend && sudo docker compose exec app php artisan zguard:owner-create EMAIL_ANDA` → password baru ditampilkan. |
 | Lupa password web admin perusahaan | Minta admin lain mengubahnya di **Admin & Akun**. Tidak ada admin lain? Di server: `cd /opt/zguard/backend && sudo docker compose exec app php artisan zguard:reset-password zeta EMAIL_HR` → password baru ditampilkan. |
+| HP hilang / ganti HP, kode 2FA tidak ada | Pakai salah satu **kode pemulihan** di kolom kode saat login. Tidak punya? Di server: `cd /opt/zguard/backend && sudo docker compose exec app php artisan zguard:mfa-reset zeta EMAIL_HR` (panel pemilik: `... zguard:mfa-reset owner EMAIL_ANDA`), lalu login dan pasang 2FA lagi. |
+| Login aplikasi: "Terlalu banyak percobaan" | Salah password berulang. Tunggu 1 menit (atau 1 jam bila sudah 20 kali salah), atau reset password pegawai dari web admin. |
 | Pegawai lupa password aplikasi | Web admin → **Data Pegawai** → pada baris pegawai pilih **Reset password**. |
 | Aplikasi: "tidak dapat terhubung ke server" | Domain saat build APK salah, atau web admin perusahaan belum bisa dibuka di browser. Pastikan `https://zeta.zguard.id/admin` terbuka di HP, lalu build ulang dengan domain yang benar. |
 | Build APK gagal (tanda silang merah) | Klik build itu untuk melihat pesannya. Yang paling sering: kode perusahaan salah, atau secret salah salin (ulangi 6b, salin utuh). |

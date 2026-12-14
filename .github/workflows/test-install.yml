@@ -54,6 +54,10 @@ jobs:
           sudo grep -q 'https://zeta.zguard.test/admin' /root/zguard-akun.txt || fail "File akun tanpa alamat perusahaan"
           [ "$(sudo stat -c %a backend/.env)" = "600" ] || fail ".env harus chmod 600"
           sudo grep -Eq '^APP_KEY=base64:.{40,}' backend/.env || fail "APP_KEY tidak terisi"
+          sudo grep -Eq '^DATA_ENCRYPTION_KEY=base64:.{40,}' backend/.env || fail "DATA_ENCRYPTION_KEY tidak terisi"
+          [ "$(sudo grep -c '^DATA_ENCRYPTION_KEY=' backend/.env)" = "1" ] || fail "DATA_ENCRYPTION_KEY dobel di .env"
+          [ "$(sudo stat -c %a /root/zguard-kunci-data.txt)" = "600" ] || fail "File kunci data harus chmod 600"
+          sudo grep -qF "$(sudo grep '^DATA_ENCRYPTION_KEY=' backend/.env)" /root/zguard-kunci-data.txt || fail "Salinan kunci data tidak cocok"
           compose exec -T app php artisan tenants:list | grep -q zeta || fail "Perusahaan zeta tidak terdaftar"
 
           code="$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: zeta.zguard.test' http://127.0.0.1/)"
@@ -83,6 +87,17 @@ jobs:
           # Perintah di panduan pemula: "docker compose" tanpa -f (COMPOSE_FILE di .env).
           (cd backend && sudo docker compose exec -T app php artisan zguard:reset-password zeta pemilik@zguard.test) \
             | grep -q 'Password baru' || fail "zguard:reset-password lewat docker compose biasa gagal"
+          # Keamanan: hash Argon2id, data pribadi terenkripsi, dan rantai log audit utuh.
+          compose exec -T app php artisan tinker --execute "echo Illuminate\Support\Facades\Hash::make('x');" | grep -q '^\$argon2id\$' \
+            || fail "Hash password bukan Argon2id"
+          compose exec -T app php artisan tinker --execute "
+            App\Models\Tenant::find('zeta')->run(function () {
+              \$user = App\Models\User::query()->firstOrFail();
+              \$user->forceFill(['fcm_token' => 'token-uji-ci'])->save();
+              \$raw = Illuminate\Support\Facades\DB::table('users')->where('id', \$user->id)->value('fcm_token');
+              echo (\$raw !== 'token-uji-ci' && \$user->fresh()->fcm_token === 'token-uji-ci') ? 'ENKRIPSI-OK' : 'ENKRIPSI-GAGAL';
+            });" | grep -q 'ENKRIPSI-OK' || fail "Enkripsi kolom tidak berjalan di image produksi"
+          compose exec -T app php artisan zguard:audit-verify | tee /dev/stderr | grep -q 'utuh' || fail "Rantai log audit rusak"
           echo "Semua pemeriksaan lulus"
 
       - name: Pasang ulang (tidak boleh menimpa)
@@ -93,6 +108,7 @@ jobs:
           sudo -E bash deploy/install.sh | tee rerun.txt
           [ "$before_env" = "$(sudo sha256sum backend/.env)" ] || { echo "::error::.env berubah"; exit 1; }
           [ "$before_accounts" = "$(sudo sha256sum /root/zguard-akun.txt)" ] || { echo "::error::File akun berubah"; exit 1; }
+          grep -q 'Kunci enkripsi data sudah ada' rerun.txt
           grep -q 'Akun pemilik sudah ada' rerun.txt
           grep -q "Perusahaan 'zeta' sudah ada" rerun.txt
 

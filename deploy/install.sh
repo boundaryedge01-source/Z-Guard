@@ -20,6 +20,7 @@ REPO_URL="${ZGUARD_REPO:-https://github.com/boundaryedge01-source/Z-Guard.git}"
 BRANCH="${ZGUARD_BRANCH:-main}"
 INSTALL_DIR="${ZGUARD_DIR:-/opt/zguard}"
 ACCOUNT_FILE="${ZGUARD_ACCOUNT_FILE:-/root/zguard-akun.txt}"
+DATA_KEY_FILE="${ZGUARD_DATA_KEY_FILE:-/root/zguard-kunci-data.txt}"
 LOG_FILE="${ZGUARD_LOG:-/var/log/zguard-install.log}"
 DOMAIN="${ZGUARD_DOMAIN:-}"
 LE_EMAIL="${ZGUARD_EMAIL:-}"
@@ -95,6 +96,31 @@ valid_email() { [[ "$1" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]]; }
 
 compose() { docker compose -f "$INSTALL_DIR/backend/compose.production.yaml" --project-directory "$INSTALL_DIR/backend" "$@"; }
 artisan() { compose exec -T app php artisan "$@"; }
+
+# Isi DATA_ENCRYPTION_KEY (kunci enkripsi data pribadi, terpisah dari APP_KEY) bila belum ada,
+# dan simpan salinannya ke $DATA_KEY_FILE. Mengembalikan 0 bila kunci baru dibuat.
+ensure_data_key() {
+    local env_file="$1" key
+    grep -Eq '^DATA_ENCRYPTION_KEY=.+' "$env_file" && return 1
+    key="base64:$(openssl rand -base64 32)"
+    if grep -q '^DATA_ENCRYPTION_KEY=' "$env_file"; then
+        sed -i "s|^DATA_ENCRYPTION_KEY=.*|DATA_ENCRYPTION_KEY=$key|" "$env_file"
+    else
+        printf '\n# Kunci enkripsi data pribadi (AES-256), terpisah dari APP_KEY.\nDATA_ENCRYPTION_KEY=%s\n' "$key" >>"$env_file"
+    fi
+    (
+        umask 077
+        {
+            echo "Z-Guard — DATA_ENCRYPTION_KEY dibuat $(date '+%Y-%m-%d %H:%M')"
+            echo "Simpan baris di bawah di password manager / brankas terpisah dari backup."
+            echo "Tanpa kunci ini, data pribadi pegawai dan foto di backup TIDAK BISA dibuka."
+            echo "DATA_ENCRYPTION_KEY=$key"
+            echo
+        } >>"$DATA_KEY_FILE"
+    )
+    chmod 600 "$DATA_KEY_FILE"
+    return 0
+}
 
 # ---------------------------------------------------------------------------
 # 1. Pemeriksaan awal
@@ -249,6 +275,11 @@ else
     grep -Eq '^[^#]*<[a-z-]+>' "$ENV_FILE" && fail "Masih ada nilai <...> yang belum terisi di $ENV_FILE."
     ok "Konfigurasi dibuat dengan password database dan kunci aplikasi acak"
 fi
+if ensure_data_key "$ENV_FILE"; then
+    ok "Kunci enkripsi data dibuat; salinannya di $DATA_KEY_FILE"
+else
+    ok "Kunci enkripsi data sudah ada"
+fi
 
 # ---------------------------------------------------------------------------
 # 7. Jalankan server
@@ -371,7 +402,11 @@ fi
 cat <<EOF
 
 Langkah berikutnya:
-  1. Buka https://$TENANT.$DOMAIN/admin, login, lalu isi master data dan data pegawai.
+  0. PENTING: salin isi $DATA_KEY_FILE (DATA_ENCRYPTION_KEY) ke password manager,
+     lalu hapus filenya: shred -u $DATA_KEY_FILE
+     Tanpa kunci ini, backup database dan foto tidak bisa dibuka.
+  1. Buka https://$TENANT.$DOMAIN/admin, login, pasang 2FA (aplikasi authenticator di HP),
+     lalu isi master data dan data pegawai.
   2. Buat APK: ikuti docs/Panduan_Deploy_Pemula.md bagian "Membuat aplikasi Android".
   3. Perbarui aplikasi di kemudian hari: sudo $INSTALL_DIR/deploy/update.sh
 EOF

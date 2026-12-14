@@ -84,6 +84,18 @@ koreksi absensi dari Profil, dan ajukan koreksi langsung dari detail riwayat abs
 **Notifikasi:** tersimpan di aplikasi dan web admin. Push FCM sudah disiapkan di server, aktif setelah kredensial
 Firebase diisi dan aplikasi mendaftarkan token (lihat [`docs/Deploy_VPS.md`](docs/Deploy_VPS.md#13-notifikasi-push-fcm-opsional)).
 
+## Keamanan data
+
+- Data pribadi pegawai (NIK, NPWP, BPJS, HP, alamat, tanggal lahir, kontak darurat, rekening), koordinat GPS, info
+  perangkat, dan alasan pengajuan dienkripsi **AES-256-GCM** dengan kunci `DATA_ENCRYPTION_KEY` yang terpisah dari
+  `APP_KEY` dan diturunkan per perusahaan. Pencarian NIK/HP memakai blind index HMAC-SHA256.
+- Selfie, foto pegawai, dan lampiran dienkripsi isinya; web admin menampilkannya lewat tautan bertanda tangan 10 menit.
+- Password **Argon2id**; **2FA (aplikasi authenticator) wajib** untuk web admin dan panel pemilik.
+- Rate limit login aplikasi (per NIP+IP, per NIP per jam, per IP) dan API.
+- **Log audit anti-ubah** per perusahaan (rantai HMAC-SHA256, tanpa data pribadi mentah), diverifikasi harian.
+
+Detail: [`docs/Keamanan_Data.md`](docs/Keamanan_Data.md).
+
 ## Menjalankan backend
 
 Kebutuhan: PHP 8.3 (ext: gd, intl, zip, pdo_mysql), Composer, Docker (untuk MySQL).

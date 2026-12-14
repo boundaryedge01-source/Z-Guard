@@ -77,6 +77,11 @@ docker run --rm -v "$PWD":/app -w /app php:8.3-cli php -r "echo 'base64:'.base64
 
 Salin hasilnya ke `APP_KEY=` di `.env`.
 
+Buat juga `DATA_ENCRYPTION_KEY` (kunci enkripsi data pribadi, **berbeda** dari `APP_KEY`) dengan perintah yang sama
+dan isi ke `DATA_ENCRYPTION_KEY=`. Simpan salinannya di password manager, terpisah dari backup: tanpa kunci ini data
+pribadi pegawai dan foto tidak bisa dibuka, termasuk dari backup. Lihat [`Keamanan_Data.md`](Keamanan_Data.md).
+`REQUIRE_MFA=true` (bawaan) mewajibkan 2FA untuk semua akun web admin dan panel pemilik.
+
 > Bila `DB_USERNAME` atau `TENANT_DB_PREFIX` diubah dari bawaan (`zguard` / `tenant_`), sesuaikan juga
 > `docker/mysql/init.sql` sebelum menjalankan pertama kali. File itu memberi izin membuat database per perusahaan.
 
@@ -209,6 +214,9 @@ docker run --rm -v zguard_storage:/data -v ~/backup:/backup alpine tar czf /back
 
 Nama volume `zguard_storage` berasal dari `name: zguard` di `compose.production.yaml`; cek dengan `docker volume ls`.
 
+Isi database (kolom data pribadi) dan file (selfie, foto, lampiran) di backup terenkripsi. Backup sengaja tidak
+menyertakan `.env`; untuk memulihkan, Anda butuh `APP_KEY` dan **`DATA_ENCRYPTION_KEY`** yang sama dari password manager.
+
 ## 11. Perintah berguna
 
 | Kebutuhan | Perintah (dari folder `backend/`) |
@@ -218,6 +226,9 @@ Nama volume `zguard_storage` berasal dari `name: zguard` di `compose.production.
 | Jalankan perintah di satu perusahaan | `docker compose -f compose.production.yaml exec app php artisan tenants:run <perintah> --tenants=acme` |
 | Restart semua | `docker compose -f compose.production.yaml restart` |
 | Atur ulang password admin perusahaan | `docker compose -f compose.production.yaml exec app php artisan zguard:reset-password acme hr@acme.co.id` |
+| Matikan 2FA akun yang kehilangan HP | `docker compose -f compose.production.yaml exec app php artisan zguard:mfa-reset acme hr@acme.co.id` (panel pemilik: `zguard:mfa-reset owner email`) |
+| Periksa keutuhan log audit | `docker compose -f compose.production.yaml exec app php artisan zguard:audit-verify` |
+| Rotasi kunci enkripsi data | lihat [`Keamanan_Data.md`](Keamanan_Data.md#rotasi-kunci) (`zguard:data-key`, lalu `zguard:crypto-rotate`) |
 
 ## 12. Pengembangan lokal
 

@@ -18,6 +18,20 @@ fi
 after="$(git -C "$INSTALL_DIR" rev-parse --short HEAD)"
 echo "==> Versi $before → $after"
 
+# Versi dengan enkripsi data pribadi butuh DATA_ENCRYPTION_KEY (terpisah dari APP_KEY).
+ENV_FILE="$INSTALL_DIR/backend/.env"
+DATA_KEY_FILE="${ZGUARD_DATA_KEY_FILE:-/root/zguard-kunci-data.txt}"
+if ! grep -Eq '^DATA_ENCRYPTION_KEY=.+' "$ENV_FILE"; then
+    key="base64:$(openssl rand -base64 32)"
+    if grep -q '^DATA_ENCRYPTION_KEY=' "$ENV_FILE"; then
+        sed -i "s|^DATA_ENCRYPTION_KEY=.*|DATA_ENCRYPTION_KEY=$key|" "$ENV_FILE"
+    else
+        printf '\n# Kunci enkripsi data pribadi (AES-256), terpisah dari APP_KEY.\nDATA_ENCRYPTION_KEY=%s\n' "$key" >>"$ENV_FILE"
+    fi
+    (umask 077; printf 'Z-Guard — DATA_ENCRYPTION_KEY dibuat %s\nDATA_ENCRYPTION_KEY=%s\n\n' "$(date '+%Y-%m-%d %H:%M')" "$key" >>"$DATA_KEY_FILE")
+    echo "==> Kunci enkripsi data baru dibuat. SALIN $DATA_KEY_FILE ke password manager, lalu hapus filenya."
+fi
+
 echo "==> Backup dulu sebelum memperbarui"
 "$INSTALL_DIR/deploy/backup.sh"
 
