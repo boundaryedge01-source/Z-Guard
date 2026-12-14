@@ -59,7 +59,7 @@ class ApprovalController extends Controller
         $this->approvals->approve($model, $request->user(), $request->input('note'));
 
         return response()->json([
-            'message' => 'Pengajuan disetujui.',
+            'message' => $this->approvals->approvalMessage($model),
             'data' => new RequestResource($model->fresh($model->requestType()->detailRelations())),
         ]);
     }

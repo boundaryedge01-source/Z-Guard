@@ -39,9 +39,10 @@ class RequestActions
                     ->maxLength(1000),
             ])
             ->action(function (Model $record, array $data, Action $action): void {
-                self::run($action, fn () => app(ApprovalService::class)->approve(self::request($record), self::user(), $data['note'] ?? null));
+                $approvals = app(ApprovalService::class);
+                self::run($action, fn () => $approvals->approve(self::request($record), self::user(), $data['note'] ?? null));
 
-                Notification::make()->title('Pengajuan disetujui')->success()->send();
+                Notification::make()->title(rtrim($approvals->approvalMessage(self::request($record)), '.'))->success()->send();
             });
     }
 

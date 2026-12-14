@@ -166,6 +166,22 @@ class ApprovalService
     }
 
     /**
+     * Pesan untuk penyetuju setelah menyetujui: pengajuan sudah final, atau masih menunggu langkah berikutnya.
+     */
+    public function approvalMessage(Model&Approvable $request): string
+    {
+        $request->refresh();
+
+        if ($request->status === RequestStatus::Approved) {
+            return 'Pengajuan disetujui.';
+        }
+
+        $next = $request->approvalSteps()->where('status', ApprovalStepStatus::Pending)->value('label');
+
+        return $next ? "Persetujuan Anda tercatat. Menunggu {$next}." : 'Persetujuan Anda tercatat.';
+    }
+
+    /**
      * Langkah approval yang sedang menunggu keputusan user ini (untuk inbox web & aplikasi).
      *
      * @return Builder<ApprovalStep>

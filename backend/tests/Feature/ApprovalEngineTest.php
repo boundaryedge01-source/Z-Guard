@@ -57,6 +57,7 @@ it('runs a leave request through supervisor then HR and fills the attendance', f
     $this->actingAs($org->supervisor, 'sanctum')
         ->postJson("/api/v1/approvals/leave/{$id}/approve", ['note' => 'OK'])
         ->assertOk()
+        ->assertJsonPath('message', fn (string $message): bool => str_starts_with($message, 'Persetujuan Anda tercatat. Menunggu '))
         ->assertJsonPath('data.status', 'pending')
         ->assertJsonPath('data.steps.0.status', 'approved')
         ->assertJsonPath('data.steps.1.status', 'pending');
@@ -66,7 +67,8 @@ it('runs a leave request through supervisor then HR and fills the attendance', f
 
     app(ApprovalService::class)->approve(LeaveRequest::find($id), $org->hr);
 
-    expect(LeaveRequest::find($id)->status)->toBe(RequestStatus::Approved);
+    expect(LeaveRequest::find($id)->status)->toBe(RequestStatus::Approved)
+        ->and(app(ApprovalService::class)->approvalMessage(LeaveRequest::find($id)))->toBe('Pengajuan disetujui.');
     Notification::assertSentTo($org->employee, RequestDecided::class);
 
     $attendances = Attendance::query()->where('employee_id', $org->employee->employee_id)->orderBy('work_date')->get();
