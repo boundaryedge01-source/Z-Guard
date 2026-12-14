@@ -1,9 +1,13 @@
 import 'package:dio/dio.dart';
 import 'package:zguard/core/api_client.dart';
 import 'package:zguard/core/models.dart';
+
+import 'fixtures/api_fixtures.dart';
 import 'package:zguard/core/token_storage.dart';
 import 'package:zguard/features/auth/auth_repository.dart';
 import 'package:zguard/features/home/home_repository.dart';
+import 'package:zguard/features/requests/request_models.dart';
+import 'package:zguard/features/requests/requests_repository.dart';
 
 class MemoryTokenStorage implements TokenStorage {
   MemoryTokenStorage([this.token]);
@@ -73,4 +77,91 @@ class FakeHomeRepository extends HomeRepository {
 
   @override
   Future<HomeData> fetch({int? month, int? year}) async => HomeData.fromJson(data);
+}
+
+/// Repository pengajuan di memori: mencatat aksi agar bisa diperiksa test.
+class FakeRequestsRepository extends RequestsRepository {
+  FakeRequestsRepository({List<Map<String, dynamic>>? inbox, List<Map<String, dynamic>>? mine, this.unread = 1})
+      : inbox = inbox ?? [leaveRequestJson(canApprove: true)],
+        mine = mine ?? [leaveRequestJson(id: 21, canEdit: true)],
+        super(Dio());
+
+  final List<Map<String, dynamic>> inbox;
+  final List<Map<String, dynamic>> mine;
+  int unread;
+
+  final approved = <(RequestKind, int, String?)>[];
+  final rejected = <(RequestKind, int, String)>[];
+  final created = <(RequestKind, Map<String, Object?>)>[];
+  final updated = <(RequestKind, int, Map<String, Object?>)>[];
+
+  Map<String, dynamic> _find(int id) => [...inbox, ...mine].firstWhere((r) => r['id'] == id);
+
+  RequestResult _result(String message, Map<String, dynamic> json) =>
+      RequestResult(message, EmployeeRequest.fromJson(json));
+
+  @override
+  Future<List<EmployeeRequest>> list(RequestKind kind, {RequestStatus? status}) async => mine
+      .where((r) => r['type'] == kind.apiValue && (status == null || r['status'] == status.name))
+      .map(EmployeeRequest.fromJson)
+      .toList();
+
+  @override
+  Future<EmployeeRequest> show(RequestKind kind, int id) async => EmployeeRequest.fromJson(_find(id));
+
+  @override
+  Future<RequestResult> create(RequestKind kind, Map<String, Object?> fields, {PickedAttachment? attachment}) async {
+    created.add((kind, fields));
+    return _result('Pengajuan terkirim dan menunggu persetujuan.', leaveRequestJson(id: 99, canEdit: true));
+  }
+
+  @override
+  Future<RequestResult> update(RequestKind kind, int id, Map<String, Object?> fields, {PickedAttachment? attachment}) async {
+    updated.add((kind, id, fields));
+    return _result('Pengajuan diperbarui.', _find(id));
+  }
+
+  @override
+  Future<RequestResult> cancel(RequestKind kind, int id) async => _result('Pengajuan dibatalkan.', _find(id));
+
+  @override
+  Future<List<LeaveType>> leaveTypes() async => leaveTypesJson.map(LeaveType.fromJson).toList();
+
+  @override
+  Future<LeaveBalance> leaveBalance({int? year}) async => LeaveBalance.fromJson(leaveBalanceJson);
+
+  void _decide(int id, Map<String, dynamic> json) {
+    final index = inbox.indexWhere((r) => r['id'] == id);
+    inbox[index] = json;
+  }
+
+  @override
+  Future<List<EmployeeRequest>> approvalInbox() async =>
+      inbox.where((r) => r['can_approve'] == true).map(EmployeeRequest.fromJson).toList();
+
+  @override
+  Future<List<EmployeeRequest>> approvalHistory() async => const [];
+
+  @override
+  Future<RequestResult> approve(RequestKind kind, int id, {String? note}) async {
+    approved.add((kind, id, note));
+    _decide(id, leaveRequestJson(id: id, status: 'approved'));
+    return _result('Pengajuan disetujui.', _find(id));
+  }
+
+  @override
+  Future<RequestResult> reject(RequestKind kind, int id, {required String note}) async {
+    rejected.add((kind, id, note));
+    _decide(id, leaveRequestJson(id: id, status: 'rejected'));
+    return _result('Pengajuan ditolak.', _find(id));
+  }
+
+  @override
+  Future<NotificationPage> notifications() async => NotificationPage(
+        items: [AppNotification.fromJson(unread > 0 ? notificationJson : {...notificationJson, 'read_at': '2026-12-14T22:00:00+07:00'})],
+        unread: unread,
+      );
+
+  @override
+  Future<void> markNotificationsRead({List<String>? ids}) async => unread = 0;
 }

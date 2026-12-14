@@ -111,6 +111,21 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     child: Column(
                       children: [
                         ListTile(
+                          leading: const Icon(Icons.edit_calendar_outlined),
+                          title: const Text('Koreksi absensi'),
+                          subtitle: const Text('Lupa absen atau jam tercatat salah'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.push('/requests/attendance-corrections'),
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(Icons.exit_to_app_rounded),
+                          title: const Text('Ajukan resign'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.push('/requests/resignations'),
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
                           leading: const Icon(Icons.lock_reset_rounded),
                           title: const Text('Ganti password'),
                           trailing: const Icon(Icons.chevron_right),

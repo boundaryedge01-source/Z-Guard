@@ -64,13 +64,15 @@ class _HomeContent extends StatelessWidget {
                 ],
               ),
             ),
+            _NotificationBell(unread: data.unreadNotifications),
+            const SizedBox(width: 4),
             Avatar(name: profile?.name ?? data.callName, photoUrl: profile?.photoUrl),
           ],
         ),
         const SizedBox(height: 16),
         _TodayCard(data: data, areaName: profile?.area?.name),
         const SizedBox(height: 20),
-        const _MenuGrid(),
+        _MenuGrid(data: data),
         const SizedBox(height: 20),
         _SummaryCard(summary: data.summary),
         const SizedBox(height: 20),
@@ -215,20 +217,54 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
-class _MenuGrid extends StatelessWidget {
-  const _MenuGrid();
+class _NotificationBell extends ConsumerWidget {
+  const _NotificationBell({required this.unread});
 
-  static const _items = [
-    (Icons.history_rounded, 'Riwayat', '/history'),
-    (Icons.event_busy_rounded, 'Izin & Cuti', null),
-    (Icons.more_time_rounded, 'Lembur', null),
-    (Icons.receipt_long_rounded, 'Slip Gaji', null),
-    (Icons.account_balance_wallet_outlined, 'Kasbon', null),
-    (Icons.task_alt_rounded, 'Approval', null),
-  ];
+  final int unread;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    return IconButton(
+      tooltip: 'Notifikasi',
+      onPressed: () async {
+        await context.push('/notifications');
+        ref.invalidate(homeProvider);
+      },
+      icon: Badge(
+        isLabelVisible: unread > 0,
+        label: Text(unread > 99 ? '99+' : '$unread'),
+        child: const Icon(Icons.notifications_none_rounded),
+      ),
+    );
+  }
+}
+
+class _MenuGrid extends ConsumerWidget {
+  const _MenuGrid({required this.data});
+
+  final HomeData data;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = [
+      (Icons.history_rounded, 'Riwayat', '/history', 0),
+      (Icons.event_busy_rounded, 'Izin & Cuti', '/requests/leave-requests', 0),
+      (Icons.more_time_rounded, 'Lembur', '/requests/overtime-requests', 0),
+      if (data.isApprover || data.pendingApprovals > 0) (Icons.task_alt_rounded, 'Approval', '/approvals', data.pendingApprovals),
+      (Icons.receipt_long_rounded, 'Slip Gaji', null, 0),
+      (Icons.account_balance_wallet_outlined, 'Kasbon', null, 0),
+    ];
+
+    Future<void> open(String route) async {
+      // Riwayat adalah tab; menu lain dibuka di atas beranda lalu beranda diperbarui saat kembali.
+      if (route == '/history') {
+        context.go(route);
+        return;
+      }
+      await context.push(route);
+      ref.invalidate(homeProvider);
+    }
+
     return GridView.count(
       crossAxisCount: 3,
       shrinkWrap: true,
@@ -237,13 +273,13 @@ class _MenuGrid extends StatelessWidget {
       crossAxisSpacing: 12,
       childAspectRatio: 1.15,
       children: [
-        for (final (icon, label, route) in _items)
+        for (final (icon, label, route, badge) in items)
           Card(
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () {
                 if (route != null) {
-                  context.go(route);
+                  open(route);
                   return;
                 }
                 ScaffoldMessenger.of(context)
@@ -253,7 +289,11 @@ class _MenuGrid extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: route != null ? ZColors.primary : ZColors.muted),
+                  Badge(
+                    isLabelVisible: badge > 0,
+                    label: Text('$badge'),
+                    child: Icon(icon, color: route != null ? ZColors.primary : ZColors.muted),
+                  ),
                   const SizedBox(height: 6),
                   Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
                   if (route == null)

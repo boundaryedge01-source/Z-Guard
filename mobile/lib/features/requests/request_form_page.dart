@@ -1,0 +1,586 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/api_client.dart';
+import '../../core/format.dart';
+import '../../core/models.dart';
+import '../../core/theme.dart';
+import '../attendance/attendance_repository.dart';
+import '../home/home_repository.dart';
+import 'request_models.dart';
+import 'request_widgets.dart';
+import 'requests_repository.dart';
+
+/// Shift yang bisa dipilih untuk koreksi absensi (shift area pegawai).
+final correctionShiftsProvider = FutureProvider.autoDispose<List<Shift>>(
+  (ref) async => (await ref.watch(attendanceRepositoryProvider).todayShifts()).shifts,
+);
+
+/// Form buat/ubah pengajuan. Field menyesuaikan jenis; aturan detail tetap divalidasi server.
+class RequestFormPage extends ConsumerStatefulWidget {
+  const RequestFormPage({super.key, required this.kind, this.initial, this.initialDate});
+
+  final RequestKind kind;
+
+  /// Diisi saat mengubah pengajuan yang masih menunggu.
+  final EmployeeRequest? initial;
+
+  /// Tanggal awal, mis. dari riwayat absensi saat mengajukan koreksi.
+  final DateTime? initialDate;
+
+  @override
+  ConsumerState<RequestFormPage> createState() => _RequestFormPageState();
+}
+
+class _RequestFormPageState extends ConsumerState<RequestFormPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _reason = TextEditingController();
+
+  int? _leaveTypeId;
+  DateTime? _startDate;
+  DateTime? _endDate;
+  TimeOfDay? _startTime;
+  TimeOfDay? _endTime;
+  String _correctionStatus = 'hadir';
+  int? _shiftId;
+  PickedAttachment? _attachment;
+
+  bool _submitting = false;
+  bool _showErrors = false;
+  Map<String, String> _serverErrors = const {};
+  String? _serverMessage;
+
+  bool get _isEdit => widget.initial != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initial;
+    _startDate = widget.initialDate;
+    if (initial == null) {
+      if (widget.kind == RequestKind.overtime) {
+        _startDate ??= _today;
+      }
+      return;
+    }
+
+    _reason.text = initial.reason;
+    switch (widget.kind) {
+      case RequestKind.leave:
+        _leaveTypeId = initial.leaveTypeId;
+        _startDate = initial.detailDate('start_date');
+        _endDate = initial.detailDate('end_date');
+      case RequestKind.overtime:
+        _startDate = initial.detailDate('work_date');
+        _startTime = _parseTime(initial.detail('start_time'));
+        _endTime = _parseTime(initial.detail('end_time'));
+      case RequestKind.resignation:
+        _startDate = initial.detailDate('last_working_date');
+      case RequestKind.attendanceCorrection:
+        _startDate = initial.detailDate('work_date');
+        _correctionStatus = initial.detail('requested_status') ?? 'hadir';
+        _shiftId = (initial.details['shift'] as Map?)?['id'] as int?;
+        _startTime = _parseTime(initial.detail('requested_check_in'));
+        _endTime = _parseTime(initial.detail('requested_check_out'));
+    }
+  }
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  DateTime get _today {
+    final now = DateTime.now();
+
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  static TimeOfDay? _parseTime(String? value) {
+    if (value == null || !value.contains(':')) {
+      return null;
+    }
+    final parts = value.split(':');
+
+    return TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1]));
+  }
+
+  static String _formatTime(TimeOfDay time) =>
+      '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+
+  LeaveType? _leaveType(List<LeaveType> types) => types.where((t) => t.id == _leaveTypeId).firstOrNull;
+
+  /// Pesan error lokal per field, ditampilkan setelah tombol kirim ditekan.
+  Map<String, String> _localErrors(List<LeaveType> types) {
+    final errors = <String, String>{};
+    switch (widget.kind) {
+      case RequestKind.leave:
+        if (_leaveTypeId == null) errors['leave_type_id'] = 'Pilih jenis izin.';
+        if (_startDate == null) errors['start_date'] = 'Pilih tanggal mulai.';
+        if (_endDate == null) {
+          errors['end_date'] = 'Pilih tanggal selesai.';
+        } else if (_startDate != null && _endDate!.isBefore(_startDate!)) {
+          errors['end_date'] = 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
+        }
+        if ((_leaveType(types)?.requiresAttachment ?? false) && _attachment == null && widget.initial?.attachmentUrl == null) {
+          errors['attachment'] = 'Jenis izin ini wajib melampirkan bukti.';
+        }
+      case RequestKind.overtime:
+        if (_startDate == null) errors['work_date'] = 'Pilih tanggal lembur.';
+        if (_startTime == null) errors['start_time'] = 'Pilih jam mulai.';
+        if (_endTime == null) errors['end_time'] = 'Pilih jam selesai.';
+      case RequestKind.resignation:
+        if (_startDate == null) errors['last_working_date'] = 'Pilih hari kerja terakhir.';
+      case RequestKind.attendanceCorrection:
+        if (_startDate == null) errors['work_date'] = 'Pilih tanggal yang dikoreksi.';
+        if (_correctionStatus == 'hadir' && _startTime == null && _endTime == null) {
+          errors['requested_check_in'] = 'Isi jam masuk dan/atau jam pulang yang benar.';
+        }
+    }
+    if (_reason.text.trim().isEmpty) {
+      errors['reason'] = 'Alasan wajib diisi.';
+    }
+
+    return errors;
+  }
+
+  String? _error(String field, List<LeaveType> types) =>
+      _serverErrors[field] ?? (_showErrors ? _localErrors(types)[field] : null);
+
+  Map<String, Object?> _fields() => switch (widget.kind) {
+        RequestKind.leave => {
+            'leave_type_id': _leaveTypeId,
+            'start_date': Fmt.apiDate(_startDate!),
+            'end_date': Fmt.apiDate(_endDate!),
+            'reason': _reason.text.trim(),
+          },
+        RequestKind.overtime => {
+            'work_date': Fmt.apiDate(_startDate!),
+            'start_time': _formatTime(_startTime!),
+            'end_time': _formatTime(_endTime!),
+            'reason': _reason.text.trim(),
+          },
+        RequestKind.resignation => {
+            'last_working_date': Fmt.apiDate(_startDate!),
+            'reason': _reason.text.trim(),
+          },
+        RequestKind.attendanceCorrection => {
+            'work_date': Fmt.apiDate(_startDate!),
+            'requested_status': _correctionStatus,
+            'shift_id': _correctionStatus == 'hadir' ? _shiftId : null,
+            'requested_check_in': _correctionStatus == 'hadir' && _startTime != null ? _formatTime(_startTime!) : null,
+            'requested_check_out': _correctionStatus == 'hadir' && _endTime != null ? _formatTime(_endTime!) : null,
+            'reason': _reason.text.trim(),
+          },
+      };
+
+  Future<void> _submit(List<LeaveType> types) async {
+    setState(() {
+      _showErrors = true;
+      _serverErrors = const {};
+      _serverMessage = null;
+    });
+    if (_localErrors(types).isNotEmpty) {
+      return;
+    }
+
+    setState(() => _submitting = true);
+    final repository = ref.read(requestsRepositoryProvider);
+    try {
+      final result = _isEdit
+          ? await repository.update(widget.kind, widget.initial!.id, _fields(), attachment: _attachment)
+          : await repository.create(widget.kind, _fields(), attachment: _attachment);
+      ref
+        ..invalidate(myRequestsProvider)
+        ..invalidate(leaveBalanceProvider)
+        ..invalidate(homeProvider);
+      if (!mounted) {
+        return;
+      }
+
+      if (result.warning != null) {
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Pengajuan terkirim'),
+            content: Text(result.warning!),
+            actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Mengerti'))],
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result.message)));
+      }
+      if (!mounted) {
+        return;
+      }
+      if (_isEdit) {
+        context.pop();
+      } else {
+        context.pushReplacement('/requests/${widget.kind.path}/${result.request.id}');
+      }
+    } on ApiException catch (error) {
+      final errors = error.data['errors'];
+      setState(() {
+        _serverMessage = error.message;
+        _serverErrors = errors is Map
+            ? {
+                for (final entry in errors.entries)
+                  entry.key.toString(): entry.value is List ? (entry.value as List).first.toString() : entry.value.toString(),
+              }
+            : const {};
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+    }
+  }
+
+  Future<void> _pickDate({required DateTime? current, required ValueChanged<DateTime> onPicked, DateTime? first, DateTime? last}) async {
+    final today = _today;
+    final firstDate = first ?? today.subtract(const Duration(days: 60));
+    final lastDate = last ?? today.add(const Duration(days: 365));
+    var initial = current ?? today;
+    if (initial.isBefore(firstDate)) initial = firstDate;
+    if (initial.isAfter(lastDate)) initial = lastDate;
+
+    final picked = await showDatePicker(context: context, initialDate: initial, firstDate: firstDate, lastDate: lastDate);
+    if (picked != null) {
+      setState(() {
+        onPicked(picked);
+        _serverErrors = const {};
+      });
+    }
+  }
+
+  Future<void> _pickTime({required TimeOfDay? current, required ValueChanged<TimeOfDay> onPicked}) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: current ?? const TimeOfDay(hour: 17, minute: 0),
+      builder: (context, child) =>
+          MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
+    );
+    if (picked != null) {
+      setState(() {
+        onPicked(picked);
+        _serverErrors = const {};
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final types = widget.kind == RequestKind.leave ? (ref.watch(leaveTypesProvider).value ?? const <LeaveType>[]) : const <LeaveType>[];
+    final leaveType = _leaveType(types);
+    final attachmentRequired = leaveType?.requiresAttachment ?? false;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(_isEdit ? 'Ubah ${widget.kind.label.toLowerCase()}' : widget.kind.createLabel)),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          children: [
+            if (_serverMessage != null) ...[
+              InfoBanner(text: _serverMessage!, color: ZColors.danger, icon: Icons.error_outline_rounded),
+              const SizedBox(height: 12),
+            ],
+            ..._typeFields(types, leaveType),
+            const SizedBox(height: 16),
+            TextFormField(
+              key: const Key('reason'),
+              controller: _reason,
+              maxLines: 3,
+              maxLength: 1000,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: widget.kind == RequestKind.overtime ? 'Pekerjaan yang dilakukan' : 'Alasan',
+                alignLabelWithHint: true,
+                errorText: _error('reason', types),
+              ),
+            ),
+            const SizedBox(height: 8),
+            AttachmentField(
+              value: _attachment,
+              required: attachmentRequired,
+              hasExisting: widget.initial?.attachmentUrl != null,
+              errorText: _error('attachment', types),
+              onChanged: (value) => setState(() => _attachment = value),
+            ),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: _submitting ? null : () => _submit(types),
+              child: _submitting
+                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                  : Text(_isEdit ? 'Simpan perubahan' : 'Kirim pengajuan'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _typeFields(List<LeaveType> types, LeaveType? leaveType) {
+    final today = _today;
+
+    return switch (widget.kind) {
+      RequestKind.leave => [
+          DropdownButtonFormField<int>(
+            key: const Key('leave_type'),
+            initialValue: _leaveTypeId,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: 'Jenis izin', errorText: _error('leave_type_id', types)),
+            items: [for (final type in types) DropdownMenuItem(value: type.id, child: Text(type.name))],
+            onChanged: (value) => setState(() => _leaveTypeId = value),
+          ),
+          if (leaveType != null && (leaveType.usesLeaveBalance || leaveType.deductsSalary)) ...[
+            const SizedBox(height: 12),
+            if (leaveType.usesLeaveBalance) _balanceBanner(),
+            if (leaveType.deductsSalary)
+              const InfoBanner(
+                text: 'Jenis izin ini memotong gaji sesuai aturan perusahaan.',
+                color: ZColors.warning,
+                icon: Icons.payments_outlined,
+              ),
+          ],
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _DateField(
+                  label: 'Mulai',
+                  value: _startDate,
+                  errorText: _error('start_date', types),
+                  onTap: () => _pickDate(
+                    current: _startDate,
+                    first: today.subtract(const Duration(days: 30)),
+                    onPicked: (date) {
+                      _startDate = date;
+                      if (_endDate == null || _endDate!.isBefore(date)) {
+                        _endDate = date;
+                      }
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _DateField(
+                  label: 'Sampai',
+                  value: _endDate,
+                  errorText: _error('end_date', types),
+                  onTap: () => _pickDate(
+                    current: _endDate ?? _startDate,
+                    first: _startDate ?? today.subtract(const Duration(days: 30)),
+                    onPicked: (date) => _endDate = date,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      RequestKind.overtime => [
+          _DateField(
+            label: 'Tanggal lembur',
+            value: _startDate,
+            errorText: _error('work_date', types),
+            onTap: () => _pickDate(
+              current: _startDate,
+              first: today.subtract(const Duration(days: 7)),
+              last: today.add(const Duration(days: 30)),
+              onPicked: (date) => _startDate = date,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _TimeField(
+                  label: 'Jam mulai',
+                  value: _startTime,
+                  errorText: _error('start_time', types),
+                  onTap: () => _pickTime(current: _startTime, onPicked: (time) => _startTime = time),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _TimeField(
+                  label: 'Jam selesai',
+                  value: _endTime,
+                  errorText: _error('end_time', types),
+                  onTap: () => _pickTime(current: _endTime ?? _startTime, onPicked: (time) => _endTime = time),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Lembur hari kerja maksimal 4 jam/hari dan 18 jam/minggu. Jam selesai lebih kecil dari jam mulai '
+            'dihitung sampai keesokan harinya.',
+            style: TextStyle(color: ZColors.muted, fontSize: 12),
+          ),
+        ],
+      RequestKind.resignation => [
+          const InfoBanner(
+            text: 'Ajukan paling lambat 30 hari sebelum hari kerja terakhir (one month notice). '
+                'Pengajuan diteruskan ke atasan dan HRD.',
+          ),
+          const SizedBox(height: 12),
+          _DateField(
+            label: 'Hari kerja terakhir',
+            value: _startDate,
+            errorText: _error('last_working_date', types),
+            onTap: () => _pickDate(
+              current: _startDate ?? today.add(const Duration(days: 30)),
+              first: today,
+              onPicked: (date) => _startDate = date,
+            ),
+          ),
+        ],
+      RequestKind.attendanceCorrection => [
+          _DateField(
+            label: 'Tanggal yang dikoreksi',
+            value: _startDate,
+            errorText: _error('work_date', types),
+            onTap: () => _pickDate(
+              current: _startDate,
+              first: today.subtract(const Duration(days: 30)),
+              last: today,
+              onPicked: (date) => _startDate = date,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'hadir', label: Text('Hadir'), icon: Icon(Icons.check_circle_outline)),
+              ButtonSegment(value: 'libur', label: Text('Libur'), icon: Icon(Icons.weekend_outlined)),
+            ],
+            selected: {_correctionStatus},
+            onSelectionChanged: (value) => setState(() => _correctionStatus = value.first),
+          ),
+          if (_correctionStatus == 'hadir') ...[
+            const SizedBox(height: 12),
+            _shiftField(types),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _TimeField(
+                    label: 'Jam masuk',
+                    value: _startTime,
+                    errorText: _error('requested_check_in', types),
+                    onTap: () => _pickTime(
+                      current: _startTime ?? const TimeOfDay(hour: 7, minute: 0),
+                      onPicked: (time) => _startTime = time,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _TimeField(
+                    label: 'Jam pulang',
+                    value: _endTime,
+                    errorText: _error('requested_check_out', types),
+                    onTap: () => _pickTime(current: _endTime, onPicked: (time) => _endTime = time),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 8),
+          const Text(
+            'Untuk izin, sakit, atau cuti gunakan menu Izin & Cuti.',
+            style: TextStyle(color: ZColors.muted, fontSize: 12),
+          ),
+        ],
+    };
+  }
+
+  Widget _balanceBanner() {
+    final balance = ref.watch(leaveBalanceProvider).value;
+    if (balance == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: InfoBanner(
+        text: balance.notYetEligible
+            ? 'Belum berhak cuti tahunan. Berhak mulai ${Fmt.shortDate(balance.eligibleFrom!)}.'
+            : 'Sisa cuti tahunan ${balance.year}: ${balance.remaining} hari.',
+      ),
+    );
+  }
+
+  Widget _shiftField(List<LeaveType> types) {
+    final shifts = ref.watch(correctionShiftsProvider).value ?? const <Shift>[];
+    final selected = shifts.any((s) => s.id == _shiftId) ? _shiftId : null;
+
+    return DropdownButtonFormField<int?>(
+      initialValue: selected,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: 'Shift',
+        helperText: 'Kosongkan bila absen di tanggal itu sudah memakai shift yang benar.',
+        errorText: _error('shift_id', types),
+      ),
+      items: [
+        const DropdownMenuItem<int?>(value: null, child: Text('Tidak berubah')),
+        for (final shift in shifts) DropdownMenuItem<int?>(value: shift.id, child: Text(shift.label)),
+      ],
+      onChanged: (value) => setState(() => _shiftId = value),
+    );
+  }
+}
+
+class _DateField extends StatelessWidget {
+  const _DateField({required this.label, required this.value, required this.onTap, this.errorText});
+
+  final String label;
+  final DateTime? value;
+  final VoidCallback onTap;
+  final String? errorText;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          errorText: errorText,
+          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 20),
+        ),
+        child: Text(value == null ? 'Pilih tanggal' : Fmt.shortDate(value!)),
+      ),
+    );
+  }
+}
+
+class _TimeField extends StatelessWidget {
+  const _TimeField({required this.label, required this.value, required this.onTap, this.errorText});
+
+  final String label;
+  final TimeOfDay? value;
+  final VoidCallback onTap;
+  final String? errorText;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: label,
+          errorText: errorText,
+          suffixIcon: const Icon(Icons.schedule_rounded, size: 20),
+        ),
+        child: Text(value == null ? '--:--' : _RequestFormPageState._formatTime(value!)),
+      ),
+    );
+  }
+}

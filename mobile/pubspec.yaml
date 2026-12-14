@@ -42,6 +42,8 @@ dependencies:
   geolocator: ^14.2.0
   camera: ^0.12.2
   intl: ^0.20.3
+  image_picker: ^1.2.4
+  file_picker: ^13.6.3
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -254,6 +254,9 @@ class HomeData {
     required this.summary,
     required this.lastWeek,
     this.currentAttendance,
+    this.pendingApprovals = 0,
+    this.isApprover = false,
+    this.unreadNotifications = 0,
   });
 
   factory HomeData.fromJson(Map<String, dynamic> json) => HomeData(
@@ -269,6 +272,9 @@ class HomeData {
         lastWeek: (json['last_week'] as List<dynamic>? ?? [])
             .map((e) => Attendance.fromJson(e as Map<String, dynamic>))
             .toList(),
+        pendingApprovals: json['pending_approvals'] as int? ?? 0,
+        isApprover: json['is_approver'] as bool? ?? false,
+        unreadNotifications: json['unread_notifications'] as int? ?? 0,
       );
 
   final String greeting;
@@ -279,6 +285,13 @@ class HomeData {
   final bool canCheckOut;
   final MonthSummary summary;
   final List<Attendance> lastWeek;
+
+  /// Pengajuan yang menunggu keputusan user ini.
+  final int pendingApprovals;
+
+  /// User punya tim atau peran approver, sehingga menu Approval ditampilkan.
+  final bool isApprover;
+  final int unreadNotifications;
 }
 
 class TodayShifts {

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
@@ -160,6 +161,16 @@ Future<void> showAttendanceDetail(BuildContext context, Attendance attendance) {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 20),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            onPressed: () {
+              Navigator.pop(context);
+              context.push('/requests/attendance-corrections/new?date=${Fmt.apiDate(attendance.workDate)}');
+            },
+            icon: const Icon(Icons.edit_calendar_outlined),
+            label: const Text('Ajukan koreksi absensi'),
           ),
         ],
       ),

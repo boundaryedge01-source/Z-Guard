@@ -2,14 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/approvals/approvals_page.dart';
 import '../features/attendance/attendance_page.dart';
 import '../features/attendance/attendance_repository.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/login_page.dart';
 import '../features/history/history_page.dart';
 import '../features/home/home_page.dart';
+import '../features/notifications/notifications_page.dart';
 import '../features/profile/change_password_page.dart';
 import '../features/profile/profile_page.dart';
+import '../features/requests/request_detail_page.dart';
+import '../features/requests/request_form_page.dart';
+import '../features/requests/request_list_page.dart';
+import '../features/requests/request_models.dart';
 import '../features/shell/main_shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -47,6 +53,49 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/profile/password', builder: (_, _) => const ChangePasswordPage()),
+      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
+      GoRoute(path: '/approvals', builder: (_, _) => const ApprovalsPage()),
+      GoRoute(
+        path: '/approvals/:kind/:id',
+        builder: (_, state) => RequestDetailPage(
+          kind: RequestKind.parse(state.pathParameters['kind']),
+          id: int.parse(state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: '/requests/:kind',
+        builder: (_, state) => RequestListPage(kind: RequestKind.parse(state.pathParameters['kind'])),
+        routes: [
+          GoRoute(
+            path: 'new',
+            builder: (_, state) => RequestFormPage(
+              kind: RequestKind.parse(state.pathParameters['kind']),
+              initialDate: DateTime.tryParse(state.uri.queryParameters['date'] ?? ''),
+            ),
+          ),
+          GoRoute(
+            path: ':id',
+            builder: (_, state) => RequestDetailPage(
+              kind: RequestKind.parse(state.pathParameters['kind']),
+              id: int.parse(state.pathParameters['id']!),
+            ),
+            routes: [
+              GoRoute(
+                path: 'edit',
+                builder: (_, state) {
+                  final kind = RequestKind.parse(state.pathParameters['kind']);
+                  final initial = state.extra;
+
+                  // Tanpa data awal (mis. dibuka ulang dari link) tampilkan detailnya saja.
+                  return initial is EmployeeRequest
+                      ? RequestFormPage(kind: kind, initial: initial)
+                      : RequestDetailPage(kind: kind, id: int.parse(state.pathParameters['id']!));
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => MainShell(shell: shell),
         branches: [
