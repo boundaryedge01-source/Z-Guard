@@ -5,18 +5,19 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Approvals\Approvable;
 use App\Domain\Approvals\ApprovalService;
 use App\Domain\Approvals\RequestAccess;
+use App\Domain\Audit\AuditLogger;
 use App\Domain\Requests\RequestAttachmentService;
 use App\Enums\RequestType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\RequestResource;
 use App\Models\ApprovalStep;
+use App\Support\Crypto\EncryptedFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Inbox approval di aplikasi: pengajuan yang menunggu keputusan user, riwayat keputusan, dan aksi setuju/tolak.
@@ -80,13 +81,12 @@ class ApprovalController extends Controller
     /**
      * Lampiran pengajuan; hanya pemohon, approver, dan admin yang berwenang.
      */
-    public function attachment(Request $request, string $type, int $id): StreamedResponse
+    public function attachment(Request $request, EncryptedFiles $files, string $type, int $id): Response
     {
         $model = $this->viewableOrFail($request, $type, $id);
-        $disk = Storage::disk(RequestAttachmentService::DISK);
-        abort_if($model->attachment_path === null || ! $disk->exists($model->attachment_path), 404);
+        app(AuditLogger::class)->record('document.attachment_viewed', $model, ['type' => $type]);
 
-        return $disk->response($model->attachment_path);
+        return $files->response($model->attachment_path, disk: RequestAttachmentService::DISK);
     }
 
     private function viewableOrFail(Request $request, string $type, int $id): Model&Approvable

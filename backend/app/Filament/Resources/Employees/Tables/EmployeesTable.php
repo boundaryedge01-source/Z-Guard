@@ -6,6 +6,7 @@ use App\Domain\Employees\EmployeeAccountService;
 use App\Enums\EmploymentStatus;
 use App\Models\Employee;
 use App\Support\Avatar;
+use App\Support\Crypto\EncryptedFiles;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -22,6 +23,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class EmployeesTable
 {
@@ -31,13 +33,18 @@ class EmployeesTable
             ->columns([
                 ImageColumn::make('photo_path')
                     ->label('')
-                    ->disk('local')
-                    ->visibility('private')
+                    ->state(fn (Employee $record): ?string => app(EncryptedFiles::class)->temporaryUrl($record->photo_path))
                     ->circular()
                     ->defaultImageUrl(fn (Employee $record): string => Avatar::initials($record->name)),
                 TextColumn::make('nip')
                     ->label('NIP')
-                    ->searchable()
+                    // NIK dan no. HP terenkripsi: dicari persis lewat blind index.
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(
+                        fn (Builder $query): Builder => $query
+                            ->where('nip', 'like', "%{$search}%")
+                            ->orWhere('nik_hash', (new Employee)->blindIndexFor('nik', $search) ?? '-')
+                            ->orWhere('phone_hash', (new Employee)->blindIndexFor('phone', $search) ?? '-'),
+                    ))
                     ->sortable()
                     ->fontFamily('mono'),
                 TextColumn::make('name')

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\Encrypted;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +19,9 @@ class AttendanceRejection extends Model
     {
         return [
             'is_mock_location' => 'boolean',
+            'latitude' => Encrypted::class.':float',
+            'longitude' => Encrypted::class.':float',
+            'device_info' => 'encrypted',
         ];
     }
 

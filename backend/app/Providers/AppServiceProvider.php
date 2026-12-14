@@ -2,28 +2,44 @@
 
 namespace App\Providers;
 
+use App\Domain\Audit\AuditableObserver;
+use App\Domain\Audit\AuditLogger;
+use App\Domain\Audit\AuthEventSubscriber;
 use App\Enums\RequestType;
 use App\Models\ApprovalFlow;
+use App\Models\ApprovalFlowStep;
 use App\Models\Area;
 use App\Models\Branch;
 use App\Models\Client;
 use App\Models\Department;
+use App\Models\Employee;
 use App\Models\Holiday;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
+use App\Models\Owner;
 use App\Models\Position;
+use App\Models\Setting;
 use App\Models\Shift;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Policies\ApprovalFlowPolicy;
 use App\Policies\LeaveBalancePolicy;
 use App\Policies\MasterDataPolicy;
 use App\Policies\RequestPolicy;
+use App\Support\Crypto\BlindIndex;
+use App\Support\Crypto\DataEncrypter;
+use App\Support\Crypto\KeyRing;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Permission\Events\RoleAttachedEvent;
+use Spatie\Permission\Events\RoleDetachedEvent;
+use Spatie\Permission\Models\Role;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -32,7 +48,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(KeyRing::class);
+        $this->app->singleton(DataEncrypter::class);
+        $this->app->singleton(BlindIndex::class);
+        $this->app->singleton(AuditLogger::class);
     }
 
     /**
@@ -40,6 +59,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Cast "encrypted" Eloquent memakai kunci data per perusahaan (bukan APP_KEY).
+        Model::encryptUsing($this->app->make(DataEncrypter::class));
+
         Gate::before(fn (mixed $user): ?bool => $user instanceof User && $user->is_active && $user->hasRole(User::ROLE_SUPERADMIN) ? true : null);
 
         foreach ([Area::class, Branch::class, Client::class, Department::class, Holiday::class, LeaveType::class, Position::class, Shift::class] as $masterDataModel) {
@@ -54,12 +76,55 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(ApprovalFlow::class, ApprovalFlowPolicy::class);
         Gate::policy(LeaveBalance::class, LeaveBalancePolicy::class);
 
-        RateLimiter::for('login', fn (Request $request): Limit => Limit::perMinute(5)
-            ->by(tenant('id').'|'.$request->input('nip').'|'.$request->ip())
-            ->response(fn () => response()->json(['message' => 'Terlalu banyak percobaan login. Coba lagi dalam 1 menit.'], 429)));
+        // Login API: 5/menit per NIP+IP, 20/jam per NIP dari IP mana pun (tebak password terdistribusi),
+        // dan 60/menit per IP untuk semua NIP (mencoba banyak NIP dari satu tempat).
+        RateLimiter::for('login', function (Request $request): array {
+            $nip = mb_strtolower((string) $request->input('nip'));
+            $tooMany = fn (string $wait) => fn () => response()->json(['message' => "Terlalu banyak percobaan login. Coba lagi dalam {$wait}."], 429);
+
+            return [
+                Limit::perMinute(5)->by('login:nip-ip|'.tenant('id').'|'.$nip.'|'.$request->ip())->response($tooMany('1 menit')),
+                Limit::perHour(20)->by('login:nip|'.tenant('id').'|'.$nip)->response($tooMany('1 jam')),
+                Limit::perMinute(60)->by('login:ip|'.tenant('id').'|'.$request->ip())->response($tooMany('1 menit')),
+            ];
+        });
+
+        // Batas umum semua endpoint API yang butuh login.
+        RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(120)->by('api|'.tenant('id').'|'.($request->user()?->id ?? $request->ip())));
+
+        // Unggah file (foto profil).
+        RateLimiter::for('uploads', fn (Request $request): Limit => Limit::perMinute(10)->by('uploads|'.tenant('id').'|'.$request->user()?->id));
+
+        $this->registerAuditTrail();
 
         RateLimiter::for('attendance', fn (Request $request): Limit => Limit::perMinute(10)->by(tenant('id').'|'.$request->user()?->id));
 
         RateLimiter::for('requests', fn (Request $request): Limit => Limit::perMinute(20)->by(tenant('id').'|'.$request->user()?->id));
+    }
+
+    /**
+     * Log audit berantai: login panel, perubahan data penting, dan perubahan role.
+     */
+    private function registerAuditTrail(): void
+    {
+        Event::subscribe(AuthEventSubscriber::class);
+
+        $audited = [
+            Employee::class, User::class, ApprovalFlow::class, ApprovalFlowStep::class, LeaveBalance::class, Setting::class,
+            Area::class, Branch::class, Client::class, Department::class, Holiday::class, LeaveType::class, Position::class, Shift::class,
+            Tenant::class, Owner::class,
+        ];
+        foreach ($audited as $model) {
+            $model::observe(AuditableObserver::class);
+        }
+
+        $roleNames = fn (mixed $rolesOrIds): array => collect(is_iterable($rolesOrIds) ? $rolesOrIds : [$rolesOrIds])
+            ->map(fn (mixed $role): ?string => $role instanceof Role ? $role->name : Role::query()->find($role)?->name)
+            ->filter()->values()->all();
+
+        Event::listen(RoleAttachedEvent::class, fn (RoleAttachedEvent $event) => $this->app->make(AuditLogger::class)
+            ->record('user.roles_attached', $event->model, ['roles' => $roleNames($event->rolesOrIds)]));
+        Event::listen(RoleDetachedEvent::class, fn (RoleDetachedEvent $event) => $this->app->make(AuditLogger::class)
+            ->record('user.roles_detached', $event->model, ['roles' => $roleNames($event->rolesOrIds)]));
     }
 }

@@ -4,16 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Domain\Approvals\Approvable;
 use App\Domain\Approvals\RequestAccess;
+use App\Domain\Audit\AuditLogger;
 use App\Domain\Overtime\OvertimeCalculator;
 use App\Domain\Requests\RequestAttachmentService;
 use App\Enums\RequestType;
 use App\Models\Setting;
 use App\Models\Tenant;
+use App\Support\Crypto\EncryptedFiles;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Lampiran dan formulir cetak pengajuan untuk web admin.
@@ -22,13 +23,12 @@ class RequestDocumentController extends Controller
 {
     public function __construct(private RequestAccess $access) {}
 
-    public function attachment(Request $request, string $type, int $id): StreamedResponse
+    public function attachment(Request $request, EncryptedFiles $files, string $type, int $id): Response
     {
         $model = $this->viewableOrFail($request, $type, $id);
-        $disk = Storage::disk(RequestAttachmentService::DISK);
-        abort_if($model->attachment_path === null || ! $disk->exists($model->attachment_path), 404);
+        app(AuditLogger::class)->record('document.attachment_viewed', $model, ['type' => $type]);
 
-        return $disk->response($model->attachment_path);
+        return $files->response($model->attachment_path, disk: RequestAttachmentService::DISK);
     }
 
     /**
@@ -37,6 +37,7 @@ class RequestDocumentController extends Controller
     public function print(Request $request, string $type, int $id): View
     {
         $model = $this->viewableOrFail($request, $type, $id);
+        app(AuditLogger::class)->record('document.printed', $model, ['type' => $type]);
         $tenant = tenant();
 
         return view('requests.print', [

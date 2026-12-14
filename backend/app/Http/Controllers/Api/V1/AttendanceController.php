@@ -10,12 +10,12 @@ use App\Http\Requests\Api\AttendanceRequest;
 use App\Http\Resources\AttendanceResource;
 use App\Models\Attendance;
 use App\Models\Shift;
+use App\Support\Crypto\EncryptedFiles;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class AttendanceController extends Controller
 {
@@ -81,13 +81,12 @@ class AttendanceController extends Controller
     /**
      * Foto selfie absen; hanya pemilik absensi yang boleh melihat lewat API.
      */
-    public function photo(Request $request, Attendance $attendance, string $type): StreamedResponse
+    public function photo(Request $request, EncryptedFiles $files, Attendance $attendance, string $type): Response
     {
         abort_unless($attendance->employee_id === $request->user()->employee_id, 403);
 
         $path = $type === 'in' ? $attendance->check_in_photo : $attendance->check_out_photo;
-        abort_if($path === null || ! Storage::disk(AttendancePhotoService::DISK)->exists($path), 404);
 
-        return Storage::disk(AttendancePhotoService::DISK)->response($path);
+        return $files->response($path, disk: AttendancePhotoService::DISK);
     }
 }

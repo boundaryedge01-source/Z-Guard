@@ -53,7 +53,7 @@ class RequestForm
      */
     public static function attachment(RequestType $type, string $helperText = 'Foto atau PDF, maksimal 5 MB.'): FileUpload
     {
-        return FileUpload::make('attachment_path')
+        return EncryptedFileUpload::apply(FileUpload::make('attachment_path'))
             ->label('Lampiran')
             ->disk(RequestAttachmentService::DISK)
             ->directory(fn (): string => "requests/{$type->value}/".now()->format('Y/m'))

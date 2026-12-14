@@ -2,12 +2,12 @@
 
 namespace App\Filament\Resources\Attendances\Pages;
 
+use App\Domain\Audit\AuditedExport;
 use App\Exports\AttendancesExport;
 use App\Filament\Resources\Attendances\AttendanceResource;
 use Filament\Actions\Action;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Icons\Heroicon;
-use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ListAttendances extends ListRecords
@@ -21,9 +21,11 @@ class ListAttendances extends ListRecords
                 ->label('Export Excel')
                 ->icon(Heroicon::OutlinedArrowDownTray)
                 ->color('gray')
-                ->action(fn (): BinaryFileResponse => Excel::download(
+                ->action(fn (): BinaryFileResponse => AuditedExport::download(
                     new AttendancesExport($this->getFilteredSortedTableQuery()),
                     'absensi-'.now()->format('Ymd-His').'.xlsx',
+                    'absensi',
+                    $this->getFilteredSortedTableQuery(),
                 )),
         ];
     }

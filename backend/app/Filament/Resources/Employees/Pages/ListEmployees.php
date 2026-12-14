@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Employees\Pages;
 
+use App\Domain\Audit\AuditedExport;
+use App\Domain\Audit\AuditLogger;
 use App\Domain\Employees\EmployeeAccountService;
 use App\Exports\EmployeesExport;
 use App\Exports\EmployeesTemplateExport;
@@ -50,6 +52,11 @@ class ListEmployees extends ListRecords
                         $import = new EmployeesImport(app(EmployeeAccountService::class));
                         Excel::import($import, $data['file'], 'local');
                         Storage::disk('local')->delete($data['file']);
+                        app(AuditLogger::class)->record('import.employees', context: [
+                            'created' => $import->created,
+                            'updated' => $import->updated,
+                            'errors' => count($import->errors),
+                        ]);
 
                         $notification = Notification::make()
                             ->title('Import selesai')
@@ -70,9 +77,11 @@ class ListEmployees extends ListRecords
                 Action::make('export')
                     ->label('Export Excel')
                     ->icon(Heroicon::OutlinedArrowDownTray)
-                    ->action(fn (): BinaryFileResponse => Excel::download(
+                    ->action(fn (): BinaryFileResponse => AuditedExport::download(
                         new EmployeesExport($this->getFilteredSortedTableQuery()),
                         'pegawai-'.now()->format('Ymd-His').'.xlsx',
+                        'pegawai',
+                        $this->getFilteredSortedTableQuery(),
                     )),
             ])
                 ->label('Excel')

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Audit\AuditLogger;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Console\Attributes\Description;
@@ -40,6 +41,7 @@ class ResetUserPasswordCommand extends Command
             }
 
             $user->forceFill(['password' => $password, 'is_active' => true])->save();
+            app(AuditLogger::class)->record('user.password_reset', $user, ['by' => 'console']);
 
             return true;
         });

@@ -51,6 +51,7 @@ dataset('admin pages', [
     'buat alur approval' => '/admin/approval-flows/create',
     'saldo cuti' => '/admin/leave-balances',
     'profil (ganti password)' => '/admin/profile',
+    'log audit' => '/admin/audit-logs',
 ]);
 
 it('lets superadmin open every admin page', function (string $url) {

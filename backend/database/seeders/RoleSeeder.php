@@ -20,6 +20,7 @@ class RoleSeeder extends Seeder
         'master_data.manage',
         'employees.view',
         'employees.manage',
+        'employees.sensitive',
         'attendances.view',
         'attendances.manage',
         'admins.manage',
@@ -43,10 +44,10 @@ class RoleSeeder extends Seeder
         $rolePermissions = [
             User::ROLE_SUPERADMIN => self::PERMISSIONS,
             User::ROLE_ADMIN_HR => [
-                'dashboard.view', 'master_data.manage', 'employees.view', 'employees.manage',
+                'dashboard.view', 'master_data.manage', 'employees.view', 'employees.manage', 'employees.sensitive',
                 'attendances.view', 'attendances.manage', 'requests.view', 'requests.manage', 'approval_flows.manage',
             ],
-            User::ROLE_ADMIN_PAYROLL => ['dashboard.view', 'employees.view', 'attendances.view', 'requests.view'],
+            User::ROLE_ADMIN_PAYROLL => ['dashboard.view', 'employees.view', 'employees.sensitive', 'attendances.view', 'requests.view'],
             User::ROLE_SUPERVISOR => ['dashboard.view', 'employees.view', 'attendances.view', 'requests.view'],
             User::ROLE_PEGAWAI => [],
         ];

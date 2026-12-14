@@ -16,3 +16,9 @@ Schedule::command('tenants:run zguard:apply-resignations')
     ->dailyAt('00:15')
     ->withoutOverlapping()
     ->onOneServer();
+
+// Periksa keutuhan rantai log audit semua perusahaan; hasil gagal dicatat sebagai log kritis.
+Schedule::command('zguard:audit-verify')
+    ->dailyAt('01:30')
+    ->withoutOverlapping()
+    ->onOneServer();

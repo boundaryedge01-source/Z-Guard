@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Attendances\Schemas;
 
 use App\Filament\Resources\Areas\AreaResource;
 use App\Models\Attendance;
+use App\Support\Crypto\EncryptedFiles;
 use Filament\Infolists\Components\ImageEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
@@ -66,8 +67,7 @@ class AttendanceInfolist
             ->schema([
                 ImageEntry::make("check_{$type}_photo")
                     ->label('Foto selfie')
-                    ->disk('local')
-                    ->visibility('private')
+                    ->state(fn (Attendance $record): ?string => app(EncryptedFiles::class)->temporaryUrl($record->{"check_{$type}_photo"}))
                     ->imageHeight(260)
                     ->placeholder(fn (Attendance $record): string => $record->{"check_{$type}_at"} ? 'Tidak ada foto' : 'Belum absen')
                     ->columnSpanFull(),

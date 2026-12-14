@@ -34,12 +34,12 @@ Route::prefix('v1')->name('api.v1.')->middleware([
         ->middleware('throttle:login')
         ->name('auth.login');
 
-    Route::middleware(['auth:sanctum', 'employee'])->group(function (): void {
+    Route::middleware(['auth:sanctum', 'employee', 'throttle:api'])->group(function (): void {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
 
         Route::get('me', [ProfileController::class, 'show'])->name('me.show');
         Route::get('me/photo', [ProfileController::class, 'photo'])->name('me.photo.show');
-        Route::post('me/photo', [ProfileController::class, 'updatePhoto'])->name('me.photo.update');
+        Route::post('me/photo', [ProfileController::class, 'updatePhoto'])->middleware('throttle:uploads')->name('me.photo.update');
         Route::put('me/password', [ProfileController::class, 'updatePassword'])->name('me.password');
 
         Route::get('home', HomeController::class)->name('home');

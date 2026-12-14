@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Attendances\Tables;
 use App\Enums\AttendanceStatus;
 use App\Models\Area;
 use App\Models\Attendance;
+use App\Support\Crypto\EncryptedFiles;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -40,8 +41,7 @@ class AttendancesTable
                         : null),
                 ImageColumn::make('check_in_photo')
                     ->label('Foto')
-                    ->disk('local')
-                    ->visibility('private')
+                    ->state(fn (Attendance $record): ?string => app(EncryptedFiles::class)->temporaryUrl($record->check_in_photo))
                     ->circular()
                     ->toggleable(),
                 TextColumn::make('check_in_at')

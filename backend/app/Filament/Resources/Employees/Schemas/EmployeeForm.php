@@ -3,8 +3,11 @@
 namespace App\Filament\Resources\Employees\Schemas;
 
 use App\Enums\EmploymentStatus;
+use App\Filament\Support\EncryptedFileUpload;
 use App\Models\Area;
 use App\Models\Employee;
+use App\Rules\UniqueBlindIndex;
+use App\Support\Crypto\EncryptedFiles;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -49,7 +52,8 @@ class EmployeeForm
                             ->label('Tanggal lahir')
                             ->native(false)
                             ->displayFormat('d M Y')
-                            ->maxDate(now()),
+                            ->maxDate(now())
+                            ->visible(fn (): bool => Employee::canViewSensitive()),
                         TextInput::make('phone')
                             ->label('No. HP')
                             ->tel()
@@ -58,17 +62,18 @@ class EmployeeForm
                         Textarea::make('address')
                             ->label('Alamat')
                             ->rows(2)
-                            ->columnSpanFull(),
+                            ->columnSpanFull()
+                            ->visible(fn (): bool => Employee::canViewSensitive()),
                     ]),
                 Section::make('Foto & status')
                     ->columnSpan(1)
                     ->schema([
-                        FileUpload::make('photo_path')
+                        EncryptedFileUpload::apply(FileUpload::make('photo_path'))
                             ->label('Foto')
                             ->image()
                             ->avatar()
                             ->imageEditor()
-                            ->disk('local')
+                            ->disk(EncryptedFiles::DISK)
                             ->directory('employees/photos')
                             ->visibility('private')
                             ->maxSize(4096),
@@ -135,10 +140,56 @@ class EmployeeForm
                             ->afterOrEqual('contract_start')
                             ->visible(fn (Get $get): bool => self::isContract($get('employment_status'))),
                     ]),
+                Section::make('Identitas & BPJS')
+                    ->description('Tersimpan terenkripsi (AES-256). Hanya terlihat oleh HR, Payroll, dan Superadmin.')
+                    ->columns(2)
+                    ->columnSpanFull()
+                    ->collapsible()
+                    ->visible(fn (): bool => Employee::canViewSensitive())
+                    ->schema([
+                        TextInput::make('nik')
+                            ->label('NIK (KTP)')
+                            ->regex('/^\d{16}$/')
+                            ->validationMessages(['regex' => 'NIK harus 16 angka.'])
+                            ->rule(fn (?Employee $record): UniqueBlindIndex => new UniqueBlindIndex(Employee::class, 'nik', $record?->getKey())),
+                        TextInput::make('npwp')
+                            ->label('NPWP')
+                            ->helperText('15 atau 16 angka; titik dan strip boleh.')
+                            ->regex('/^(?:\D*\d){15,16}\D*$/')
+                            ->validationMessages(['regex' => 'NPWP harus 15 atau 16 angka.'])
+                            ->maxLength(25),
+                        TextInput::make('bpjs_kesehatan_no')
+                            ->label('No. BPJS Kesehatan')
+                            ->regex('/^\d{8,20}$/')
+                            ->validationMessages(['regex' => 'Isi angka saja.']),
+                        TextInput::make('bpjs_ketenagakerjaan_no')
+                            ->label('No. BPJS Ketenagakerjaan')
+                            ->regex('/^\d{8,20}$/')
+                            ->validationMessages(['regex' => 'Isi angka saja.']),
+                    ]),
+                Section::make('Kontak darurat')
+                    ->columns(3)
+                    ->columnSpanFull()
+                    ->collapsible()
+                    ->schema([
+                        TextInput::make('emergency_contact_name')
+                            ->label('Nama')
+                            ->maxLength(255),
+                        TextInput::make('emergency_contact_relation')
+                            ->label('Hubungan')
+                            ->placeholder('Istri / Suami / Orang tua')
+                            ->maxLength(50),
+                        TextInput::make('emergency_contact_phone')
+                            ->label('No. HP')
+                            ->tel()
+                            ->telRegex('/^[0-9+()\-.\s]{6,30}$/')
+                            ->maxLength(30),
+                    ]),
                 Section::make('Rekening gaji')
                     ->columns(3)
                     ->columnSpanFull()
                     ->collapsible()
+                    ->visible(fn (): bool => Employee::canViewSensitive())
                     ->schema([
                         TextInput::make('bank_name')
                             ->label('Bank')

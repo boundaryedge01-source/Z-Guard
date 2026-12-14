@@ -4,7 +4,9 @@ namespace App\Providers\Filament;
 
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
 use App\Http\Middleware\EnsureTenantIsAccessible;
+use App\Http\Middleware\RequirePanelMultiFactorAuthentication;
 use App\Models\Tenant;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -34,6 +36,11 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             ->profile(isSimple: false)
+            // 2FA aplikasi autentikator (TOTP) wajib; dicek per permintaan oleh middleware sendiri.
+            ->multiFactorAuthentication([
+                AppAuthentication::make()->recoverable(),
+            ], isRequired: true)
+            ->multiFactorAuthenticationRequiredMiddlewareName(RequirePanelMultiFactorAuthentication::class)
             ->brandName(fn (): string => self::currentTenant()?->brandName() ?? config('app.name'))
             ->brandLogo(fn (): ?string => self::currentTenant()?->logoUrl())
             ->brandLogoHeight('2.25rem')

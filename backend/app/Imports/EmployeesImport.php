@@ -67,7 +67,11 @@ class EmployeesImport implements ToCollection, WithHeadingRow
             'nama' => ['required', 'max:255'],
             'jenis_kelamin' => ['nullable', 'in:L,P,l,p'],
             'status' => ['nullable', 'in:kontrak,tetap,Kontrak,Tetap,KONTRAK,TETAP'],
+            'nik' => ['nullable', 'regex:/^\d{16}$/'],
+            'npwp' => ['nullable', 'regex:/^(?:\D*\d){15,16}\D*$/'],
         ], [
+            'nik.regex' => 'NIK harus 16 angka (atur format sel Excel sebagai Teks agar angka tidak berubah).',
+            'npwp.regex' => 'NPWP harus 15 atau 16 angka.',
             'nip.required' => 'NIP wajib diisi.',
             'nama.required' => 'Nama wajib diisi.',
             'jenis_kelamin.in' => 'Jenis kelamin harus L atau P.',
@@ -95,6 +99,13 @@ class EmployeesImport implements ToCollection, WithHeadingRow
             'birth_date' => $this->date($data['tanggal_lahir'] ?? null),
             'phone' => isset($data['no_hp']) ? (string) $data['no_hp'] : null,
             'address' => $data['alamat'] ?? null,
+            'nik' => isset($data['nik']) ? (string) $data['nik'] : null,
+            'npwp' => isset($data['npwp']) ? (string) $data['npwp'] : null,
+            'bpjs_kesehatan_no' => isset($data['bpjs_kesehatan']) ? (string) $data['bpjs_kesehatan'] : null,
+            'bpjs_ketenagakerjaan_no' => isset($data['bpjs_ketenagakerjaan']) ? (string) $data['bpjs_ketenagakerjaan'] : null,
+            'emergency_contact_name' => $data['kontak_darurat_nama'] ?? null,
+            'emergency_contact_relation' => $data['kontak_darurat_hubungan'] ?? null,
+            'emergency_contact_phone' => isset($data['kontak_darurat_hp']) ? (string) $data['kontak_darurat_hp'] : null,
             'employment_status' => filled($data['status'] ?? null) ? EmploymentStatus::from(strtolower($data['status'])) : null,
             'join_date' => $this->date($data['tanggal_masuk'] ?? null),
             'contract_start' => $this->date($data['mulai_kontrak'] ?? null),
@@ -108,6 +119,13 @@ class EmployeesImport implements ToCollection, WithHeadingRow
         DB::transaction(function () use ($data, $attributes): void {
             $employee = Employee::withTrashed()->firstOrNew(['nip' => (string) $data['nip']]);
             $isNew = ! $employee->exists;
+
+            if (filled($attributes['nik'] ?? null) && Employee::withTrashed()
+                ->whereBlind('nik', $attributes['nik'])
+                ->when(! $isNew, fn ($query) => $query->whereKeyNot($employee->getKey()))
+                ->exists()) {
+                throw new \InvalidArgumentException('NIK sudah dipakai pegawai lain.');
+            }
 
             if ($isNew || $employee->trashed()) {
                 app(EmployeeQuota::class)->ensureAvailable();

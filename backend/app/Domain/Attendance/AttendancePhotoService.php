@@ -3,9 +3,9 @@
 namespace App\Domain\Attendance;
 
 use App\Models\Employee;
+use App\Support\Crypto\EncryptedFiles;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\Geometry\Factories\RectangleFactory;
@@ -14,14 +14,16 @@ use Intervention\Image\Typography\FontFactory;
 
 class AttendancePhotoService
 {
-    public const DISK = 'local';
+    public const DISK = EncryptedFiles::DISK;
+
+    public function __construct(private readonly EncryptedFiles $files) {}
 
     private const MAX_SIZE = 720;
 
     private const JPEG_QUALITY = 70;
 
     /**
-     * Kecilkan selfie, beri watermark nama, waktu, dan koordinat, lalu simpan ke disk privat.
+     * Kecilkan selfie, beri watermark nama, waktu, dan koordinat, lalu simpan terenkripsi (AES-256-GCM) ke disk privat.
      *
      * @return string path file di disk privat
      */
@@ -56,7 +58,7 @@ class AttendancePhotoService
         }
 
         $path = sprintf('attendance/%s/%s-%s.jpg', $takenAt->format('Y/m'), $type, Str::uuid());
-        Storage::disk(self::DISK)->put($path, (string) $image->encodeUsingMediaType('image/jpeg', quality: self::JPEG_QUALITY));
+        $this->files->put($path, (string) $image->encodeUsingMediaType('image/jpeg', quality: self::JPEG_QUALITY), self::DISK);
 
         return $path;
     }

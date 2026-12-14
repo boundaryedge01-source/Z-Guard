@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Domain\Approvals\Approvable;
+use App\Domain\Audit\AuditedExport;
 use App\Enums\RequestStatus;
 use App\Exports\RequestsExport;
 use Closure;
@@ -18,7 +19,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
@@ -89,9 +89,11 @@ class RequestTable
             ->label('Export Excel')
             ->icon(Heroicon::OutlinedArrowDownTray)
             ->color('gray')
-            ->action(fn (): BinaryFileResponse => Excel::download(
+            ->action(fn (): BinaryFileResponse => AuditedExport::download(
                 new RequestsExport($query()),
                 $filename.'-'.now()->format('Ymd-His').'.xlsx',
+                $filename,
+                $query(),
             ));
     }
 }

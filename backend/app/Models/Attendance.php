@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\Encrypted;
 use App\Enums\AttendanceStatus;
 use Database\Factories\AttendanceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -31,10 +32,12 @@ class Attendance extends Model
             'scheduled_end' => 'immutable_datetime',
             'check_in_at' => 'immutable_datetime',
             'check_out_at' => 'immutable_datetime',
-            'check_in_lat' => 'float',
-            'check_in_lng' => 'float',
-            'check_out_lat' => 'float',
-            'check_out_lng' => 'float',
+            // Lokasi & perangkat adalah data pribadi: dienkripsi AES-256-GCM.
+            'check_in_lat' => Encrypted::class.':float',
+            'check_in_lng' => Encrypted::class.':float',
+            'check_out_lat' => Encrypted::class.':float',
+            'check_out_lng' => Encrypted::class.':float',
+            'device_info' => 'encrypted',
             'status' => AttendanceStatus::class,
             'late_minutes' => 'integer',
             'early_leave_minutes' => 'integer',

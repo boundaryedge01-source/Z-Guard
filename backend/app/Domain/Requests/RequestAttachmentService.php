@@ -3,16 +3,19 @@
 namespace App\Domain\Requests;
 
 use App\Enums\RequestType;
+use App\Support\Crypto\EncryptedFiles;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Lampiran pengajuan (surat dokter, undangan, dll.) di disk privat tenant.
+ * Lampiran pengajuan (surat dokter, undangan, dll.) di disk privat tenant, isinya terenkripsi.
  */
 class RequestAttachmentService
 {
-    public const DISK = 'local';
+    public const DISK = EncryptedFiles::DISK;
+
+    public function __construct(private readonly EncryptedFiles $files) {}
 
     /**
      * Aturan validasi bersama: foto atau PDF, maksimal 5 MB.
@@ -26,7 +29,7 @@ class RequestAttachmentService
         $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'bin');
         $path = sprintf('requests/%s/%s/%s.%s', $type->value, now()->format('Y/m'), Str::uuid(), $extension);
 
-        Storage::disk(self::DISK)->put($path, (string) file_get_contents($file->getRealPath()));
+        $this->files->put($path, (string) file_get_contents($file->getRealPath()), self::DISK);
 
         return $path;
     }

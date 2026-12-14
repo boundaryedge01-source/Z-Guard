@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\RequestType;
 use App\Http\Controllers\RequestDocumentController;
+use App\Http\Controllers\SecureFileController;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
@@ -24,6 +25,12 @@ Route::middleware([
     PreventAccessFromCentralDomains::class,
 ])->group(function (): void {
     Route::redirect('/', '/admin')->name('tenant.home');
+
+    // File privat terenkripsi (selfie, foto pegawai, lampiran) untuk tampilan web admin: tautan bertanda tangan.
+    Route::get('admin/files/{path}', SecureFileController::class)
+        ->middleware(['tenant.accessible', 'auth', 'signed'])
+        ->where('path', '.*')
+        ->name('secure-files.show');
 
     // Lampiran dan formulir cetak pengajuan untuk web admin.
     Route::middleware(['tenant.accessible', 'auth'])->prefix('admin/requests/{type}/{id}')->group(function (): void {

@@ -4,6 +4,8 @@ namespace App\Providers\Filament;
 
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
 use App\Http\Middleware\EnsureCentralDomain;
+use App\Http\Middleware\RequirePanelMultiFactorAuthentication;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -31,6 +33,11 @@ class OwnerPanelProvider extends PanelProvider
             ->path('owner')
             ->login()
             ->profile(isSimple: false)
+            // 2FA aplikasi autentikator (TOTP) wajib; dicek per permintaan oleh middleware sendiri.
+            ->multiFactorAuthentication([
+                AppAuthentication::make()->recoverable(),
+            ], isRequired: true)
+            ->multiFactorAuthenticationRequiredMiddlewareName(RequirePanelMultiFactorAuthentication::class)
             ->authGuard('owner')
             ->brandName(fn (): string => config('app.name').' · Pemilik')
             ->defaultAvatarProvider(InitialsAvatarProvider::class)

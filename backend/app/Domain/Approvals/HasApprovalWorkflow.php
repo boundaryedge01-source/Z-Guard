@@ -75,6 +75,8 @@ trait HasApprovalWorkflow
             'status' => RequestStatus::class,
             'current_step' => 'integer',
             'decided_at' => 'datetime',
+            // Alasan bisa memuat data kesehatan (izin sakit): dienkripsi AES-256-GCM.
+            'reason' => 'encrypted',
         ];
     }
 }

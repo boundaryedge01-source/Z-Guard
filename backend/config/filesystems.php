@@ -33,7 +33,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Isi file privat terenkripsi; disajikan hanya lewat controller yang memeriksa izin
+            // (lihat SecureFileController), bukan lewat route bawaan /storage.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

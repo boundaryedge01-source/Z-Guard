@@ -2,7 +2,10 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasTwoFactorAuthentication;
 use Database\Factories\OwnerFactory;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -16,10 +19,10 @@ use Stancl\Tenancy\Database\Concerns\CentralConnection;
  */
 #[Fillable(['name', 'email', 'password', 'is_active'])]
 #[Hidden(['password', 'remember_token'])]
-class Owner extends Authenticatable implements FilamentUser
+class Owner extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
     /** @use HasFactory<OwnerFactory> */
-    use CentralConnection, HasFactory;
+    use CentralConnection, HasFactory, HasTwoFactorAuthentication;
 
     /**
      * @var array<string, mixed>

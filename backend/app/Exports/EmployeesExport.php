@@ -43,14 +43,24 @@ class EmployeesExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMa
      */
     public function map($employee): array
     {
+        $sensitive = Employee::canViewSensitive();
+        $secret = fn (?string $value): ?string => $sensitive ? $value : Employee::mask($value);
+
         return [
             $employee->nip,
             $employee->name,
             $employee->nickname,
             $employee->gender,
-            $employee->birth_date?->toDateString(),
+            $sensitive ? $employee->birth_date?->toDateString() : null,
             $employee->phone,
-            $employee->address,
+            $sensitive ? $employee->address : null,
+            $secret($employee->nik),
+            $secret($employee->npwp),
+            $secret($employee->bpjs_kesehatan_no),
+            $secret($employee->bpjs_ketenagakerjaan_no),
+            $employee->emergency_contact_name,
+            $employee->emergency_contact_relation,
+            $employee->emergency_contact_phone,
             $employee->department?->code,
             $employee->position?->name,
             $employee->branch?->name,
@@ -61,8 +71,8 @@ class EmployeesExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMa
             $employee->contract_start?->toDateString(),
             $employee->contract_end?->toDateString(),
             $employee->bank_name,
-            $employee->bank_account_no,
-            $employee->bank_account_name,
+            $secret($employee->bank_account_no),
+            $sensitive ? $employee->bank_account_name : null,
         ];
     }
 }

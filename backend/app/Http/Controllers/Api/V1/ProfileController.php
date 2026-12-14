@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\UpdatePasswordRequest;
 use App\Http\Resources\EmployeeProfileResource;
+use App\Support\Crypto\EncryptedFiles;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class ProfileController extends Controller
 {
@@ -20,7 +21,7 @@ class ProfileController extends Controller
         );
     }
 
-    public function updatePhoto(Request $request): EmployeeProfileResource
+    public function updatePhoto(Request $request, EncryptedFiles $files): EmployeeProfileResource
     {
         $request->validate([
             'photo' => ['required', 'image', 'mimes:jpg,jpeg,png', 'max:4096'],
@@ -31,18 +32,15 @@ class ProfileController extends Controller
             Storage::disk('local')->delete($employee->photo_path);
         }
 
-        $path = $request->file('photo')->storeAs('employees/photos', Str::uuid().'.'.$request->file('photo')->extension(), 'local');
+        $path = $files->putUploadedFile($request->file('photo'), 'employees/photos', Str::uuid().'.'.$request->file('photo')->extension());
         $employee->update(['photo_path' => $path]);
 
         return $this->show($request);
     }
 
-    public function photo(Request $request): StreamedResponse
+    public function photo(Request $request, EncryptedFiles $files): Response
     {
-        $path = $request->user()->employee->photo_path;
-        abort_if($path === null || ! Storage::disk('local')->exists($path), 404);
-
-        return Storage::disk('local')->response($path);
+        return $files->response($request->user()->employee->photo_path);
     }
 
     public function updatePassword(UpdatePasswordRequest $request): JsonResponse

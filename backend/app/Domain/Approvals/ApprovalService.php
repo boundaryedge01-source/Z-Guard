@@ -2,6 +2,7 @@
 
 namespace App\Domain\Approvals;
 
+use App\Domain\Audit\AuditLogger;
 use App\Enums\ApprovalStepStatus;
 use App\Enums\ApproverType;
 use App\Enums\RequestStatus;
@@ -49,6 +50,7 @@ class ApprovalService
             return $this->activateNext($request) ?? $this->activateFallback($request);
         });
 
+        $this->audit('request.submitted', $request);
         $this->notifyApprovers($request, $active);
     }
 
@@ -94,6 +96,7 @@ class ApprovalService
         });
 
         $request->refresh();
+        $this->audit('request.approved', $request, $outcome['step'], ['final' => $outcome['next'] === null]);
 
         if ($outcome['next'] !== null) {
             $this->notifyApprovers($request, $outcome['next']);
@@ -116,7 +119,7 @@ class ApprovalService
             throw new ApprovalException('note_required', 'Alasan penolakan wajib diisi.');
         }
 
-        DB::transaction(function () use ($request, $actor, $note): void {
+        $rejectedStep = DB::transaction(function () use ($request, $actor, $note): ApprovalStep {
             $locked = $this->lock($request);
             $step = $this->actionableStep($locked, $actor);
 
@@ -134,9 +137,12 @@ class ApprovalService
                 'current_step' => null,
                 'decided_at' => now(),
             ])->save();
+
+            return $step;
         });
 
         $request->refresh();
+        $this->audit('request.rejected', $request, $rejectedStep);
         $this->notifyRequester($request, new RequestDecided($request, $actor));
     }
 
@@ -163,6 +169,22 @@ class ApprovalService
         });
 
         $request->refresh();
+        $this->audit('request.cancelled', $request);
+    }
+
+    /**
+     * Catat keputusan approval ke log audit (tanpa catatan/alasan yang bisa berisi data pribadi).
+     *
+     * @param  array<string, mixed>  $context
+     */
+    private function audit(string $event, Model&Approvable $request, ?ApprovalStep $step = null, array $context = []): void
+    {
+        app(AuditLogger::class)->record($event, $request, [
+            'type' => $request->requestType()->value,
+            'status' => $request->status,
+            ...($step === null ? [] : ['step' => $step->sequence, 'override' => (bool) $step->is_override]),
+            ...$context,
+        ]);
     }
 
     /**
