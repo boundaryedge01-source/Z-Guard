@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Perbarui Z-Guard ke versi terbaru di GitHub: sudo /opt/zguard/deploy/update.sh
+# Migrasi database pusat dan semua perusahaan berjalan otomatis saat server menyala lagi.
+set -euo pipefail
+
+INSTALL_DIR="${ZGUARD_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+BRANCH="${ZGUARD_BRANCH:-main}"
+LOG_FILE="${ZGUARD_LOG:-/var/log/zguard-update.log}"
+
+compose() { docker compose -f "$INSTALL_DIR/backend/compose.production.yaml" --project-directory "$INSTALL_DIR/backend" "$@"; }
+
+[ "$(id -u)" = "0" ] || { echo "Jalankan sebagai root: sudo $0" >&2; exit 1; }
+
+before="$(git -C "$INSTALL_DIR" rev-parse --short HEAD)"
+if [ "${ZGUARD_SKIP_PULL:-0}" != "1" ]; then
+    git -C "$INSTALL_DIR" pull --ff-only --quiet origin "$BRANCH"
+fi
+after="$(git -C "$INSTALL_DIR" rev-parse --short HEAD)"
+echo "==> Versi $before → $after"
+
+echo "==> Backup dulu sebelum memperbarui"
+"$INSTALL_DIR/deploy/backup.sh"
+
+echo "==> Membangun dan menyalakan ulang server (beberapa menit). Log: $LOG_FILE"
+if ! compose up -d --build >>"$LOG_FILE" 2>&1; then
+    tail -n 40 "$LOG_FILE" >&2
+    echo "GAGAL memperbarui. Versi lama bisa dikembalikan: git -C $INSTALL_DIR checkout $before && sudo $0" >&2
+    exit 1
+fi
+
+domain="$(sed -n 's/^CENTRAL_DOMAINS=\([^,]*\).*/\1/p' "$INSTALL_DIR/backend/.env")"
+for _ in $(seq 1 100); do
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 -H "Host: $domain" http://127.0.0.1/ || true)"
+    [ "$code" != "000" ] && break
+    sleep 3
+done
+[ "$code" != "000" ] || { compose logs --tail 60 app >&2; echo "GAGAL: server tidak menyala lagi." >&2; exit 1; }
+
+docker image prune -f >/dev/null 2>&1 || true
+echo "==> Selesai. Z-Guard sudah versi terbaru ($after)."

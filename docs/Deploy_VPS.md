@@ -200,10 +200,10 @@ mkdir -p ~/backup
 # Semua database (pusat + semua perusahaan)
 docker compose -f compose.production.yaml exec -T mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --all-databases --single-transaction' | gzip > ~/backup/db-$(date +%F).sql.gz
 # File (selfie, foto pegawai, logo)
-docker run --rm -v backend_storage:/data -v ~/backup:/backup alpine tar czf /backup/storage-$(date +%F).tgz -C /data .
+docker run --rm -v zguard_storage:/data -v ~/backup:/backup alpine tar czf /backup/storage-$(date +%F).tgz -C /data .
 ```
 
-Nama volume `backend_storage` mengikuti nama folder; cek dengan `docker volume ls`.
+Nama volume `zguard_storage` berasal dari `name: zguard` di `compose.production.yaml`; cek dengan `docker volume ls`.
 
 ## 11. Perintah berguna
 

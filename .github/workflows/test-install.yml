@@ -1,0 +1,111 @@
+# Uji skrip pemasangan server (deploy/*.sh) di mesin Ubuntu bersih: build image produksi, nyalakan semua
+# container, buat akun + perusahaan pertama, jalankan ulang (tidak boleh menimpa), backup, update, kunci APK.
+name: Uji pemasangan server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - deploy/**
+      - backend/Dockerfile
+      - backend/docker/**
+      - backend/compose.production.yaml
+      - backend/.env.production.example
+      - .github/workflows/test-install.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ZGUARD_DIR: ${{ github.workspace }}
+      ZGUARD_DOMAIN: zguard.test
+      ZGUARD_EMAIL: pemilik@zguard.test
+      ZGUARD_OWNER_NAME: Uji Pemilik
+      ZGUARD_YES: "1"
+      ZGUARD_SKIP_DNS_CHECK: "1"
+      ZGUARD_SKIP_FIREWALL: "1"
+      ZGUARD_SKIP_SWAP: "1"
+      ZGUARD_SKIP_PULL: "1"
+      ZGUARD_ACCOUNT_FILE: /root/zguard-akun.txt
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint skrip
+        run: shellcheck -S warning deploy/*.sh
+
+      - name: Pasang (pertama kali)
+        run: sudo -E bash deploy/install.sh
+
+      - name: Periksa hasil pemasangan
+        run: |
+          set -euo pipefail
+          compose() { sudo docker compose -f backend/compose.production.yaml --project-directory backend "$@"; }
+          fail() { echo "::error::$1"; exit 1; }
+
+          for service in app queue scheduler mysql; do
+            compose ps --status running --services | grep -qx "$service" || fail "Container $service tidak berjalan"
+          done
+          sudo grep -q 'Password' /root/zguard-akun.txt || fail "File akun tidak berisi password"
+          sudo grep -q 'https://zeta.zguard.test/admin' /root/zguard-akun.txt || fail "File akun tanpa alamat perusahaan"
+          [ "$(sudo stat -c %a backend/.env)" = "600" ] || fail ".env harus chmod 600"
+          sudo grep -Eq '^APP_KEY=base64:.{40,}' backend/.env || fail "APP_KEY tidak terisi"
+          compose exec -T app php artisan tenants:list | grep -q zeta || fail "Perusahaan zeta tidak terdaftar"
+
+          code="$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: zeta.zguard.test' http://127.0.0.1/)"
+          [ "$code" = "308" ] || fail "HTTP seharusnya dialihkan ke HTTPS (dapat $code)"
+
+          # Lewat port internal Caddy (tanpa TLS): izin sertifikat dan API perusahaan.
+          php_get() {
+            compose exec -T app php -r '
+              $ctx = stream_context_create(["http" => ["header" => "Host: {$argv[1]}\r\nAccept: application/json\r\n", "ignore_errors" => true]]);
+              $body = file_get_contents("http://127.0.0.1:8081{$argv[2]}", false, $ctx);
+              echo explode(" ", $http_response_header[0])[1], " ", $body;' "$1" "$2"
+          }
+          php_get 127.0.0.1 '/_tls/allowed?domain=zeta.zguard.test' | grep -q '^200' || fail "Domain perusahaan tidak diizinkan untuk HTTPS"
+          php_get 127.0.0.1 '/_tls/allowed?domain=asing.example.com' | grep -q '^200' && fail "Domain asing tidak boleh mendapat HTTPS"
+          php_get zeta.zguard.test /api/v1/branding | tee /dev/stderr | grep -q 'Zeta Karya' || fail "API branding perusahaan tidak menjawab"
+          php_get zguard.test /owner/login | grep -q '^200' || fail "Panel pemilik tidak terbuka"
+          echo "Semua pemeriksaan lulus"
+
+      - name: Pasang ulang (tidak boleh menimpa)
+        run: |
+          set -euo pipefail
+          before_env="$(sudo sha256sum backend/.env)"
+          before_accounts="$(sudo sha256sum /root/zguard-akun.txt)"
+          sudo -E bash deploy/install.sh | tee rerun.txt
+          [ "$before_env" = "$(sudo sha256sum backend/.env)" ] || { echo "::error::.env berubah"; exit 1; }
+          [ "$before_accounts" = "$(sudo sha256sum /root/zguard-akun.txt)" ] || { echo "::error::File akun berubah"; exit 1; }
+          grep -q 'Akun pemilik sudah ada' rerun.txt
+          grep -q "Perusahaan 'zeta' sudah ada" rerun.txt
+
+      - name: Backup
+        run: |
+          set -euo pipefail
+          sudo test -x /etc/cron.daily/zguard-backup
+          sudo bash deploy/backup.sh
+          sudo sh -c 'gunzip -c /var/backups/zguard/zguard-db-*.sql.gz | grep -q "CREATE DATABASE.*tenant_zeta"' \
+            || { echo "::error::Backup tidak berisi database perusahaan"; exit 1; }
+          sudo sh -c 'tar tzf /var/backups/zguard/zguard-files-*.tgz | head -n 3'
+
+      - name: Update
+        run: sudo -E bash deploy/update.sh
+
+      - name: Kunci APK
+        run: |
+          set -euo pipefail
+          sudo bash deploy/android-key.sh | tee key.txt
+          grep -q 'NAMA: ANDROID_KEYSTORE_BASE64' key.txt
+          password="$(sudo sed -n '/^ANDROID_KEYSTORE_PASSWORD$/{n;p}' /root/zguard-android/github-secrets.txt)"
+          sudo docker run --rm -v /root/zguard-android:/k eclipse-temurin:21-jre \
+            keytool -list -keystore /k/zguard-release.jks -storepass "$password" | grep -q 'PrivateKeyEntry'
+
+      - name: Log bila gagal
+        if: failure()
+        run: |
+          sudo tail -n 80 /var/log/zguard-install.log || true
+          sudo docker compose -f backend/compose.production.yaml --project-directory backend logs --tail 80 || true

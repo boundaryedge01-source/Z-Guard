@@ -1,5 +1,7 @@
 # Produksi di VPS: docker compose -f compose.production.yaml up -d --build
 # Isi .env dari .env.production.example terlebih dahulu. Panduan lengkap: docs/Deploy_VPS.md
+name: zguard
+
 services:
   app:
     build: .
