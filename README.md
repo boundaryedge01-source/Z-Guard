@@ -10,7 +10,7 @@ subdomain terpisah per perusahaan, nama/logo/warna dan APK masing-masing.
 | Folder | Isi |
 | --- | --- |
 | `backend/` | Laravel 13 (PHP 8.3) — REST API `/api/v1` untuk aplikasi + web admin Filament 5 di `/admin` |
-| `mobile/` | Flutter — aplikasi Android pegawai (absensi) |
+| `mobile/` | Flutter — aplikasi Android pegawai (absensi, pengajuan, approval) |
 | `docs/` | Dokumen rancangan sistem dan panduan deploy |
 
 ## Multi-perusahaan (white label)
@@ -26,7 +26,7 @@ subdomain terpisah per perusahaan, nama/logo/warna dan APK masing-masing.
 - Kuota pegawai per paket dicek saat tambah pegawai dan import Excel.
 - HTTPS otomatis untuk setiap subdomain/domain terdaftar (Caddy on-demand TLS).
 
-## Status: Fase 1 (Absensi)
+## Status: Fase 1 (Absensi) dan Fase 2 (Pengajuan & Approval) selesai
 
 **Web admin** (`/admin`)
 - Dashboard: absensi & keterlambatan hari ini, pegawai per departemen, grafik 30 hari, tabel absensi hari ini.
@@ -37,13 +37,49 @@ subdomain terpisah per perusahaan, nama/logo/warna dan APK masing-masing.
 
 **Aplikasi pegawai**
 - Login NIP, beranda (sapaan, kartu absen hari ini, rekap bulanan, 7 hari terakhir), absen masuk/pulang (GPS + deteksi fake GPS, pilih shift, selfie kamera depan), riwayat dengan foto, profil (ganti foto & password, keluar).
-- Menu fase berikutnya (Izin & Cuti, Lembur, Slip Gaji, Kasbon, Approval) sudah tampil sebagai "Segera".
+- Menu fase berikutnya (Slip Gaji, Kasbon) sudah tampil sebagai "Segera".
 
 **Aturan absensi (dicek di server)**
 - Jam absen = jam server (Asia/Jakarta), bukan jam HP.
 - Ditolak bila: lokasi palsu, di luar radius area, shift bukan untuk area tersebut, di luar jendela shift (dibuka 120 menit sebelum jam masuk), sudah absen di tanggal kerja itu, atau pulang tanpa absen masuk. Penolakan lokasi dicatat di `attendance_rejections`.
 - Terlambat bila lewat jam masuk + toleransi shift. Shift lintas hari (mis. 20:00–08:00) tercatat di tanggal mulai shift.
 - Selfie dikompres (maks. 720 px, JPEG) dan diberi watermark nama, NIP, waktu, dan koordinat; disimpan di disk privat.
+
+### Fase 2: Pengajuan & approval berlapis
+
+**Jenis pengajuan:** izin/cuti/sakit, lembur, resign, koreksi absensi. Semua bisa diajukan dari aplikasi, atau oleh
+HR atas nama pegawai di web admin; keduanya tetap melewati alur approval.
+
+**Alur approval** (web admin → Pengaturan → Alur Approval)
+- Rantai diatur per jenis pengajuan dan per departemen (tanpa departemen = bawaan). Penyetuju per langkah: atasan
+  langsung, jabatan (opsional satu departemen), role, atau akun tertentu.
+- Bawaan: izin/cuti & koreksi = Atasan → HRD; lembur = Atasan → Manager → HRD; resign = Manager → HRD → Direktur.
+- Langkah disalin saat pengajuan dibuat, jadi mengubah alur tidak mengganggu pengajuan yang sedang berjalan.
+- Langkah tanpa penyetuju (atau yang penyetujunya si pengaju sendiri) dilewati. Bila semua langkah sisanya kosong,
+  pengajuan diteruskan ke **Konfirmasi Admin HR**; pengajuan tidak pernah disetujui otomatis.
+- Satu penolakan (wajib alasan) menghentikan pengajuan. Superadmin bisa memutuskan di langkah mana pun (tercatat).
+
+**Aturan (dicek di server)**
+- Cuti tahunan 12 hari setelah masa kerja 12 bulan, reset tiap 1 Januari tanpa sisa dibawa; HR bisa menambah/kurangi
+  saldo (Kepegawaian → Saldo Cuti). Hari libur nasional tidak dihitung. Tidak boleh tumpang-tindih dengan izin lain;
+  lampiran wajib untuk jenis tertentu (mis. sakit); mundur tanggal maks. 7 hari.
+- Izin/cuti disetujui → absensi hari-hari itu terisi otomatis dan absen masuk di tanggal itu ditolak.
+- Lembur: maks. 4 jam/hari kerja dan 18 jam/minggu (PP 35/2021), lintas tengah malam boleh. Jenis hari (kerja/
+  istirahat/libur) dideteksi otomatis; rincian jam × pengali ditampilkan untuk penggajian Fase 4.
+- Resign: peringatan bila kurang dari 30 hari; akun pegawai dinonaktifkan pada hari terakhir kerja (tugas harian).
+- Koreksi absensi disetujui → absensi diperbarui dan keterlambatan dihitung ulang.
+- Ubah/batalkan hanya selama menunggu dan belum ada yang memutuskan. Lampiran jpg/png/pdf maks. 5 MB, disk privat.
+
+**Web admin:** menu Pengajuan (Approval/inbox dengan setujui massal, Izin & Cuti, Lembur, Resign, Koreksi Absensi;
+filter, export Excel, cetak formulir dengan kop perusahaan), Saldo Cuti, Alur Approval, kartu dashboard, dan lonceng
+notifikasi.
+
+**Aplikasi:** menu Izin & Cuti dan Lembur (daftar per status, saldo cuti, form dengan lampiran kamera/galeri/PDF,
+detail dengan riwayat persetujuan), menu Approval untuk atasan (setujui/tolak), lonceng notifikasi, ajukan resign &
+koreksi absensi dari Profil, dan ajukan koreksi langsung dari detail riwayat absensi.
+
+**Notifikasi:** tersimpan di aplikasi dan web admin. Push FCM sudah disiapkan di server, aktif setelah kredensial
+Firebase diisi dan aplikasi mendaftarkan token (lihat [`docs/Deploy_VPS.md`](docs/Deploy_VPS.md#13-notifikasi-push-fcm-opsional)).
 
 ## Menjalankan backend
 
@@ -71,6 +107,9 @@ Akun demo lokal:
 | Superadmin perusahaan demo (`demo.localhost:8000/admin`) | `admin@zguard.local` | `password` |
 | Supervisor demo (web) | `danru@zguard.local` | `password` |
 | Pegawai demo (aplikasi) | NIP `A0225`, `A0226`, `A1516`, `BA214`, `A0100` | `password` |
+
+Data demo berisi contoh pengajuan: `A0100` (Danru, atasan) punya menu Approval; `A0225` dan `A0226` punya pengajuan
+menunggu, disetujui, dan ditolak.
 
 Test: `php artisan test`. Setiap test berjalan di perusahaan uji `test.localhost` dengan database SQLite sendiri
 (termasuk test isolasi data antarperusahaan dan panel pemilik). Alur multi-tenant juga sudah dicoba manual di MySQL 8.4.
@@ -111,7 +150,24 @@ Semua endpoint ada di domain perusahaan (`<kode>.<domain-pusat>`) dan memakai he
 | POST | `/api/v1/attendances/check-out` | multipart: `latitude`, `longitude`, `is_mock_location`, `photo`, `device_info` |
 | GET | `/api/v1/attendances?from=&to=` | Riwayat (default 30 hari) |
 | GET | `/api/v1/attendances/{id}/photo/{in\|out}` | Foto selfie (hanya pemilik) |
+| GET | `/api/v1/leave-types` | Jenis izin & cuti (wajib lampiran, potong gaji, pakai saldo) |
+| GET | `/api/v1/leave-balance?year=` | Saldo cuti tahunan: hak, terpakai, penyesuaian, sisa |
+| GET/POST | `/api/v1/{jenis}` | Daftar pengajuan sendiri (`?status=`) / ajukan baru (multipart bila ada `attachment`) |
+| GET/PUT | `/api/v1/{jenis}/{id}` | Detail / ubah selama menunggu (dengan file: `POST` + `_method=PUT`) |
+| POST | `/api/v1/{jenis}/{id}/cancel` | Batalkan selama menunggu |
+| GET | `/api/v1/approvals` | Pengajuan yang menunggu keputusan saya |
+| GET | `/api/v1/approvals/history` | Pengajuan yang sudah saya putuskan |
+| GET | `/api/v1/approvals/{tipe}/{id}` | Detail + riwayat langkah (pemilik, penyetuju, HR) |
+| POST | `/api/v1/approvals/{tipe}/{id}/approve\|reject` | `note` (wajib untuk tolak) |
+| GET | `/api/v1/requests/{tipe}/{id}/attachment` | Unduh lampiran (pemilik, penyetuju, HR) |
+| GET | `/api/v1/notifications` | Notifikasi (berhalaman) + jumlah belum dibaca |
+| POST | `/api/v1/notifications/read` | Tandai dibaca (`ids[]`, kosong = semua) |
+| PUT | `/api/v1/me/device-token` | `token` FCM (kosong = hapus) |
 
 Penolakan absensi dibalas `422` dengan `message` (siap ditampilkan) dan `reason`:
 `inactive`, `no_area`, `mock_location`, `outside_radius` (+ `distance_m`, `radius_m`), `shift_not_allowed`,
-`outside_shift_window`, `already_checked_in`, `not_checked_in`.
+`outside_shift_window`, `already_checked_in`, `not_checked_in`, `on_leave`.
+
+`{jenis}` = `leave-requests`, `overtime-requests`, `resignations`, `attendance-corrections`;
+`{tipe}` = `leave`, `overtime`, `resignation`, `attendance_correction`. `GET /home` juga mengirim
+`pending_approvals`, `is_approver`, dan `unread_notifications`.

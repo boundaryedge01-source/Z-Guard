@@ -232,3 +232,40 @@ php artisan serve
 | `http://demo.localhost:8000/api/v1` | API perusahaan demo | NIP `A0225` / `password` |
 
 Emulator Android memakai `http://10.0.2.2:8000/api/v1`, yang sudah terdaftar sebagai domain perusahaan demo.
+
+## 13. Notifikasi push (FCM, opsional)
+
+Notifikasi pengajuan (ada pengajuan baru untuk disetujui, pengajuan disetujui/ditolak) **selalu** tersimpan dan tampil
+di lonceng web admin serta menu Notifikasi aplikasi. Push ke HP lewat Firebase Cloud Messaging bisa dinyalakan
+kapan saja tanpa mengubah data.
+
+**Status sekarang:** sisi server sudah siap (kirim lewat FCM HTTP v1, token kedaluwarsa dihapus otomatis, endpoint
+`PUT /api/v1/me/device-token`). Aplikasi Flutter **belum** mendaftarkan token: perlu paket `firebase_messaging` dan
+file `google-services.json`, dikerjakan pada tahap berikutnya. Sampai itu selesai, mengisi kredensial di bawah tidak
+mengirim push apa pun (tidak ada token tersimpan), dan tidak menimbulkan error.
+
+1. Buat **satu** proyek di [Firebase Console](https://console.firebase.google.com/) untuk semua perusahaan.
+2. Tambahkan aplikasi Android untuk **setiap** `application_id` perusahaan (`mobile/tenants/<kode>/tenant.json`),
+   misalnya `id.co.zguard.zguard` dan `id.co.acme.guard`. Unduh `google-services.json` (berisi semua aplikasi);
+   file ini dipakai saat build APK.
+3. Project settings → Service accounts → **Generate new private key**. Simpan file JSON-nya, jangan dimasukkan ke Git.
+4. Salin ke VPS, lalu ke volume penyimpanan (dibaca bersama oleh `app`, `queue`, dan `scheduler`):
+
+   ```bash
+   cd ~/Z-Guard/backend
+   docker compose -f compose.production.yaml cp ~/firebase-service-account.json app:/app/storage/app/firebase.json
+   ```
+
+5. Isi `.env`, lalu jalankan ulang:
+
+   | Variabel | Contoh | Keterangan |
+   | --- | --- | --- |
+   | `FCM_PROJECT_ID` | `zguard-12345` | Project ID di Firebase Console |
+   | `FCM_CREDENTIALS` | `/app/storage/app/firebase.json` | Path file service account (atau isi JSON-nya langsung) |
+
+   ```bash
+   docker compose -f compose.production.yaml up -d
+   ```
+
+Kosongkan kedua variabel untuk mematikan push lagi. Bila kredensial salah, push dilewati dan dicatat di log
+(`docker compose -f compose.production.yaml logs app`); notifikasi di aplikasi dan web admin tetap berjalan.

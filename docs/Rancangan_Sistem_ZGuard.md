@@ -587,8 +587,8 @@ Desain UI mengikuti tampilan Z-Guard sekarang (kartu putih, gradasi biru-ungu, i
 | Fase | Isi | Hasil |
 |---|---|---|
 | **0. Persiapan** | Finalisasi rancangan ini, jawab pertanyaan terbuka, desain UI (Figma), setup repo, server staging, CI | Spesifikasi & desain disetujui |
-| **1. Fondasi + Absensi** | Auth, role, Master Data (klien, area, jabatan, cabang, departemen, shift, libur), Data Pegawai + import, absen selfie+GPS, beranda mobile, history, dashboard dasar | Absensi bisa dipakai uji coba |
-| **2. Pengajuan & Approval** | Izin/cuti/sakit, lembur, resign, koreksi absen, inbox approval, push notifikasi, cetak formulir | Alur pengajuan lengkap |
+| **1. Fondasi + Absensi** | Auth, role, Master Data (klien, area, jabatan, cabang, departemen, shift, libur), Data Pegawai + import, absen selfie+GPS, beranda mobile, history, dashboard dasar | Absensi bisa dipakai uji coba — **selesai** (plus multi-perusahaan white label) |
+| **2. Pengajuan & Approval** | Izin/cuti/sakit, lembur, resign, koreksi absen, inbox approval, push notifikasi, cetak formulir | Alur pengajuan lengkap — **selesai** (push FCM: server siap, aplikasi menyusul) |
 | **3. Operasional Lapangan** | QR patroli & ceklis (generate/cetak QR), patroli, ceklis, aktivitas, jadwal/schedule, laporan absensi/schedule/patroli/aktivitas (PDF/Excel) | Monitoring security lengkap |
 | **4. Penggajian** | Komponen gaji, import gaji Excel, hitung otomatis dari absensi & lembur, slip gaji web & mobile | Slip gaji digital |
 | **5. Realtime & Rilis** | SOS, atensi, command center (peta + feed realtime), WhatsApp, pengaturan web, audit, uji beban, rilis Play Store (& App Store bila perlu) | Go-live |
