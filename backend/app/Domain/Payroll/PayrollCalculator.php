@@ -250,8 +250,9 @@ class PayrollCalculator
         $tax = 0;
         $lower = 0;
         foreach ($brackets as $bracket) {
-            $upper = $bracket['max'] ?? null;
-            $slice = ($upper === null ? $pkp : min($pkp, (int) $upper)) - $lower;
+            // Batas kosong (null atau "" dari formulir) = lapisan teratas.
+            $upper = isset($bracket['max']) && $bracket['max'] !== '' ? (int) $bracket['max'] : null;
+            $slice = ($upper === null ? $pkp : min($pkp, $upper)) - $lower;
             if ($slice <= 0) {
                 break;
             }
@@ -260,7 +261,7 @@ class PayrollCalculator
             if ($upper === null) {
                 break;
             }
-            $lower = (int) $upper;
+            $lower = $upper;
         }
 
         return $tax;

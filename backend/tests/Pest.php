@@ -1,14 +1,19 @@
 <?php
 
+use App\Enums\PtkpStatus;
 use App\Models\Area;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\LeaveType;
+use App\Models\PayrollPeriod;
+use App\Models\Payslip;
 use App\Models\Position;
+use App\Models\SalaryComponent;
 use App\Models\Shift;
 use App\Models\User;
 use Database\Seeders\ApprovalFlowSeeder;
 use Database\Seeders\MasterDataSeeder;
+use Database\Seeders\PayrollDefaultsSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -163,4 +168,30 @@ function employeeAccount(array $attributes = [], array $roles = []): User
 function leaveTypeId(string $code): int
 {
     return LeaveType::query()->where('code', $code)->value('id');
+}
+
+/**
+ * Organisasi uji penggajian: Anggota bergaji pokok Rp5 jt, satu pegawai punya tunjangan khusus, ada Direktur untuk approval.
+ */
+function makePayrollOrg(): object
+{
+    $org = makeRequestOrg();
+    (new PayrollDefaultsSeeder)->run();
+
+    $component = fn (string $code): SalaryComponent => SalaryComponent::query()->where('code', $code)->firstOrFail();
+    $anggota = Position::query()->where('name', 'Anggota')->firstOrFail();
+    $anggota->salaryItems()->create(['salary_component_id' => $component('GAPOK')->id, 'amount' => 5000000]);
+    $anggota->salaryItems()->create(['salary_component_id' => $component('UANG_MAKAN')->id, 'amount' => 20000]);
+    $org->employee->employee->salaryItems()->create(['salary_component_id' => $component('TUNJ_JABATAN')->id, 'amount' => 500000]);
+    $org->employee->employee->payrollProfile()->create(['ptkp_status' => PtkpStatus::K1]);
+
+    $org->payroll = makePanelUser(User::ROLE_ADMIN_PAYROLL);
+    $org->director = employeeAccount(['position_id' => Position::query()->where('name', 'Direktur')->value('id')]);
+
+    return $org;
+}
+
+function payslipOf(PayrollPeriod $period, User $user): Payslip
+{
+    return Payslip::query()->where('payroll_period_id', $period->id)->where('employee_id', $user->employee_id)->with('items')->firstOrFail();
 }

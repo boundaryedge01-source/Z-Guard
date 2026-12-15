@@ -52,6 +52,14 @@ dataset('admin pages', [
     'saldo cuti' => '/admin/leave-balances',
     'profil (ganti password)' => '/admin/profile',
     'log audit' => '/admin/audit-logs',
+    'kasbon' => '/admin/loans',
+    'buat kasbon' => '/admin/loans/create',
+    'periode gaji' => '/admin/payroll-periods',
+    'komponen gaji' => '/admin/salary-components',
+    'gaji per jabatan' => '/admin/position-salaries',
+    'gaji pegawai' => '/admin/employee-salaries',
+    'tarif bpjs & pajak' => '/admin/payroll-rates',
+    'tabel ter' => '/admin/ter-rates',
 ]);
 
 it('lets superadmin open every admin page', function (string $url) {

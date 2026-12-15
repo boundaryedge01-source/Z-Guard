@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\RequestType;
+use App\Http\Controllers\PayslipDocumentController;
 use App\Http\Controllers\RequestDocumentController;
 use App\Http\Controllers\SecureFileController;
 use Illuminate\Support\Facades\Route;
@@ -32,9 +33,14 @@ Route::middleware([
         ->where('path', '.*')
         ->name('secure-files.show');
 
+    Route::get('admin/payslips/{payslip}/pdf', PayslipDocumentController::class)
+        ->middleware(['tenant.accessible', 'auth', 'throttle:downloads'])
+        ->whereNumber('payslip')
+        ->name('payslips.pdf');
+
     // Lampiran dan formulir cetak pengajuan untuk web admin.
     Route::middleware(['tenant.accessible', 'auth'])->prefix('admin/requests/{type}/{id}')->group(function (): void {
-        $types = array_column(RequestType::cases(), 'value');
+        $types = RequestType::employeeRequestValues();
 
         Route::get('attachment', [RequestDocumentController::class, 'attachment'])
             ->whereIn('type', $types)->whereNumber('id')->name('requests.attachment');

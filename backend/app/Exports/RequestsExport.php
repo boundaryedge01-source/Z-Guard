@@ -6,8 +6,10 @@ use App\Domain\Approvals\Approvable;
 use App\Models\ApprovalStep;
 use App\Models\AttendanceCorrection;
 use App\Models\LeaveRequest;
+use App\Models\Loan;
 use App\Models\OvertimeRequest;
 use App\Models\Resignation;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Maatwebsite\Excel\Concerns\FromQuery;
@@ -57,6 +59,7 @@ class RequestsExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMap
             $request instanceof OvertimeRequest => [$request->start_at->format('Y-m-d H:i'), $request->end_at->format('Y-m-d H:i'), $request->hoursLabel().' jam', $request->day_type->label()],
             $request instanceof Resignation => [$request->last_working_date->toDateString(), null, null, $request->applied_at ? 'Sudah dinonaktifkan' : null],
             $request instanceof AttendanceCorrection => [$request->work_date->toDateString(), null, null, $request->requested_status->label()],
+            $request instanceof Loan => [null, null, Money::format($request->amount), $request->tenor_months.' bulan'],
             default => [null, null, null, null],
         };
 

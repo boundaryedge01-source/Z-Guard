@@ -75,7 +75,7 @@ Route::prefix('v1')->name('api.v1.')->middleware([
             Route::post("{$uri}/{id}/cancel", [$controller, 'cancel'])->whereNumber('id')->name("{$uri}.cancel");
         }
 
-        $requestTypes = array_column(RequestType::cases(), 'value');
+        $requestTypes = RequestType::employeeRequestValues();
         Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
         Route::get('approvals/history', [ApprovalController::class, 'history'])->name('approvals.history');
         Route::get('approvals/{type}/{id}', [ApprovalController::class, 'show'])

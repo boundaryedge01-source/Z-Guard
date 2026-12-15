@@ -7,12 +7,14 @@
         RequestType::Overtime->value => 'Formulir Pengajuan Lembur',
         RequestType::Resignation->value => 'Surat Pengunduran Diri',
         RequestType::AttendanceCorrection->value => 'Formulir Koreksi Absensi',
+        RequestType::Loan->value => 'Formulir Pengajuan Kasbon',
     ];
     $prefixes = [
         RequestType::Leave->value => 'IZN',
         RequestType::Overtime->value => 'LBR',
         RequestType::Resignation->value => 'RSG',
         RequestType::AttendanceCorrection->value => 'KRS',
+        RequestType::Loan->value => 'KSB',
     ];
     $employee = $request->employee;
     $number = sprintf('%s/%s/%05d', $prefixes[$type->value], $request->created_at->format('Y'), $request->id);
@@ -114,6 +116,13 @@
                 <tr><td>Shift</td><td>:</td><td>{{ $request->shift?->label ?? '-' }}</td></tr>
                 <tr><td>Status yang diajukan</td><td>:</td><td>{{ $request->requested_status->label() }}</td></tr>
                 <tr><td>Jam masuk / pulang</td><td>:</td><td>{{ $request->requested_check_in ? substr($request->requested_check_in, 0, 5) : '-' }} / {{ $request->requested_check_out ? substr($request->requested_check_out, 0, 5) : '-' }}</td></tr>
+                @break
+            @case(RequestType::Loan)
+                <tr><td>Nominal</td><td>:</td><td>{{ \App\Support\Money::format($request->amount) }}</td></tr>
+                <tr><td>Lama cicilan</td><td>:</td><td>{{ $request->tenor_months }} bulan, dipotong dari gaji</td></tr>
+                @foreach ($request->installments as $installment)
+                    <tr><td>Cicilan {{ $installment->sequence }}</td><td>:</td><td>{{ \Carbon\CarbonImmutable::createFromFormat('Y-m', $installment->period)->locale('id')->translatedFormat('F Y') }} &mdash; {{ \App\Support\Money::format($installment->amount) }}</td></tr>
+                @endforeach
                 @break
         @endswitch
         <tr><td>Status</td><td>:</td><td><span class="status status-{{ $request->status->value }}">{{ $request->status->label() }}</span></td></tr>
