@@ -251,8 +251,8 @@ class _MenuGrid extends ConsumerWidget {
       (Icons.event_busy_rounded, 'Izin & Cuti', '/requests/leave-requests', 0),
       (Icons.more_time_rounded, 'Lembur', '/requests/overtime-requests', 0),
       if (data.isApprover || data.pendingApprovals > 0) (Icons.task_alt_rounded, 'Approval', '/approvals', data.pendingApprovals),
-      (Icons.receipt_long_rounded, 'Slip Gaji', null, 0),
-      (Icons.account_balance_wallet_outlined, 'Kasbon', null, 0),
+      (Icons.receipt_long_rounded, 'Slip Gaji', '/payslips', 0),
+      (Icons.account_balance_wallet_outlined, 'Kasbon', '/requests/loan-requests', 0),
     ];
 
     Future<void> open(String route) async {
@@ -277,27 +277,17 @@ class _MenuGrid extends ConsumerWidget {
           Card(
             clipBehavior: Clip.antiAlias,
             child: InkWell(
-              onTap: () {
-                if (route != null) {
-                  open(route);
-                  return;
-                }
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(SnackBar(content: Text('Menu $label segera hadir.')));
-              },
+              onTap: () => open(route),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Badge(
                     isLabelVisible: badge > 0,
                     label: Text('$badge'),
-                    child: Icon(icon, color: route != null ? ZColors.primary : ZColors.muted),
+                    child: Icon(icon, color: ZColors.primary),
                   ),
                   const SizedBox(height: 6),
                   Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
-                  if (route == null)
-                    const Text('Segera', style: TextStyle(fontSize: 11, color: ZColors.muted)),
                 ],
               ),
             ),

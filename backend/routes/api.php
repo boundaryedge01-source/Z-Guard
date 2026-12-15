@@ -8,9 +8,11 @@ use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\LeaveController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\PayslipController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\Requests\AttendanceCorrectionController;
 use App\Http\Controllers\Api\V1\Requests\LeaveRequestController;
+use App\Http\Controllers\Api\V1\Requests\LoanController;
 use App\Http\Controllers\Api\V1\Requests\OvertimeRequestController;
 use App\Http\Controllers\Api\V1\Requests\ResignationController;
 use App\Http\Controllers\Api\V1\ShiftController;
@@ -66,6 +68,7 @@ Route::prefix('v1')->name('api.v1.')->middleware([
             'overtime-requests' => OvertimeRequestController::class,
             'resignations' => ResignationController::class,
             'attendance-corrections' => AttendanceCorrectionController::class,
+            'loan-requests' => LoanController::class,
         ];
         foreach ($requestControllers as $uri => $controller) {
             Route::get($uri, [$controller, 'index'])->name("{$uri}.index");
@@ -74,6 +77,13 @@ Route::prefix('v1')->name('api.v1.')->middleware([
             Route::put("{$uri}/{id}", [$controller, 'update'])->whereNumber('id')->middleware('throttle:requests')->name("{$uri}.update");
             Route::post("{$uri}/{id}/cancel", [$controller, 'cancel'])->whereNumber('id')->name("{$uri}.cancel");
         }
+
+        Route::get('loans/summary', [LoanController::class, 'summary'])->name('loans.summary');
+
+        Route::get('payslips', [PayslipController::class, 'index'])->name('payslips.index');
+        Route::get('payslips/{id}', [PayslipController::class, 'show'])->whereNumber('id')->name('payslips.show');
+        Route::get('payslips/{id}/pdf', [PayslipController::class, 'pdf'])
+            ->whereNumber('id')->middleware('throttle:downloads')->name('payslips.pdf');
 
         $requestTypes = RequestType::employeeRequestValues();
         Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');

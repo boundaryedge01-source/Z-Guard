@@ -161,7 +161,11 @@ class _RequestDetailPageState extends ConsumerState<RequestDetailPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    request.kind == RequestKind.overtime ? 'Pekerjaan yang dilakukan' : 'Alasan',
+                    switch (request.kind) {
+                      RequestKind.overtime => 'Pekerjaan yang dilakukan',
+                      RequestKind.loan => 'Keperluan',
+                      _ => 'Alasan',
+                    },
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
@@ -223,6 +227,31 @@ class _RequestDetailPageState extends ConsumerState<RequestDetailPage> {
         ],
       RequestKind.resignation => [
           DetailRow('Hari terakhir', date('last_working_date')),
+        ],
+      RequestKind.loan => [
+          DetailRow('Nominal', Fmt.money(request.details['amount'] as int? ?? 0)),
+          DetailRow('Lama cicilan', '${request.detail('tenor_months') ?? '-'} bulan'),
+          if (request.status == RequestStatus.approved) ...[
+            DetailRow('Sisa kasbon', Fmt.money(request.details['outstanding'] as int? ?? 0)),
+            const SizedBox(height: 8),
+            const Text('Jadwal potong gaji', style: TextStyle(fontWeight: FontWeight.w600)),
+            for (final installment in request.installments)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Icon(
+                      installment.paid ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                      size: 18,
+                      color: installment.paid ? ZColors.success : ZColors.muted,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(Fmt.period(installment.period))),
+                    Text(Fmt.money(installment.amount)),
+                  ],
+                ),
+              ),
+          ],
         ],
       RequestKind.attendanceCorrection => [
           DetailRow('Tanggal kerja', date('work_date')),

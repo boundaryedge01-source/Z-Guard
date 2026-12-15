@@ -6,6 +6,8 @@ import 'fixtures/api_fixtures.dart';
 import 'package:zguard/core/token_storage.dart';
 import 'package:zguard/features/auth/auth_repository.dart';
 import 'package:zguard/features/home/home_repository.dart';
+import 'package:zguard/features/payslips/payslip_models.dart';
+import 'package:zguard/features/payslips/payslips_repository.dart';
 import 'package:zguard/features/requests/request_models.dart';
 import 'package:zguard/features/requests/requests_repository.dart';
 
@@ -164,4 +166,26 @@ class FakeRequestsRepository extends RequestsRepository {
 
   @override
   Future<void> markNotificationsRead({List<String>? ids}) async => unread = 0;
+}
+
+class FakePayslipsRepository extends PayslipsRepository {
+  FakePayslipsRepository({List<Map<String, dynamic>>? payslips}) : payslips = payslips ?? [payslipJson()], super(Dio());
+
+  final List<Map<String, dynamic>> payslips;
+  final opened = <int>[];
+
+  @override
+  Future<List<Payslip>> list() async => payslips.map(Payslip.fromJson).toList();
+
+  @override
+  Future<Payslip> show(int id) async => Payslip.fromJson(payslipJson(id: id, viewed: true, withItems: true));
+
+  @override
+  Future<LoanSummary> loanSummary() async => LoanSummary.fromJson(loanSummaryJson);
+
+  @override
+  Future<String?> openPdf(Payslip payslip) async {
+    opened.add(payslip.id);
+    return null;
+  }
 }

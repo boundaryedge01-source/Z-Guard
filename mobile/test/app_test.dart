@@ -104,12 +104,11 @@ void main() {
     expect(find.text('Beranda'), findsOneWidget);
   });
 
-  testWidgets('menus for later phases say they are coming soon', (tester) async {
+  testWidgets('payroll menus are active on the home screen', (tester) async {
     await pumpApp(tester, storedToken: '1|token');
 
-    await tester.tap(find.text('Slip Gaji'));
-    await tester.pump();
-
-    expect(find.text('Menu Slip Gaji segera hadir.'), findsOneWidget);
+    expect(find.text('Slip Gaji'), findsOneWidget);
+    expect(find.text('Kasbon'), findsOneWidget);
+    expect(find.text('Segera'), findsNothing);
   });
 }

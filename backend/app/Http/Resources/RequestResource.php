@@ -8,15 +8,18 @@ use App\Domain\Overtime\OvertimeCalculator;
 use App\Models\ApprovalStep;
 use App\Models\AttendanceCorrection;
 use App\Models\LeaveRequest;
+use App\Models\Loan;
+use App\Models\LoanInstallment;
 use App\Models\OvertimeRequest;
 use App\Models\Resignation;
 use App\Models\Setting;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Bentuk JSON bersama untuk semua jenis pengajuan (izin, lembur, resign, koreksi).
+ * Bentuk JSON bersama untuk semua jenis pengajuan (izin, lembur, resign, koreksi, kasbon).
  *
  * @property-read Model&Approvable $resource
  */
@@ -114,6 +117,18 @@ class RequestResource extends JsonResource
                 'requested_status_label' => $model->requested_status->label(),
                 'requested_check_in' => $model->requested_check_in ? substr($model->requested_check_in, 0, 5) : null,
                 'requested_check_out' => $model->requested_check_out ? substr($model->requested_check_out, 0, 5) : null,
+            ],
+            $model instanceof Loan => [
+                'amount' => (int) $model->amount,
+                'amount_label' => Money::format($model->amount),
+                'tenor_months' => $model->tenor_months,
+                'outstanding' => $model->outstanding(),
+                'installments' => $model->installments->map(fn (LoanInstallment $installment): array => [
+                    'sequence' => $installment->sequence,
+                    'period' => $installment->period,
+                    'amount' => (int) $installment->amount,
+                    'paid' => $installment->paid_at !== null,
+                ])->values(),
             ],
             default => [],
         };

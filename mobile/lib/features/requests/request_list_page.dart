@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
+import '../payslips/payslips_repository.dart';
 import 'request_models.dart';
 import 'request_widgets.dart';
 import 'requests_repository.dart';
@@ -31,6 +32,9 @@ class _RequestListPageState extends ConsumerState<RequestListPage> {
       if (widget.kind == RequestKind.leave) {
         ref.invalidate(leaveBalanceProvider);
       }
+      if (widget.kind == RequestKind.loan) {
+        ref.invalidate(loanSummaryProvider);
+      }
     }
   }
 
@@ -47,7 +51,9 @@ class _RequestListPageState extends ConsumerState<RequestListPage> {
       ),
       body: RefreshIndicator(
         onRefresh: () {
-          ref.invalidate(leaveBalanceProvider);
+          ref
+            ..invalidate(leaveBalanceProvider)
+            ..invalidate(loanSummaryProvider);
 
           return ref.refresh(myRequestsProvider(_args).future);
         },
@@ -56,6 +62,10 @@ class _RequestListPageState extends ConsumerState<RequestListPage> {
           children: [
             if (widget.kind == RequestKind.leave) ...[
               const LeaveBalanceCard(),
+              const SizedBox(height: 12),
+            ],
+            if (widget.kind == RequestKind.loan) ...[
+              const LoanSummaryCard(),
               const SizedBox(height: 12),
             ],
             SingleChildScrollView(
@@ -157,6 +167,43 @@ class LeaveBalanceCard extends ConsumerWidget {
                   ),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+/// Sisa kasbon dan cicilan berikutnya.
+class LoanSummaryCard extends ConsumerWidget {
+  const LoanSummaryCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summary = ref.watch(loanSummaryProvider).value;
+    if (summary == null) {
+      return const SizedBox.shrink();
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Sisa kasbon', style: TextStyle(color: ZColors.muted)),
+            const SizedBox(height: 2),
+            Text(
+              Fmt.money(summary.outstanding),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              summary.nextPeriod == null
+                  ? 'Tidak ada cicilan berjalan.'
+                  : 'Cicilan berikutnya ${Fmt.money(summary.nextAmount ?? 0)} pada gaji ${Fmt.period(summary.nextPeriod!)}.',
+              style: const TextStyle(color: ZColors.muted, fontSize: 13),
+            ),
+          ],
+        ),
       ),
     );
   }

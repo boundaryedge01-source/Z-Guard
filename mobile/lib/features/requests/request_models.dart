@@ -1,4 +1,4 @@
-/// Model pengajuan (izin/cuti, lembur, resign, koreksi absensi) dan notifikasi dari API v1.
+/// Model pengajuan (izin/cuti, lembur, resign, koreksi absensi, kasbon) dan notifikasi dari API v1.
 library;
 
 import 'dart:typed_data';
@@ -10,7 +10,8 @@ enum RequestKind {
   leave('leave', 'leave-requests', 'Izin & Cuti', 'Ajukan izin / cuti'),
   overtime('overtime', 'overtime-requests', 'Lembur', 'Ajukan lembur'),
   resignation('resignation', 'resignations', 'Resign', 'Ajukan resign'),
-  attendanceCorrection('attendance_correction', 'attendance-corrections', 'Koreksi Absensi', 'Ajukan koreksi absensi');
+  attendanceCorrection('attendance_correction', 'attendance-corrections', 'Koreksi Absensi', 'Ajukan koreksi absensi'),
+  loan('loan', 'loan-requests', 'Kasbon', 'Ajukan kasbon');
 
   const RequestKind(this.apiValue, this.path, this.label, this.createLabel);
 
@@ -160,6 +161,29 @@ class EmployeeRequest {
   int? get leaveTypeId => (details['leave_type'] as Map?)?['id'] as int?;
 
   bool get deductsSalary => (details['leave_type'] as Map?)?['deducts_salary'] as bool? ?? false;
+
+  /// Jadwal cicilan kasbon yang sudah disetujui.
+  List<LoanInstallmentInfo> get installments => (details['installments'] as List<dynamic>? ?? [])
+      .map((e) => LoanInstallmentInfo.fromJson(e as Map<String, dynamic>))
+      .toList();
+}
+
+class LoanInstallmentInfo {
+  const LoanInstallmentInfo({required this.sequence, required this.period, required this.amount, required this.paid});
+
+  factory LoanInstallmentInfo.fromJson(Map<String, dynamic> json) => LoanInstallmentInfo(
+        sequence: json['sequence'] as int? ?? 0,
+        period: json['period'] as String? ?? '',
+        amount: json['amount'] as int? ?? 0,
+        paid: json['paid'] as bool? ?? false,
+      );
+
+  final int sequence;
+
+  /// Periode potong gaji, mis. "2027-02".
+  final String period;
+  final int amount;
+  final bool paid;
 }
 
 class LeaveType {
@@ -272,7 +296,7 @@ class AppNotification {
   final String body;
   final DateTime createdAt;
 
-  /// approval_requested, request_progressed, request_decided.
+  /// approval_requested, request_progressed, request_decided, payslip_released.
   final String? kind;
   final RequestKind? requestKind;
   final int? requestId;

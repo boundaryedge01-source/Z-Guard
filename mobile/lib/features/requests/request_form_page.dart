@@ -8,6 +8,7 @@ import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../attendance/attendance_repository.dart';
 import '../home/home_repository.dart';
+import '../payslips/payslips_repository.dart';
 import 'request_models.dart';
 import 'request_widgets.dart';
 import 'requests_repository.dart';
@@ -36,6 +37,7 @@ class RequestFormPage extends ConsumerStatefulWidget {
 class _RequestFormPageState extends ConsumerState<RequestFormPage> {
   final _formKey = GlobalKey<FormState>();
   final _reason = TextEditingController();
+  final _amount = TextEditingController();
 
   int? _leaveTypeId;
   DateTime? _startDate;
@@ -45,6 +47,7 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
   String _correctionStatus = 'hadir';
   int? _shiftId;
   PickedAttachment? _attachment;
+  int _tenor = 1;
 
   bool _submitting = false;
   bool _showErrors = false;
@@ -83,12 +86,16 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
         _shiftId = (initial.details['shift'] as Map?)?['id'] as int?;
         _startTime = _parseTime(initial.detail('requested_check_in'));
         _endTime = _parseTime(initial.detail('requested_check_out'));
+      case RequestKind.loan:
+        _amount.text = initial.detail('amount') ?? '';
+        _tenor = initial.details['tenor_months'] as int? ?? 1;
     }
   }
 
   @override
   void dispose() {
     _reason.dispose();
+    _amount.dispose();
     super.dispose();
   }
 
@@ -138,13 +145,26 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
         if (_correctionStatus == 'hadir' && _startTime == null && _endTime == null) {
           errors['requested_check_in'] = 'Isi jam masuk dan/atau jam pulang yang benar.';
         }
+      case RequestKind.loan:
+        final summary = ref.read(loanSummaryProvider).value;
+        final amount = _amountValue;
+        if (amount == null || amount <= 0) {
+          errors['amount'] = 'Isi nominal kasbon.';
+        } else if (amount < (summary?.minAmount ?? 50000)) {
+          errors['amount'] = 'Nominal kasbon minimal ${Fmt.money(summary?.minAmount ?? 50000)}.';
+        } else if (summary?.maxAmount != null && amount > summary!.maxAmount!) {
+          errors['amount'] = 'Nominal kasbon maksimal ${Fmt.money(summary.maxAmount!)}.';
+        }
     }
     if (_reason.text.trim().isEmpty) {
-      errors['reason'] = 'Alasan wajib diisi.';
+      errors['reason'] = widget.kind == RequestKind.loan ? 'Keperluan wajib diisi.' : 'Alasan wajib diisi.';
     }
 
     return errors;
   }
+
+  /// Nominal kasbon dari isian (titik pemisah ribuan diabaikan).
+  int? get _amountValue => int.tryParse(_amount.text.replaceAll(RegExp(r'[^0-9]'), ''));
 
   String? _error(String field, List<LeaveType> types) =>
       _serverErrors[field] ?? (_showErrors ? _localErrors(types)[field] : null);
@@ -174,6 +194,11 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
             'requested_check_out': _correctionStatus == 'hadir' && _endTime != null ? _formatTime(_endTime!) : null,
             'reason': _reason.text.trim(),
           },
+        RequestKind.loan => {
+            'amount': _amountValue,
+            'tenor_months': _tenor,
+            'reason': _reason.text.trim(),
+          },
       };
 
   Future<void> _submit(List<LeaveType> types) async {
@@ -195,6 +220,7 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
       ref
         ..invalidate(myRequestsProvider)
         ..invalidate(leaveBalanceProvider)
+        ..invalidate(loanSummaryProvider)
         ..invalidate(homeProvider);
       if (!mounted) {
         return;
@@ -296,7 +322,11 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
               maxLength: 1000,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                labelText: widget.kind == RequestKind.overtime ? 'Pekerjaan yang dilakukan' : 'Alasan',
+                labelText: switch (widget.kind) {
+                  RequestKind.overtime => 'Pekerjaan yang dilakukan',
+                  RequestKind.loan => 'Keperluan',
+                  _ => 'Alasan',
+                },
                 alignLabelWithHint: true,
                 errorText: _error('reason', types),
               ),
@@ -495,7 +525,52 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
             style: TextStyle(color: ZColors.muted, fontSize: 12),
           ),
         ],
+      RequestKind.loan => _loanFields(types),
     };
+  }
+
+  List<Widget> _loanFields(List<LeaveType> types) {
+    final summary = ref.watch(loanSummaryProvider).value;
+    final maxTenor = summary?.maxTenor ?? 12;
+    final tenor = _tenor.clamp(1, maxTenor);
+    final amount = _amountValue;
+
+    return [
+      InfoBanner(
+        text: 'Kasbon dipotong dari gaji mulai bulan setelah disetujui, dibagi rata sesuai lama cicilan. '
+            'Minimal ${Fmt.money(summary?.minAmount ?? 50000)}'
+            '${summary?.maxAmount != null ? ', maksimal ${Fmt.money(summary!.maxAmount!)}' : ''}.',
+      ),
+      const SizedBox(height: 12),
+      TextFormField(
+        key: const Key('loan_amount'),
+        controller: _amount,
+        keyboardType: TextInputType.number,
+        onChanged: (_) => setState(() => _serverErrors = const {}),
+        decoration: InputDecoration(
+          labelText: 'Nominal kasbon',
+          prefixText: 'Rp ',
+          helperText: amount != null && amount > 0 ? Fmt.money(amount) : null,
+          errorText: _error('amount', types),
+        ),
+      ),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<int>(
+        key: const Key('loan_tenor'),
+        initialValue: tenor,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: 'Lama cicilan', errorText: _error('tenor_months', types)),
+        items: [for (var month = 1; month <= maxTenor; month++) DropdownMenuItem(value: month, child: Text('$month bulan'))],
+        onChanged: (value) => setState(() => _tenor = value ?? 1),
+      ),
+      if (amount != null && amount > 0) ...[
+        const SizedBox(height: 8),
+        Text(
+          'Perkiraan potongan ${Fmt.money(amount ~/ tenor)} per bulan.',
+          style: const TextStyle(color: ZColors.muted, fontSize: 12),
+        ),
+      ],
+    ];
   }
 
   Widget _balanceBanner() {

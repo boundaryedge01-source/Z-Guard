@@ -192,3 +192,64 @@ const notificationJson = {
   'read_at': null,
   'created_at': '2026-12-14T21:08:00+07:00',
 };
+
+Map<String, dynamic> payslipJson({int id = 31, bool viewed = false, bool withItems = false}) => {
+      'id': id,
+      'period': {
+        'code': '2026-12',
+        'label': 'Desember 2026',
+        'year': 2026,
+        'month': 12,
+        'start_date': '2026-12-01',
+        'end_date': '2026-12-31',
+      },
+      'gross': 5940000,
+      'deductions': 817000,
+      'net': 5123000,
+      'released_at': '2027-01-04T09:00:00+07:00',
+      'viewed_at': viewed ? '2027-01-04T10:00:00+07:00' : null,
+      'pdf_url': 'https://demo.zguard.test/api/v1/payslips/$id/pdf',
+      if (withItems) ...{
+        'pph21': 268000,
+        'bpjs_employee': 349000,
+        'bpjs_company': 612000,
+        'items': [
+          {'code': 'GAPOK', 'name': 'Gaji pokok', 'type': 'earning', 'type_label': 'Pendapatan', 'quantity_label': null, 'amount': 5000000},
+          {'code': 'UANG_MAKAN', 'name': 'Uang makan', 'type': 'earning', 'type_label': 'Pendapatan', 'quantity_label': '22 hari', 'amount': 440000},
+          {'code': 'TUNJ_JABATAN', 'name': 'Tunjangan jabatan', 'type': 'earning', 'type_label': 'Pendapatan', 'quantity_label': null, 'amount': 500000},
+          {'code': 'PPH21', 'name': 'PPh 21', 'type': 'deduction', 'type_label': 'Potongan', 'quantity_label': null, 'amount': 268000},
+          {'code': 'KASBON', 'name': 'Cicilan kasbon', 'type': 'deduction', 'type_label': 'Potongan', 'quantity_label': '1/4', 'amount': 200000},
+          {'code': 'BPJS_KES_CO', 'name': 'BPJS Kesehatan (perusahaan)', 'type': 'company', 'type_label': 'Ditanggung perusahaan', 'quantity_label': null, 'amount': 220000},
+        ],
+        'warnings': ['Status PTKP belum diisi, dihitung sebagai TK/0.'],
+      },
+    };
+
+const loanSummaryJson = {
+  'outstanding': 600000,
+  'active_loans': 1,
+  'next_installment': {'period': '2027-02', 'amount': 200000},
+  'max_tenor': 6,
+  'max_amount': 3000000,
+  'min_amount': 50000,
+};
+
+Map<String, dynamic> loanRequestJson({int id = 41, String status = 'approved'}) => {
+      ...leaveRequestJson(id: id, status: status),
+      'type': 'loan',
+      'type_label': 'Kasbon',
+      'summary': 'Rp 800.000, dicicil 4 bulan',
+      'reason': 'Biaya sekolah anak',
+      'details': {
+        'amount': 800000,
+        'amount_label': 'Rp 800.000',
+        'tenor_months': 4,
+        'outstanding': 600000,
+        'installments': [
+          {'sequence': 1, 'period': '2027-01', 'amount': 200000, 'paid': true},
+          {'sequence': 2, 'period': '2027-02', 'amount': 200000, 'paid': false},
+          {'sequence': 3, 'period': '2027-03', 'amount': 200000, 'paid': false},
+          {'sequence': 4, 'period': '2027-04', 'amount': 200000, 'paid': false},
+        ],
+      },
+    };

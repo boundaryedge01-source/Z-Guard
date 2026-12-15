@@ -17,6 +17,23 @@ class Fmt {
 
   static String monthYear(int month, int year) => DateFormat('MMMM y', _locale).format(DateTime(year, month));
 
+  /// Rupiah tanpa desimal, mis. "Rp 1.234.567" atau "-Rp 50.000".
+  static String money(num value) {
+    final formatted = NumberFormat.decimalPattern(_locale).format(value.abs().round());
+
+    return value < 0 ? '-Rp $formatted' : 'Rp $formatted';
+  }
+
+  /// Periode "2027-02" menjadi "Februari 2027".
+  static String period(String value) {
+    final parts = value.split('-');
+    if (parts.length != 2) {
+      return value;
+    }
+
+    return monthYear(int.parse(parts[1]), int.parse(parts[0]));
+  }
+
   static String apiDate(DateTime value) => DateFormat('yyyy-MM-dd').format(value);
 
   static String minutes(int minutes) {

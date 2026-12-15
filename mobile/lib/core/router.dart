@@ -10,6 +10,8 @@ import '../features/auth/login_page.dart';
 import '../features/history/history_page.dart';
 import '../features/home/home_page.dart';
 import '../features/notifications/notifications_page.dart';
+import '../features/payslips/payslip_detail_page.dart';
+import '../features/payslips/payslip_list_page.dart';
 import '../features/profile/change_password_page.dart';
 import '../features/profile/profile_page.dart';
 import '../features/requests/request_detail_page.dart';
@@ -55,6 +57,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profile/password', builder: (_, _) => const ChangePasswordPage()),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
       GoRoute(path: '/approvals', builder: (_, _) => const ApprovalsPage()),
+      GoRoute(
+        path: '/payslips',
+        builder: (_, _) => const PayslipListPage(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (_, state) => PayslipDetailPage(id: int.parse(state.pathParameters['id']!)),
+          ),
+        ],
+      ),
       GoRoute(
         path: '/approvals/:kind/:id',
         builder: (_, state) => RequestDetailPage(
