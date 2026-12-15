@@ -1,7 +1,21 @@
 # Rencana Teknis Fase 3: Payroll, Keuangan (General Ledger), dan Aset CAPEX/OPEX
 
-> Status: **draf untuk ditinjau**. Belum ada kode Fase 3. Angka tarif yang disebut di sini adalah nilai awal
-> pengaturan, bukan konstanta di kode; semuanya bisa diubah admin dan berlaku per tanggal.
+> Status: **3A dan 3B selesai** (Desember 2026). 3C (General Ledger) dan 3D (Aset CAPEX/OPEX) belum dikerjakan.
+> Angka tarif yang disebut di sini adalah nilai awal pengaturan, bukan konstanta di kode; semuanya bisa diubah admin
+> dan berlaku per tanggal.
+>
+> Keputusan yang diambil untuk 3A/3B: periode = bulan kalender; gaji = bawaan per jabatan + ubah per pegawai (plus
+> import Excel); PDF slip memakai `barryvdh/laravel-dompdf`; e-Bupot belum (cukup rekap Excel PPh 21); alpa otomatis
+> menunggu modul jadwal (Fase 4), sementara HR bisa menandai absensi `alpa` secara manual.
+>
+> Hasil 3A/3B singkatnya:
+> - Web admin → **Penggajian**: Periode Gaji (hitung, ajukan, setujui, rilis, kunci; laporan rekap, transfer bank, BPJS,
+>   PPh 21, PDF semua slip), Komponen Gaji, Gaji per Jabatan, Gaji Pegawai (PTKP, BPJS, import/export Excel), Tarif
+>   BPJS & Pajak, Tabel TER PPh 21; Pengajuan → **Kasbon**.
+> - Aplikasi: menu **Slip Gaji** (rincian + unduh PDF) dan **Kasbon** (sisa, jadwal cicilan, formulir).
+> - Belum ada slip Januari–November di sistem → slip Desember diberi peringatan karena PPh 21 setahun hanya dihitung
+>   dari bulan yang tercatat. Fitur saldo awal tahun (bruto & PPh 21 yang sudah dipotong sebelum memakai Z-Guard)
+>   bisa ditambahkan bila dibutuhkan.
 
 ## 1. Ruang lingkup dan urutan roadmap
 

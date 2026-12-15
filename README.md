@@ -29,7 +29,7 @@ subdomain terpisah per perusahaan, nama/logo/warna dan APK masing-masing.
 - Kuota pegawai per paket dicek saat tambah pegawai dan import Excel.
 - HTTPS otomatis untuk setiap subdomain/domain terdaftar (Caddy on-demand TLS).
 
-## Status: Fase 1 (Absensi) dan Fase 2 (Pengajuan & Approval) selesai
+## Status: Fase 1 (Absensi), Fase 2 (Pengajuan & Approval), dan Fase 3A–3B (Penggajian) selesai
 
 **Web admin** (`/admin`)
 - Dashboard: absensi & keterlambatan hari ini, pegawai per departemen, grafik 30 hari, tabel absensi hari ini.
@@ -40,7 +40,6 @@ subdomain terpisah per perusahaan, nama/logo/warna dan APK masing-masing.
 
 **Aplikasi pegawai**
 - Login NIP, beranda (sapaan, kartu absen hari ini, rekap bulanan, 7 hari terakhir), absen masuk/pulang (GPS + deteksi fake GPS, pilih shift, selfie kamera depan), riwayat dengan foto, profil (ganti foto & password, keluar).
-- Menu fase berikutnya (Slip Gaji, Kasbon) sudah tampil sebagai "Segera".
 
 **Aturan absensi (dicek di server)**
 - Jam absen = jam server (Asia/Jakarta), bukan jam HP.
@@ -83,6 +82,36 @@ koreksi absensi dari Profil, dan ajukan koreksi langsung dari detail riwayat abs
 
 **Notifikasi:** tersimpan di aplikasi dan web admin. Push FCM sudah disiapkan di server, aktif setelah kredensial
 Firebase diisi dan aplikasi mendaftarkan token (lihat [`docs/Deploy_VPS.md`](docs/Deploy_VPS.md#13-notifikasi-push-fcm-opsional)).
+
+### Fase 3A–3B: Penggajian
+
+**Web admin → Penggajian** (Superadmin & Admin Payroll; izin `payroll.view` / `payroll.manage`)
+- **Komponen Gaji**: pendapatan/potongan, tetap per bulan atau per hari hadir, kena pajak, dasar BPJS, dasar lembur.
+  Komponen sistem (gaji pokok, lembur, potongan absen, BPJS, PPh 21, kasbon) tidak bisa dihapus.
+- **Gaji per Jabatan** (nilai bawaan) dan **Gaji Pegawai** (ubah per pegawai, status PTKP, kepesertaan BPJS, ikut
+  penggajian). Import/export Excel per NIP: kolom kosong = tidak diubah, `0` = hapus nilai khusus pegawai.
+- **Tarif BPJS & Pajak** (berlaku per tanggal) dan **Tabel TER PPh 21** (PP 58/2023), bisa diubah tanpa ubah kode.
+- **Periode Gaji** (bulan kalender): *Hitung gaji* → *Ajukan persetujuan* (bawaan: Admin HR → Direktur, bisa diubah
+  di Alur Approval) → *Rilis slip* (pegawai mendapat notifikasi) → *Kunci periode*. Laporan Excel: rekap, file transfer
+  bank, BPJS, PPh 21, plus PDF semua slip. Slip bisa diberi penyesuaian manual (wajib alasan) selama belum diajukan;
+  penyesuaian tetap ada saat dihitung ulang.
+- **Pengajuan → Kasbon**: disetujui (Atasan → HRD) → cicilan rata mulai bulan berikutnya, otomatis dipotong dari gaji.
+
+**Aturan perhitungan**
+- Komponen tetap diprorata bila masuk/keluar di tengah bulan; komponen harian × hari hadir.
+- Potongan tidak hadir = gaji pokok ÷ hari kerja × hari `alpa` + izin yang jenisnya *potong gaji*.
+- Lembur = (komponen dasar lembur ÷ 173) × jam setara dari lembur yang disetujui.
+- BPJS Kesehatan 4% + 1% (batas upah Rp12 jt), JHT 3,7% + 2%, JP 2% + 1% (batas Rp10.547.400), JKK 0,24%, JKM 0,3%.
+- PPh 21: TER bulanan Januari–November; Desember atau bulan terakhir bekerja memakai Pasal 17 setahun dikurangi
+  PPh 21 yang sudah dipotong. Status PTKP kosong dihitung TK/0 dan diberi peringatan di slip.
+- Cicilan kasbon ditunda bila gaji bersih tidak cukup. Setelah periode disetujui, izin/lembur/koreksi untuk tanggal
+  di periode itu ditolak.
+
+**Aplikasi**: menu **Slip Gaji** (slip yang sudah dirilis, rincian, unduh PDF) dan **Kasbon** (sisa kasbon, jadwal
+cicilan, ajukan/ubah/batalkan). Persetujuan periode gaji hanya lewat web admin.
+
+> Tarif dan tabel TER bawaan disalin dari aturan yang berlaku (PP 58/2023, PMK 168/2023, ketentuan BPJS). Mohon
+> dicek sekali oleh akuntan/konsultan pajak perusahaan sebelum gaji pertama dibayar.
 
 ## Keamanan data
 
@@ -178,11 +207,16 @@ Semua endpoint ada di domain perusahaan (`<kode>.<domain-pusat>`) dan memakai he
 | GET | `/api/v1/notifications` | Notifikasi (berhalaman) + jumlah belum dibaca |
 | POST | `/api/v1/notifications/read` | Tandai dibaca (`ids[]`, kosong = semua) |
 | PUT | `/api/v1/me/device-token` | `token` FCM (kosong = hapus) |
+| GET | `/api/v1/payslips` | Slip gaji sendiri dari periode yang sudah dirilis (berhalaman) |
+| GET | `/api/v1/payslips/{id}` | Detail slip + rincian (`items`), menandai sudah dibaca |
+| GET | `/api/v1/payslips/{id}/pdf` | Slip gaji PDF (maks. 30/menit) |
+| GET | `/api/v1/loans/summary` | Sisa kasbon, cicilan berikutnya, batas nominal & lama cicilan |
 
 Penolakan absensi dibalas `422` dengan `message` (siap ditampilkan) dan `reason`:
 `inactive`, `no_area`, `mock_location`, `outside_radius` (+ `distance_m`, `radius_m`), `shift_not_allowed`,
 `outside_shift_window`, `already_checked_in`, `not_checked_in`, `on_leave`.
 
-`{jenis}` = `leave-requests`, `overtime-requests`, `resignations`, `attendance-corrections`;
-`{tipe}` = `leave`, `overtime`, `resignation`, `attendance_correction`. `GET /home` juga mengirim
+`{jenis}` = `leave-requests`, `overtime-requests`, `resignations`, `attendance-corrections`, `loan-requests`
+(kasbon: `amount`, `tenor_months`, `reason`); `{tipe}` = `leave`, `overtime`, `resignation`, `attendance_correction`,
+`loan`. `GET /home` juga mengirim
 `pending_approvals`, `is_approver`, dan `unread_notifications`.

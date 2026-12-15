@@ -32,7 +32,12 @@ percobaan, dan log audit. Untuk langkah pemasangan lihat [`Deploy_VPS.md`](Deplo
 | `owners` (pusat) | rahasia & kode pemulihan 2FA | – |
 | `attendances` | koordinat masuk/pulang, info perangkat | – |
 | `attendance_rejections` | koordinat, info perangkat | – |
-| `leave_requests`, `overtime_requests`, `resignations`, `attendance_corrections` | alasan | – |
+| `leave_requests`, `overtime_requests`, `resignations`, `attendance_corrections`, `loans` | alasan | – |
+| `position_salary_items`, `employee_salary_items` | nominal komponen gaji | – |
+| `payslips` | pendapatan, potongan, gaji bersih, bruto pajak, PPh 21, BPJS pegawai & perusahaan, rincian perhitungan (`snapshot`) | – |
+| `payslip_items`, `payroll_adjustments` | nominal (dan alasan penyesuaian) | – |
+| `payroll_runs` | ringkasan total periode | – |
+| `loans`, `loan_installments` | nominal kasbon dan cicilan | – |
 
 - Nilai disimpan sebagai payload terenkripsi Laravel (IV acak + tag GCM). Aplikasi membaca dan menulisnya seperti biasa
   lewat cast Eloquent; daftar lengkap ada di `App\Support\Crypto\EncryptedColumns`.
@@ -41,12 +46,19 @@ percobaan, dan log audit. Untuk langkah pemasangan lihat [`Deploy_VPS.md`](Deplo
   pegawai (`Employee::whereBlind('nik', $nik)`).
 - Konsekuensi: kolom terenkripsi tidak bisa diurutkan, dicari sebagian (`LIKE`), atau dijumlahkan di SQL.
 - Nama, NIP, email, dan nama bank tidak dienkripsi karena dipakai untuk login, pencarian, dan pengurutan.
+- Nominal gaji disimpan sebagai rupiah bulat terenkripsi (cast `Encrypted:integer`), jadi total periode dihitung di
+  PHP setelah didekripsi, bukan dengan `SUM()` di SQL.
 
 ### Hak akses data sensitif
 
 Permission `employees.sensitive` (Superadmin, Admin HR, Admin Payroll). Tanpa permission itu (mis. Supervisor), form
 pegawai menyembunyikan identitas, BPJS, rekening, tanggal lahir, dan alamat; export Excel menampilkannya tersamar
 (`••••••••••••0001`).
+
+Nominal gaji hanya terlihat oleh pemegang `payroll.view` (Superadmin, Admin Payroll); ubah data gaji butuh
+`payroll.manage`. Admin HR dan Direktur yang menjadi penyetuju periode gaji hanya bisa membuka halaman periode yang
+sedang/pernah mereka proses (tanpa menu Penggajian). Pegawai hanya melihat slip miliknya sendiri setelah periode
+dirilis. Melihat slip di aplikasi (`payslip.viewed`) dan mengunduh PDF (`payslip.pdf`) tercatat di log audit.
 
 ## 3. File privat terenkripsi
 
@@ -76,6 +88,7 @@ pegawai menyembunyikan identitas, BPJS, rekening, tanggal lahir, dan alamat; exp
 | Absen masuk/pulang | 10/menit per akun |
 | Buat/ubah pengajuan, setujui/tolak | 20/menit per akun |
 | Unggah foto profil | 10/menit per akun |
+| Unduh slip gaji PDF (web & aplikasi) | 30/menit per akun |
 | Login web admin & panel pemilik | 5/menit (bawaan Filament) |
 
 Waktu respons login aplikasi sama untuk NIP terdaftar dan tidak terdaftar (hash tetap dihitung).
@@ -90,7 +103,7 @@ Waktu respons login aplikasi sama untuk NIP terdaftar dan tidak terdaftar (hash 
 - Kejadian yang dicatat: login/logout/gagal login (panel & aplikasi; email/NIP disimpan sebagai HMAC), pasang/
   reset 2FA, buat/ubah/hapus pegawai, akun, role, master data, alur approval, saldo cuti, pengaturan, perusahaan
   penyewa (hanya nama kolom yang berubah), pengajuan dibuat/disetujui/ditolak/dibatalkan (termasuk override
-  Superadmin), export Excel (jenis dan jumlah baris), import pegawai, cetak formulir, buka lampiran, reset password
+  Superadmin), export Excel (jenis dan jumlah baris), import pegawai & gaji, cetak formulir, hitung/ajukan/rilis/kunci periode gaji, penyesuaian slip (hanya nama kolom), buka/unduh slip gaji, buka lampiran, reset password
   dan 2FA dari server, rotasi kunci.
 - **Verifikasi**: tombol *Verifikasi rantai* di Pengaturan → Log Audit (hanya Superadmin) dan di panel pemilik, serta
   `php artisan zguard:audit-verify` yang dijadwalkan setiap hari pukul 01:30. Hash baris terakhir yang lolos disimpan

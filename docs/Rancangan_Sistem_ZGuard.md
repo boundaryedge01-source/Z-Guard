@@ -589,10 +589,12 @@ Desain UI mengikuti tampilan Z-Guard sekarang (kartu putih, gradasi biru-ungu, i
 | **0. Persiapan** | Finalisasi rancangan ini, jawab pertanyaan terbuka, desain UI (Figma), setup repo, server staging, CI | Spesifikasi & desain disetujui |
 | **1. Fondasi + Absensi** | Auth, role, Master Data (klien, area, jabatan, cabang, departemen, shift, libur), Data Pegawai + import, absen selfie+GPS, beranda mobile, history, dashboard dasar | Absensi bisa dipakai uji coba — **selesai** (plus multi-perusahaan white label) |
 | **2. Pengajuan & Approval** | Izin/cuti/sakit, lembur, resign, koreksi absen, inbox approval, push notifikasi, cetak formulir | Alur pengajuan lengkap — **selesai** (push FCM: server siap, aplikasi menyusul) |
-| **3. Operasional Lapangan** | QR patroli & ceklis (generate/cetak QR), patroli, ceklis, aktivitas, jadwal/schedule, laporan absensi/schedule/patroli/aktivitas (PDF/Excel) | Monitoring security lengkap |
-| **4. Penggajian** | Komponen gaji, import gaji Excel, hitung otomatis dari absensi & lembur, slip gaji web & mobile | Slip gaji digital |
+| **3A–3B. Penggajian** | Komponen gaji per jabatan/pegawai, import gaji Excel, BPJS & PPh 21 (TER + Pasal 17 akhir tahun), kasbon, hitung otomatis dari absensi, lembur & izin, persetujuan periode, slip gaji web & aplikasi (PDF), laporan bank/BPJS/PPh 21 | Slip gaji digital — **selesai** (lihat `Rencana_Fase3.md`) |
+| **3C. Keuangan (General Ledger)** | Bagan akun, jurnal berpasangan, posting otomatis dari payroll, laporan keuangan | Pembukuan terpadu |
+| **3D. Aset & CAPEX/OPEX** | Pengajuan pengeluaran berbasis nominal, register aset, penyusutan | Kontrol pengeluaran & aset |
+| **4. Operasional Lapangan** | QR patroli & ceklis (generate/cetak QR), patroli, ceklis, aktivitas, jadwal/schedule, laporan absensi/schedule/patroli/aktivitas (PDF/Excel) | Monitoring security lengkap |
 | **5. Realtime & Rilis** | SOS, atensi, command center (peta + feed realtime), WhatsApp, pengaturan web, audit, uji beban, rilis Play Store (& App Store bila perlu) | Go-live |
-| **Lanjutan (all-in-one)** | Keuangan & invoice ke klien, aset & inventaris, CRM klien, rekrutmen, portal klien, multi-perusahaan | Sistem manajemen perusahaan terpadu |
+| **Lanjutan (all-in-one)** | Invoice ke klien, inventaris, CRM klien, rekrutmen, portal klien, multi-perusahaan | Sistem manajemen perusahaan terpadu |
 
 ---
 

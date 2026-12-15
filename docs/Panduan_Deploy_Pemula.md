@@ -234,6 +234,29 @@ Backup di server ikut hilang bila VPS rusak, jadi **salin ke laptop minimal semi
 scp -r root@IP_VPS:/var/backups/zguard $HOME\Documents\zguard-backup
 ```
 
+## Menjalankan penggajian bulanan
+
+Sekali di awal (login web admin sebagai Superadmin atau Admin Payroll, menu **Penggajian**):
+
+1. **Komponen Gaji**: cek daftar tunjangan/potongan; tambah bila perlu (mis. tunjangan shift).
+2. **Gaji per Jabatan**: isi gaji pokok dan tunjangan bawaan tiap jabatan.
+3. **Gaji Pegawai**: isi status PTKP (TK/0, K/1, …) dan BPJS tiap pegawai, serta gaji yang berbeda dari jabatannya.
+   Cara cepat: *Excel → Export / template Excel*, isi di Excel, lalu *Excel → Import Excel*.
+4. **Tarif BPJS & Pajak** dan **Tabel TER PPh 21**: minta akuntan perusahaan mengecek sekali.
+
+Setiap bulan:
+
+1. Pastikan izin, lembur, dan koreksi absensi bulan itu sudah diputuskan.
+2. **Periode Gaji → Buat periode** (pilih bulan) → **Hitung gaji**. Buka slip yang bertanda peringatan dan periksa.
+   Bila perlu, ubah lewat *Tambah penyesuaian* di slip, lalu hitung ulang.
+3. **Ajukan persetujuan**. Admin HR lalu Direktur menyetujui dari menu **Approval** di web admin.
+4. Setelah disetujui: **Laporan → Transfer bank** untuk diunggah ke internet banking, lalu **Rilis slip**. Pegawai
+   mendapat notifikasi dan bisa membuka slip di aplikasi.
+5. Setelah gaji dibayar dan laporan BPJS/PPh 21 diambil, tekan **Kunci periode**.
+
+Bila mulai memakai Z-Guard di tengah tahun, slip Desember akan memberi peringatan karena PPh 21 setahun hanya
+dihitung dari bulan yang tercatat di Z-Guard. Cocokkan dengan bagian pajak sebelum dirilis.
+
 ## Masalah umum
 
 | Masalah | Penyebab & solusi |
