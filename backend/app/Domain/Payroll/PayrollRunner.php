@@ -170,6 +170,21 @@ class PayrollRunner
             ->get(['check_in_at', 'status', 'late_minutes']);
 
         $range = [$from->toDateString(), $to->toDateString()];
+        $isFinalMonth = $period->month === 12 || ($lastWorkingDate !== null && $lastWorkingDate->lessThanOrEqualTo($end));
+        $ytd = $this->yearToDate($employee, $period);
+
+        // Pasal 17 akhir tahun butuh slip bulan-bulan sebelumnya. Bila belum ada di sistem (mis. baru mulai
+        // memakai Z-Guard), PPh 21 hanya dari bulan yang tercatat dan bisa kurang potong.
+        $firstMonth = $employee->join_date !== null && $employee->join_date->year === $period->year ? $employee->join_date->month : 1;
+        $expectedMonths = max(0, $period->month - $firstMonth);
+        if ($isFinalMonth && $ytd['months'] < $expectedMonths) {
+            $warnings[] = sprintf(
+                'Slip tahun %d baru tercatat %d dari %d bulan sebelumnya. PPh 21 akhir tahun hanya menghitung bulan yang tercatat; periksa dengan bagian pajak.',
+                $period->year,
+                $ytd['months'],
+                $expectedMonths,
+            );
+        }
 
         return new PayrollInput(
             month: $period->month,
@@ -196,8 +211,8 @@ class PayrollRunner
             workdaysPerWeek: $context['workdays'],
             adjustments: $this->adjustments($context['adjustments']->get($employee->id)),
             installments: $this->installments($employee, $period),
-            isFinalMonth: $period->month === 12 || ($lastWorkingDate !== null && $lastWorkingDate->lessThanOrEqualTo($end)),
-            ytd: $this->yearToDate($employee, $period),
+            isFinalMonth: $isFinalMonth,
+            ytd: $ytd,
             warnings: $warnings,
         );
     }

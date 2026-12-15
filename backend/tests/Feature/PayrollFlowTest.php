@@ -60,7 +60,9 @@ it('runs a monthly payroll from calculation to release', function () {
         ->and($slip->items->firstWhere('code', 'LEMBUR')->amount)->toBe((int) round(5500000 * 3.5 / 173))
         ->and($slip->snapshot['ptkp_status'])->toBe('K/1')
         ->and($slip->snapshot['tax_method'])->toBe('pasal17')
-        ->and($slip->net)->toBe($slip->gross - $slip->deductions);
+        ->and($slip->net)->toBe($slip->gross - $slip->deductions)
+        // Belum ada slip Januari–November: PPh 21 Desember diberi peringatan agar dicek bagian pajak.
+        ->and($slip->warnings())->toContain('Slip tahun 2026 baru tercatat 0 dari 11 bulan sebelumnya. PPh 21 akhir tahun hanya menghitung bulan yang tercatat; periksa dengan bagian pajak.');
 
     // Nominal di database selalu terenkripsi.
     $raw = DB::table('payslips')->where('id', $slip->id)->first();

@@ -177,6 +177,8 @@ class ViewPayrollPeriod extends ViewRecord
                 $this->attempt($action, function (): void {
                     $count = app(PayrollRunner::class)->run($this->record, $this->user());
                     Notification::make()->title("{$count} slip gaji dihitung")->success()->send();
+                    // Muat ulang agar tabel slip (relation manager) ikut menampilkan hasil hitung terbaru.
+                    $this->redirect(PayrollPeriodResource::getUrl('view', ['record' => $this->record]));
                 });
             });
     }

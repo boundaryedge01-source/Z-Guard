@@ -7,6 +7,7 @@ use App\Filament\Pages\EmployeeSalaries;
 use App\Filament\Pages\PositionSalaries;
 use App\Filament\Resources\PayrollPeriods\Pages\ListPayrollPeriods;
 use App\Filament\Resources\PayrollPeriods\Pages\ViewPayrollPeriod;
+use App\Filament\Resources\PayrollPeriods\PayrollPeriodResource;
 use App\Filament\Resources\Payslips\Pages\ViewPayslip;
 use App\Imports\SalariesImport;
 use App\Models\Employee;
@@ -36,6 +37,9 @@ it('runs a payroll period from the web admin', function () {
         ->assertActionHidden('submit')
         ->callAction('calculate')
         ->assertHasNoActionErrors()
+        ->assertRedirect(PayrollPeriodResource::getUrl('view', ['record' => $period]));
+
+    Livewire::test(ViewPayrollPeriod::class, ['record' => $period->getRouteKey()])
         ->assertSee('Total dibayar')
         ->callAction('submit', data: ['note' => 'Gaji Desember'])
         ->assertHasNoActionErrors();
