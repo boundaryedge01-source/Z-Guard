@@ -28,6 +28,8 @@ class RoleSeeder extends Seeder
         'requests.view',
         'requests.manage',
         'approval_flows.manage',
+        'payroll.view',
+        'payroll.manage',
     ];
 
     /**
@@ -47,7 +49,11 @@ class RoleSeeder extends Seeder
                 'dashboard.view', 'master_data.manage', 'employees.view', 'employees.manage', 'employees.sensitive',
                 'attendances.view', 'attendances.manage', 'requests.view', 'requests.manage', 'approval_flows.manage',
             ],
-            User::ROLE_ADMIN_PAYROLL => ['dashboard.view', 'employees.view', 'employees.sensitive', 'attendances.view', 'requests.view'],
+            // Nominal gaji hanya untuk Admin Payroll (dan superadmin); Admin HR & supervisor tidak melihat gaji.
+            User::ROLE_ADMIN_PAYROLL => [
+                'dashboard.view', 'employees.view', 'employees.sensitive', 'attendances.view', 'requests.view',
+                'payroll.view', 'payroll.manage',
+            ],
             User::ROLE_SUPERVISOR => ['dashboard.view', 'employees.view', 'attendances.view', 'requests.view'],
             User::ROLE_PEGAWAI => [],
         ];

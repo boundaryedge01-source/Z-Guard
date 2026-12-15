@@ -27,6 +27,9 @@ class MasterDataSeeder extends Seeder
         'overtime.max_backdate_days' => '7',
         'overtime.workdays_per_week' => '6',
         'resignation.notice_days' => '30',
+        'payroll.late_deduction_per_minute' => '0',
+        'payroll.loan_max_tenor' => '12',
+        'payroll.loan_max_amount' => '0',
     ];
 
     /**

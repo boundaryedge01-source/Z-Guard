@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
- * Kolom terenkripsi AES-256-GCM dengan tipe nilai: string (bawaan), date, float, atau array.
- * Contoh: 'birth_date' => Encrypted::class.':date'.
+ * Kolom terenkripsi AES-256-GCM dengan tipe nilai: string (bawaan), date, float, integer, atau array.
+ * Contoh: 'birth_date' => Encrypted::class.':date'. Nominal uang memakai ':integer' (rupiah bulat).
  *
  * @implements CastsAttributes<mixed, mixed>
  */
@@ -30,6 +30,7 @@ class Encrypted implements CastsAttributes
             'date' => Carbon::parse($plain)->startOfDay(),
             'immutable_date' => CarbonImmutable::parse($plain)->startOfDay(),
             'float' => (float) $plain,
+            'integer' => (int) $plain,
             'array' => json_decode($plain, true),
             default => $plain,
         };
@@ -44,6 +45,7 @@ class Encrypted implements CastsAttributes
         $plain = match ($this->type) {
             'date', 'immutable_date' => Carbon::parse($value)->toDateString(),
             'float' => (string) (float) $value,
+            'integer' => (string) (int) round((float) $value),
             'array' => json_encode($value, JSON_THROW_ON_ERROR),
             default => (string) $value,
         };

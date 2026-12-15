@@ -11,6 +11,7 @@ use App\Models\Employee;
 use App\Models\Holiday;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
+use App\Models\PayrollPeriod;
 use App\Models\Setting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -132,6 +133,9 @@ class LeaveRequestService
         if ($start->diffInDays($end) > 90) {
             throw ValidationException::withMessages(['end_date' => 'Rentang izin maksimal 90 hari.']);
         }
+
+        PayrollPeriod::ensureOpen($start, 'start_date');
+        PayrollPeriod::ensureOpen($end, 'end_date');
 
         $maxBackdate = (int) Setting::get('leave.max_backdate_days', 7);
         if ($start->lessThan(CarbonImmutable::today()->subDays($maxBackdate))) {

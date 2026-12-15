@@ -29,6 +29,8 @@ class ApprovalFlowSeeder extends Seeder
             [RequestType::Overtime, 'Lembur: atasan, manager divisi, HRD', [$supervisor, $divisionManager, $hr]],
             [RequestType::Resignation, 'Resign: manager divisi, HRD, direktur', [$divisionManager, $hr, $directorStep]],
             [RequestType::AttendanceCorrection, 'Koreksi absensi: atasan lalu HRD', [$supervisor, $hr]],
+            [RequestType::Loan, 'Kasbon: atasan lalu HRD', [$supervisor, $hr]],
+            [RequestType::PayrollRun, 'Penggajian: HRD lalu direktur', [$hr, $directorStep]],
         ];
 
         foreach ($flows as [$type, $name, $steps]) {

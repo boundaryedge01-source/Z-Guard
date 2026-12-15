@@ -167,6 +167,38 @@ class Employee extends Model
     }
 
     /**
+     * @return HasOne<EmployeePayrollProfile, $this>
+     */
+    public function payrollProfile(): HasOne
+    {
+        return $this->hasOne(EmployeePayrollProfile::class);
+    }
+
+    /**
+     * @return HasMany<EmployeeSalaryItem, $this>
+     */
+    public function salaryItems(): HasMany
+    {
+        return $this->hasMany(EmployeeSalaryItem::class);
+    }
+
+    /**
+     * @return HasMany<Payslip, $this>
+     */
+    public function payslips(): HasMany
+    {
+        return $this->hasMany(Payslip::class);
+    }
+
+    /**
+     * @return HasMany<Loan, $this>
+     */
+    public function loans(): HasMany
+    {
+        return $this->hasMany(Loan::class);
+    }
+
+    /**
      * @return HasMany<Attendance, $this>
      */
     public function attendances(): HasMany

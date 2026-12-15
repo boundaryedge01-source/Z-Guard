@@ -21,4 +21,14 @@ class Position extends Model
     {
         return $this->hasMany(Employee::class);
     }
+
+    /**
+     * Nominal gaji bawaan jabatan ini per komponen.
+     *
+     * @return HasMany<PositionSalaryItem, $this>
+     */
+    public function salaryItems(): HasMany
+    {
+        return $this->hasMany(PositionSalaryItem::class);
+    }
 }

@@ -6,6 +6,7 @@ use App\Enums\RequestStatus;
 use App\Enums\RequestType;
 use App\Models\ApprovalStep;
 use App\Models\Employee;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
@@ -13,11 +14,12 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * Pengajuan yang melewati alur approval berlapis.
  *
  * @property int $id
- * @property int $employee_id
+ * @property ?int $employee_id
  * @property RequestStatus $status
  * @property ?int $current_step
  * @property ?string $attachment_path
- * @property-read Employee $employee
+ * @property-read ?Employee $employee
+ * @property-read ?User $submitter
  */
 interface Approvable
 {

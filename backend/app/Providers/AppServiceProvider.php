@@ -13,14 +13,20 @@ use App\Models\Branch;
 use App\Models\Client;
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\EmployeePayrollProfile;
+use App\Models\EmployeeSalaryItem;
 use App\Models\Holiday;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\Owner;
+use App\Models\PayrollRateSet;
 use App\Models\Position;
+use App\Models\PositionSalaryItem;
+use App\Models\SalaryComponent;
 use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\Tenant;
+use App\Models\TerRate;
 use App\Models\User;
 use App\Policies\ApprovalFlowPolicy;
 use App\Policies\LeaveBalancePolicy;
@@ -100,6 +106,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('attendance', fn (Request $request): Limit => Limit::perMinute(10)->by(tenant('id').'|'.$request->user()?->id));
 
         RateLimiter::for('requests', fn (Request $request): Limit => Limit::perMinute(20)->by(tenant('id').'|'.$request->user()?->id));
+
+        RateLimiter::for('downloads', fn (Request $request): Limit => Limit::perMinute(30)->by(tenant('id').'|'.$request->user()?->id));
     }
 
     /**
@@ -113,6 +121,9 @@ class AppServiceProvider extends ServiceProvider
             Employee::class, User::class, ApprovalFlow::class, ApprovalFlowStep::class, LeaveBalance::class, Setting::class,
             Area::class, Branch::class, Client::class, Department::class, Holiday::class, LeaveType::class, Position::class, Shift::class,
             Tenant::class, Owner::class,
+            // Penggajian: hanya nama kolom yang berubah dicatat, nominal tidak pernah masuk log.
+            SalaryComponent::class, PositionSalaryItem::class, EmployeeSalaryItem::class, EmployeePayrollProfile::class,
+            PayrollRateSet::class, TerRate::class,
         ];
         foreach ($audited as $model) {
             $model::observe(AuditableObserver::class);

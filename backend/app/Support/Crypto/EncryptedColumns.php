@@ -39,6 +39,17 @@ class EncryptedColumns
             'overtime_requests' => $requestReason,
             'resignations' => $requestReason,
             'attendance_corrections' => $requestReason,
+            'position_salary_items' => ['columns' => ['amount'], 'blind' => []],
+            'employee_salary_items' => ['columns' => ['amount'], 'blind' => []],
+            'loans' => ['columns' => ['amount', 'reason'], 'blind' => []],
+            'loan_installments' => ['columns' => ['amount'], 'blind' => []],
+            'payroll_runs' => ['columns' => ['reason', 'totals'], 'blind' => []],
+            'payroll_adjustments' => ['columns' => ['amount', 'reason'], 'blind' => []],
+            'payslips' => [
+                'columns' => ['gross', 'deductions', 'net', 'tax_bruto', 'pph21', 'bpjs_employee', 'bpjs_company', 'snapshot'],
+                'blind' => [],
+            ],
+            'payslip_items' => ['columns' => ['amount'], 'blind' => []],
         ];
     }
 

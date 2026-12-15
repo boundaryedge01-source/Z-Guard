@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Lembur disetujui: belum ada efek langsung. Jam dan jenis hari dibaca modul payroll (Fase 4).
+ * Lembur disetujui: belum ada efek langsung. Jam dan jenis hari dibaca mesin hitung gaji (PayrollRunner).
  */
 class ApplyApprovedOvertime implements ApprovalHandler
 {

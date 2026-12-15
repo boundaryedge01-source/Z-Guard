@@ -10,6 +10,7 @@ use App\Enums\RequestType;
 use App\Models\Attendance;
 use App\Models\AttendanceCorrection;
 use App\Models\Employee;
+use App\Models\PayrollPeriod;
 use App\Models\Setting;
 use App\Models\Shift;
 use App\Models\User;
@@ -151,6 +152,7 @@ class AttendanceCorrectionService
     {
         $workDate = CarbonImmutable::parse($data['work_date'])->startOfDay();
         $maxDays = (int) Setting::get('attendance.correction_max_days', 30);
+        PayrollPeriod::ensureOpen($workDate, 'work_date');
 
         if ($workDate->greaterThan(CarbonImmutable::today())) {
             throw ValidationException::withMessages(['work_date' => 'Koreksi hanya untuk tanggal yang sudah lewat atau hari ini.']);

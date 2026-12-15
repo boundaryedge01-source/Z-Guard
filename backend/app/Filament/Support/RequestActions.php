@@ -30,7 +30,7 @@ class RequestActions
             ->color('success')
             ->visible(fn (Model $record): bool => self::canAct($record))
             ->modalHeading(fn (Model $record): string => 'Setujui '.mb_strtolower(self::request($record)->requestType()->label()))
-            ->modalDescription(fn (Model $record): string => self::request($record)->employee->name.': '.self::request($record)->summary())
+            ->modalDescription(fn (Model $record): string => (self::request($record)->employee?->name ?? self::request($record)->submitter?->name ?? 'Admin').': '.self::request($record)->summary())
             ->modalSubmitActionLabel('Setujui')
             ->schema([
                 Textarea::make('note')
@@ -54,7 +54,7 @@ class RequestActions
             ->color('danger')
             ->visible(fn (Model $record): bool => self::canAct($record))
             ->modalHeading(fn (Model $record): string => 'Tolak '.mb_strtolower(self::request($record)->requestType()->label()))
-            ->modalDescription(fn (Model $record): string => self::request($record)->employee->name.': '.self::request($record)->summary())
+            ->modalDescription(fn (Model $record): string => (self::request($record)->employee?->name ?? self::request($record)->submitter?->name ?? 'Admin').': '.self::request($record)->summary())
             ->modalSubmitActionLabel('Tolak')
             ->schema([
                 Textarea::make('note')

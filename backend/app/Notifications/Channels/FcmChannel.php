@@ -3,7 +3,7 @@
 namespace App\Notifications\Channels;
 
 use App\Models\User;
-use App\Notifications\RequestNotification;
+use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -14,9 +14,12 @@ class FcmChannel
 {
     public function __construct(private FcmClient $client) {}
 
-    public function send(object $notifiable, RequestNotification $notification): void
+    /**
+     * Notifikasi wajib punya toFcm() yang mengembalikan title, body, dan data.
+     */
+    public function send(object $notifiable, Notification $notification): void
     {
-        if (! $notifiable instanceof User || blank($notifiable->fcm_token) || ! $this->client->isConfigured()) {
+        if (! method_exists($notification, 'toFcm') || ! $notifiable instanceof User || blank($notifiable->fcm_token) || ! $this->client->isConfigured()) {
             return;
         }
 

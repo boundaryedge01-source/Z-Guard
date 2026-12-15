@@ -67,7 +67,7 @@ class HomeController extends Controller
                 'terlambat' => $count(AttendanceStatus::Terlambat),
             ],
             'last_week' => AttendanceResource::collection($lastWeek),
-            'pending_approvals' => $this->approvals->pendingFor($request->user())->count(),
+            'pending_approvals' => $this->approvals->pendingFor($request->user(), employeeRequestsOnly: true)->count(),
             'is_approver' => $this->isApprover($request),
             'unread_notifications' => $request->user()->unreadNotifications()->count(),
         ]);
@@ -82,7 +82,7 @@ class HomeController extends Controller
 
         return $user->employee->subordinates()->exists()
             || $user->hasAnyRole([User::ROLE_SUPERADMIN, User::ROLE_ADMIN_HR])
-            || $this->approvals->pendingFor($user)->exists()
+            || $this->approvals->pendingFor($user, employeeRequestsOnly: true)->exists()
             || ApprovalStep::query()->where('acted_by', $user->id)->exists();
     }
 

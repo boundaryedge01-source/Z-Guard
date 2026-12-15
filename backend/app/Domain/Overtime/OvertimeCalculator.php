@@ -5,7 +5,7 @@ namespace App\Domain\Overtime;
 use App\Enums\OvertimeDayType;
 
 /**
- * Rincian pengali upah lembur (PP 35/2021 & Kepmenakertrans 102/2004). Hanya informasi; dihitung ke rupiah di Fase 4.
+ * Rincian pengali upah lembur (PP 35/2021 & Kepmenakertrans 102/2004). Dirupiahkan oleh PayrollCalculator.
  *
  * Hari kerja: jam pertama 1,5x, jam berikutnya 2x.
  * Hari istirahat/libur resmi (6 hari kerja/minggu): 7 jam pertama 2x, jam ke-8 3x, jam ke-9 dst 4x.

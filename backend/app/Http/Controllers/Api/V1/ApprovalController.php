@@ -28,7 +28,7 @@ class ApprovalController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $steps = $this->approvals->pendingFor($request->user())
+        $steps = $this->approvals->pendingFor($request->user(), employeeRequestsOnly: true)
             ->with(['approvable' => fn (MorphTo $morph) => $this->eagerLoad($morph)])
             ->oldest()
             ->paginate(20);
@@ -40,6 +40,7 @@ class ApprovalController extends Controller
     {
         $steps = ApprovalStep::query()
             ->where('acted_by', $request->user()->id)
+            ->whereIn('approvable_type', RequestType::employeeRequestValues())
             ->with(['approvable' => fn (MorphTo $morph) => $this->eagerLoad($morph)])
             ->latest('acted_at')
             ->paginate(20);
@@ -92,6 +93,7 @@ class ApprovalController extends Controller
     private function viewableOrFail(Request $request, string $type, int $id): Model&Approvable
     {
         $requestType = RequestType::from($type);
+        abort_unless($requestType->isEmployeeRequest(), 404);
 
         /** @var Model&Approvable $model */
         $model = $requestType->modelClass()::query()->with($requestType->detailRelations())->findOrFail($id);

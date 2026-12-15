@@ -5,11 +5,15 @@ namespace App\Enums;
 use App\Domain\Approvals\ApprovalHandler;
 use App\Domain\Leave\ApplyApprovedLeave;
 use App\Domain\Overtime\ApplyApprovedOvertime;
+use App\Domain\Payroll\ApplyApprovedLoan;
+use App\Domain\Payroll\ApplyApprovedPayrollRun;
 use App\Domain\Requests\ApplyApprovedCorrection;
 use App\Domain\Requests\ApplyApprovedResignation;
 use App\Models\AttendanceCorrection;
 use App\Models\LeaveRequest;
+use App\Models\Loan;
 use App\Models\OvertimeRequest;
+use App\Models\PayrollRun;
 use App\Models\Resignation;
 use Filament\Support\Contracts\HasLabel;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +25,8 @@ enum RequestType: string implements HasLabel
     case Overtime = 'overtime';
     case Resignation = 'resignation';
     case AttendanceCorrection = 'attendance_correction';
+    case Loan = 'loan';
+    case PayrollRun = 'payroll_run';
 
     public function label(): string
     {
@@ -29,6 +35,8 @@ enum RequestType: string implements HasLabel
             self::Overtime => 'Lembur',
             self::Resignation => 'Resign',
             self::AttendanceCorrection => 'Koreksi Absensi',
+            self::Loan => 'Kasbon',
+            self::PayrollRun => 'Penggajian',
         };
     }
 
@@ -47,6 +55,8 @@ enum RequestType: string implements HasLabel
             self::Overtime => OvertimeRequest::class,
             self::Resignation => Resignation::class,
             self::AttendanceCorrection => AttendanceCorrection::class,
+            self::Loan => Loan::class,
+            self::PayrollRun => PayrollRun::class,
         };
     }
 
@@ -62,6 +72,8 @@ enum RequestType: string implements HasLabel
             self::Overtime => ApplyApprovedOvertime::class,
             self::Resignation => ApplyApprovedResignation::class,
             self::AttendanceCorrection => ApplyApprovedCorrection::class,
+            self::Loan => ApplyApprovedLoan::class,
+            self::PayrollRun => ApplyApprovedPayrollRun::class,
         };
     }
 
@@ -77,6 +89,8 @@ enum RequestType: string implements HasLabel
         return match ($this) {
             self::Leave => [...$relations, 'leaveType'],
             self::AttendanceCorrection => [...$relations, 'shift'],
+            self::Loan => [...$relations, 'installments'],
+            self::PayrollRun => ['employee', 'submitter', 'period', 'approvalSteps.actor'],
             default => $relations,
         };
     }
@@ -91,6 +105,8 @@ enum RequestType: string implements HasLabel
             self::Overtime => 'overtime-requests',
             self::Resignation => 'resignations',
             self::AttendanceCorrection => 'attendance-corrections',
+            self::Loan => 'loans',
+            self::PayrollRun => 'payroll-runs',
         };
     }
 
@@ -99,9 +115,35 @@ enum RequestType: string implements HasLabel
      */
     public function adminUrl(int $id): ?string
     {
+        if ($this === self::PayrollRun) {
+            $periodId = PayrollRun::query()->whereKey($id)->value('payroll_period_id');
+            $route = 'filament.admin.resources.payroll-periods.view';
+
+            return $periodId !== null && Route::has($route) ? route($route, ['record' => $periodId]) : null;
+        }
+
         $route = "filament.admin.resources.{$this->slug()}.view";
 
         return Route::has($route) ? route($route, ['record' => $id]) : null;
+    }
+
+    /**
+     * Pengajuan pegawai yang tampil di aplikasi. Persetujuan penggajian hanya diproses di web admin.
+     */
+    public function isEmployeeRequest(): bool
+    {
+        return $this !== self::PayrollRun;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function employeeRequestValues(): array
+    {
+        return array_values(array_map(
+            fn (self $type): string => $type->value,
+            array_filter(self::cases(), fn (self $type): bool => $type->isEmployeeRequest()),
+        ));
     }
 
     /**

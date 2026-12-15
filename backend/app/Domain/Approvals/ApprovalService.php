@@ -6,6 +6,7 @@ use App\Domain\Audit\AuditLogger;
 use App\Enums\ApprovalStepStatus;
 use App\Enums\ApproverType;
 use App\Enums\RequestStatus;
+use App\Enums\RequestType;
 use App\Models\ApprovalFlow;
 use App\Models\ApprovalFlowStep;
 use App\Models\ApprovalStep;
@@ -39,8 +40,9 @@ class ApprovalService
     public function submit(Model&Approvable $request): void
     {
         $active = DB::transaction(function () use ($request): ApprovalStep {
-            $employee = $request->employee()->with('supervisor.user')->firstOrFail();
-            $flow = ApprovalFlow::resolveFor($request->requestType(), $employee->department_id);
+            // Pengajuan payroll bisa tanpa pegawai (akun admin); langkah atasan langsung lalu dilewati.
+            $employee = $request->employee()->with('supervisor.user')->first();
+            $flow = ApprovalFlow::resolveFor($request->requestType(), $employee?->department_id);
 
             $sequence = 0;
             foreach ($flow?->steps ?? [] as $flowStep) {
@@ -137,6 +139,7 @@ class ApprovalService
                 'current_step' => null,
                 'decided_at' => now(),
             ])->save();
+            $this->handleRejection($locked);
 
             return $step;
         });
@@ -166,10 +169,19 @@ class ApprovalService
                 'current_step' => null,
                 'decided_at' => now(),
             ])->save();
+            $this->handleRejection($locked);
         });
 
         $request->refresh();
         $this->audit('request.cancelled', $request);
+    }
+
+    private function handleRejection(Model&Approvable $request): void
+    {
+        $handler = app($request->requestType()->handlerClass());
+        if ($handler instanceof HandlesRejection) {
+            $handler->rejected($request);
+        }
     }
 
     /**
@@ -206,14 +218,21 @@ class ApprovalService
     /**
      * Langkah approval yang sedang menunggu keputusan user ini (untuk inbox web & aplikasi).
      *
+     * @param  bool  $employeeRequestsOnly  hanya pengajuan pegawai (aplikasi), tanpa persetujuan penggajian
      * @return Builder<ApprovalStep>
      */
-    public function pendingFor(User $user): Builder
+    public function pendingFor(User $user, bool $employeeRequestsOnly = false): Builder
     {
         $query = ApprovalStep::query()->where('status', ApprovalStepStatus::Pending->value);
 
+        if ($employeeRequestsOnly) {
+            $query->whereIn('approvable_type', RequestType::employeeRequestValues());
+        }
+
         if ($user->employee_id !== null) {
-            $query->where('employee_id', '!=', $user->employee_id);
+            $query->where(fn (Builder $query) => $query
+                ->whereNull('employee_id')
+                ->orWhere('employee_id', '!=', $user->employee_id));
         }
 
         if ($user->hasRole(User::ROLE_SUPERADMIN)) {
@@ -269,7 +288,7 @@ class ApprovalService
 
     private function mayAct(ApprovalStep $step, User $user): bool
     {
-        if (! $user->is_active || ($user->employee_id !== null && $user->employee_id === $step->employee_id)) {
+        if (! $user->is_active || ($step->employee_id !== null && $user->employee_id === $step->employee_id)) {
             return false;
         }
 
@@ -283,9 +302,9 @@ class ApprovalService
     {
         $query = User::query()
             ->where('is_active', true)
-            ->where(fn (Builder $query) => $query
+            ->when($step->employee_id !== null, fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->whereNull('employee_id')
-                ->orWhere('employee_id', '!=', $step->employee_id));
+                ->orWhere('employee_id', '!=', $step->employee_id)));
 
         return match ($step->approver_type) {
             ApproverType::Supervisor, ApproverType::User => $query->whereKey($step->approver_user_id ?? 0),
@@ -297,25 +316,25 @@ class ApprovalService
         };
     }
 
-    private function snapshotStep(Model&Approvable $request, Employee $employee, ApprovalFlowStep $flowStep, int $sequence): void
+    private function snapshotStep(Model&Approvable $request, ?Employee $employee, ApprovalFlowStep $flowStep, int $sequence): void
     {
         $approverUserId = match ($flowStep->approver_type) {
-            ApproverType::Supervisor => $employee->supervisor?->is_active ? $employee->supervisor->user?->id : null,
+            ApproverType::Supervisor => $employee?->supervisor?->is_active ? $employee->supervisor->user?->id : null,
             ApproverType::User => $flowStep->user_id,
             default => null,
         };
 
         $request->approvalSteps()->create([
-            'employee_id' => $employee->id,
+            'employee_id' => $employee?->id,
             'sequence' => $sequence,
             'approver_type' => $flowStep->approver_type,
             'approver_user_id' => $approverUserId,
             'position_id' => $flowStep->approver_type === ApproverType::Position ? $flowStep->position_id : null,
             'department_id' => $flowStep->approver_type === ApproverType::Position && $flowStep->same_department
-                ? $employee->department_id
+                ? $employee?->department_id
                 : null,
             'role_name' => $flowStep->approver_type === ApproverType::Role ? $flowStep->role_name : null,
-            'label' => $flowStep->approver_type === ApproverType::Supervisor && $employee->supervisor
+            'label' => $flowStep->approver_type === ApproverType::Supervisor && $employee?->supervisor
                 ? 'Atasan langsung ('.$employee->supervisor->name.')'
                 : $flowStep->label(),
             'status' => ApprovalStepStatus::Waiting,
@@ -412,7 +431,7 @@ class ApprovalService
 
     private function notifyRequester(Model&Approvable $request, \Illuminate\Notifications\Notification $notification): void
     {
-        $requester = $request->employee?->user;
+        $requester = $request->employee?->user ?? $request->submitter;
         if ($requester !== null && $requester->is_active) {
             $requester->notify($notification);
         }

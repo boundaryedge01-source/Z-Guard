@@ -11,6 +11,7 @@ use App\Enums\RequestType;
 use App\Models\Employee;
 use App\Models\Holiday;
 use App\Models\OvertimeRequest;
+use App\Models\PayrollPeriod;
 use App\Models\Setting;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -99,6 +100,8 @@ class OvertimeRequestService
         if ($workDate->lessThan(CarbonImmutable::today()->subDays($maxBackdate))) {
             throw ValidationException::withMessages(['work_date' => "Pengajuan lembur mundur maksimal {$maxBackdate} hari."]);
         }
+
+        PayrollPeriod::ensureOpen($workDate, 'work_date');
 
         if ($workDate->greaterThan(CarbonImmutable::today()->addDays(30))) {
             throw ValidationException::withMessages(['work_date' => 'Lembur hanya bisa diajukan paling jauh 30 hari ke depan.']);
