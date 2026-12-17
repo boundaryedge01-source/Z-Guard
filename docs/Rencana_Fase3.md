@@ -1,6 +1,6 @@
 # Rencana Teknis Fase 3: Payroll, Keuangan (General Ledger), dan Aset CAPEX/OPEX
 
-> Status: **3A dan 3B selesai** (Desember 2026). 3C (General Ledger) dan 3D (Aset CAPEX/OPEX) belum dikerjakan.
+> Status: **3A, 3B, 3C, dan 3D selesai** (Desember 2026).
 > Angka tarif yang disebut di sini adalah nilai awal pengaturan, bukan konstanta di kode; semuanya bisa diubah admin
 > dan berlaku per tanggal.
 >
@@ -16,6 +16,21 @@
 > - Belum ada slip Januari–November di sistem → slip Desember diberi peringatan karena PPh 21 setahun hanya dihitung
 >   dari bulan yang tercatat. Fitur saldo awal tahun (bruto & PPh 21 yang sudah dipotong sebelum memakai Z-Guard)
 >   bisa ditambahkan bila dibutuhkan.
+
+> Keputusan untuk 3C/3D: dikerjakan sekaligus; alur pengeluaran bawaan (bisa diubah di Alur Approval) OPEX ≤ Rp5 jt
+> Atasan → Keuangan, OPEX > Rp5 jt dan CAPEX Atasan → Keuangan → Direktur; tahun buku = tahun kalender dengan input
+> saldo awal; invoice/piutang klien belum (pendapatan lewat jurnal manual).
+>
+> Hasil 3C/3D singkatnya:
+> - Web admin → **Keuangan**: Bagan Akun, Jurnal (manual dengan approval Keuangan → Direktur; nomor tanpa celah; batal
+>   = jurnal balik), Periode Buku (tutup/buka, tutup tahun), Saldo Awal, Pusat Biaya, Laporan Keuangan (Neraca Saldo,
+>   Laba Rugi per pusat biaya, Neraca, Buku Besar; Excel), Pembayaran Gaji (jurnal bayar gaji, setor BPJS/PPh 21,
+>   cairkan kasbon). Periode gaji mendapat tautan jurnal dan tombol *Posting jurnal gaji* untuk periode lama.
+> - Web admin → **Aset**: Pengajuan Pengeluaran (catat realisasi → jurnal), Daftar Aset (label QR, terima, serahkan,
+>   kembalikan, lepas), Kategori Aset (PMK 72/2023), Kategori Pengeluaran, Anggaran, Penyusutan (otomatis tiap tanggal 1).
+> - Aplikasi: Profil → **Pengajuan pengeluaran** dan **Aset saya** (konfirmasi terima); notifikasi serah terima aset.
+> - Perbedaan dari rancangan awal: penyusutan diposting satu jurnal per bulan (baris per pusat biaya), bukan satu jurnal
+>   per pusat biaya; label QR memakai `chillerlan/php-qrcode` yang sudah terpasang bersama Filament (tanpa paket baru).
 
 ## 1. Ruang lingkup dan urutan roadmap
 
@@ -259,7 +274,7 @@ Posting otomatis idempoten: satu sumber hanya punya satu jurnal aktif.
 
 - `RequestType` mendapat `loan`, `payroll_run`, `expenditure`, `journal`. Inbox approval, notifikasi, log audit,
   dan Alur Approval otomatis ikut.
-- `ApprovalFlowStep` mendapat kolom `min_amount` (nullable).
+- `ApprovalFlowStep` mendapat kolom `min_amount`, `max_amount`, dan `kind` (nullable).
 - `EncryptedColumns` diperluas agar `zguard:crypto-rotate` mencakup semua nominal baru.
 - Role baru `finance`, ditambah permission `payroll.*`, `finance.*`, `assets.*` lewat `RoleSeeder` + migrasi re-seed
   seperti `employees.sensitive`.

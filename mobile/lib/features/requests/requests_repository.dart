@@ -67,6 +67,12 @@ class RequestsRepository {
         return LeaveBalance.fromJson(response.data!['data'] as Map<String, dynamic>);
       });
 
+  Future<ExpenditureOptions> expenditureOptions() => guardApi(() async {
+        final response = await _dio.get<Map<String, dynamic>>('/expenditure-categories');
+
+        return ExpenditureOptions.fromJson(response.data!);
+      });
+
   Future<List<EmployeeRequest>> approvalInbox() => guardApi(() async {
         final response = await _dio.get<Map<String, dynamic>>('/approvals');
 
@@ -127,7 +133,16 @@ class RequestsRepository {
     final form = FormData();
     for (final entry in fields.entries) {
       final value = entry.value;
-      if (value != null) {
+      if (value is List) {
+        // Daftar baris (mis. barang pengeluaran) dikirim sebagai items[0][name], items[0][qty], ...
+        for (final (index, row) in value.indexed) {
+          if (row is Map) {
+            for (final cell in row.entries) {
+              form.fields.add(MapEntry('${entry.key}[$index][${cell.key}]', cell.value.toString()));
+            }
+          }
+        }
+      } else if (value != null) {
         form.fields.add(MapEntry(entry.key, value.toString()));
       }
     }
@@ -156,6 +171,10 @@ final leaveTypesProvider = FutureProvider.autoDispose<List<LeaveType>>(
 
 final leaveBalanceProvider = FutureProvider.autoDispose<LeaveBalance>(
   (ref) => ref.watch(requestsRepositoryProvider).leaveBalance(),
+);
+
+final expenditureOptionsProvider = FutureProvider.autoDispose<ExpenditureOptions>(
+  (ref) => ref.watch(requestsRepositoryProvider).expenditureOptions(),
 );
 
 final approvalInboxProvider = FutureProvider.autoDispose<List<EmployeeRequest>>(

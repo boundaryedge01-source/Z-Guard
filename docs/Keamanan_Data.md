@@ -38,6 +38,12 @@ percobaan, dan log audit. Untuk langkah pemasangan lihat [`Deploy_VPS.md`](Deplo
 | `payslip_items`, `payroll_adjustments` | nominal (dan alasan penyesuaian) | – |
 | `payroll_runs` | ringkasan total periode | – |
 | `loans`, `loan_installments` | nominal kasbon dan cicilan | – |
+| `journals`, `journal_lines` | keterangan, alasan batal & pengajuan jurnal; debit, kredit, memo per baris | – |
+| `account_balances`, `opening_balances` | saldo debit/kredit per akun dan saldo awal | – |
+| `budgets` | nominal anggaran | – |
+| `expenditures` | daftar barang & harga, total, keperluan, nominal realisasi | – |
+| `assets`, `asset_depreciations`, `asset_disposals` | nilai perolehan & residu, catatan; nominal penyusutan; hasil pelepasan | – |
+| `asset_assignments` | catatan serah terima, info perangkat saat konfirmasi | – |
 
 - Nilai disimpan sebagai payload terenkripsi Laravel (IV acak + tag GCM). Aplikasi membaca dan menulisnya seperti biasa
   lewat cast Eloquent; daftar lengkap ada di `App\Support\Crypto\EncryptedColumns`.
@@ -59,6 +65,13 @@ Nominal gaji hanya terlihat oleh pemegang `payroll.view` (Superadmin, Admin Payr
 `payroll.manage`. Admin HR dan Direktur yang menjadi penyetuju periode gaji hanya bisa membuka halaman periode yang
 sedang/pernah mereka proses (tanpa menu Penggajian). Pegawai hanya melihat slip miliknya sendiri setelah periode
 dirilis. Melihat slip di aplikasi (`payslip.viewed`) dan mengunduh PDF (`payslip.pdf`) tercatat di log audit.
+
+Role **Keuangan** (`finance.view` / `finance.manage`, `assets.*`) melihat buku besar, laporan keuangan, dan total gaji
+per pusat biaya lewat jurnal, tetapi **tidak** mendapat `payroll.view` (rincian slip per pegawai) maupun
+`requests.view` (alasan izin/sakit). Direktur yang menyetujui jurnal manual hanya bisa membuka jurnal yang sedang/pernah
+ia proses. Pembuat jurnal manual tidak bisa menyetujui jurnalnya sendiri (termasuk Superadmin). Aplikasi pegawai tidak
+pernah menerima nilai rupiah aset. Posting jurnal (`journal.posted`), pembatalan, tutup periode, realisasi pengeluaran,
+dan serah terima aset tercatat di log audit.
 
 ## 3. File privat terenkripsi
 

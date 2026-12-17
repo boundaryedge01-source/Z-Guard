@@ -48,6 +48,9 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
   int? _shiftId;
   PickedAttachment? _attachment;
   int _tenor = 1;
+  int? _categoryId;
+  final _vendor = TextEditingController();
+  final List<_ItemRow> _items = [_ItemRow()];
 
   bool _submitting = false;
   bool _showErrors = false;
@@ -89,6 +92,18 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
       case RequestKind.loan:
         _amount.text = initial.detail('amount') ?? '';
         _tenor = initial.details['tenor_months'] as int? ?? 1;
+      case RequestKind.expenditure:
+        _categoryId = (initial.details['category'] as Map?)?['id'] as int?;
+        _vendor.text = initial.detail('vendor') ?? '';
+        final items = initial.expenditureItems;
+        if (items.isNotEmpty) {
+          for (final row in _items) {
+            row.dispose();
+          }
+          _items
+            ..clear()
+            ..addAll(items.map(_ItemRow.from));
+        }
     }
   }
 
@@ -96,6 +111,10 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
   void dispose() {
     _reason.dispose();
     _amount.dispose();
+    _vendor.dispose();
+    for (final row in _items) {
+      row.dispose();
+    }
     super.dispose();
   }
 
@@ -155,9 +174,19 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
         } else if (summary?.maxAmount != null && amount > summary!.maxAmount!) {
           errors['amount'] = 'Nominal kasbon maksimal ${Fmt.money(summary.maxAmount!)}.';
         }
+      case RequestKind.expenditure:
+        if (_categoryId == null) errors['expenditure_category_id'] = 'Pilih kategori pengeluaran.';
+        final filled = _items.where((row) => !row.isBlank).toList();
+        if (filled.isEmpty) {
+          errors['items'] = 'Isi minimal satu barang/jasa.';
+        } else if (filled.any((row) => !row.isComplete)) {
+          errors['items'] = 'Setiap barang wajib punya nama, jumlah, dan harga satuan.';
+        }
     }
     if (_reason.text.trim().isEmpty) {
-      errors['reason'] = widget.kind == RequestKind.loan ? 'Keperluan wajib diisi.' : 'Alasan wajib diisi.';
+      errors['reason'] = widget.kind == RequestKind.loan || widget.kind == RequestKind.expenditure
+          ? 'Keperluan wajib diisi.'
+          : 'Alasan wajib diisi.';
     }
 
     return errors;
@@ -199,6 +228,12 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
             'tenor_months': _tenor,
             'reason': _reason.text.trim(),
           },
+        RequestKind.expenditure => {
+            'expenditure_category_id': _categoryId,
+            'vendor': _vendor.text.trim().isEmpty ? null : _vendor.text.trim(),
+            'items': [for (final row in _items) if (!row.isBlank) row.toItem().toJson()],
+            'reason': _reason.text.trim(),
+          },
       };
 
   Future<void> _submit(List<LeaveType> types) async {
@@ -221,6 +256,7 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
         ..invalidate(myRequestsProvider)
         ..invalidate(leaveBalanceProvider)
         ..invalidate(loanSummaryProvider)
+        ..invalidate(expenditureOptionsProvider)
         ..invalidate(homeProvider);
       if (!mounted) {
         return;
@@ -324,7 +360,7 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
               decoration: InputDecoration(
                 labelText: switch (widget.kind) {
                   RequestKind.overtime => 'Pekerjaan yang dilakukan',
-                  RequestKind.loan => 'Keperluan',
+                  RequestKind.loan || RequestKind.expenditure => 'Keperluan',
                   _ => 'Alasan',
                 },
                 alignLabelWithHint: true,
@@ -526,7 +562,132 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
           ),
         ],
       RequestKind.loan => _loanFields(types),
+      RequestKind.expenditure => _expenditureFields(types),
     };
+  }
+
+  /// Pesan error server untuk baris barang (items.0.qty, dst.) digabung ke satu pesan.
+  String? _itemsError(List<LeaveType> types) =>
+      _error('items', types) ??
+      _serverErrors.entries.where((e) => e.key.startsWith('items.')).map((e) => e.value).firstOrNull;
+
+  List<Widget> _expenditureFields(List<LeaveType> types) {
+    final options = ref.watch(expenditureOptionsProvider).value;
+    final categories = options?.categories ?? const <ExpenditureCategory>[];
+    final category = categories.where((c) => c.id == _categoryId).firstOrNull;
+    final budget = category == null ? null : options?.budgets[category.kind];
+    final total = _items.fold<int>(0, (sum, row) => sum + (row.isComplete ? row.toItem().subtotal : 0));
+    final itemsError = _itemsError(types);
+
+    return [
+      const InfoBanner(
+        text: 'Pengajuan diteruskan ke atasan dan Keuangan. Nominal besar dan pembelian aset (CAPEX) '
+            'juga disetujui Direktur.',
+      ),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<int>(
+        key: const Key('expenditure_category'),
+        initialValue: categories.any((c) => c.id == _categoryId) ? _categoryId : null,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: 'Kategori', errorText: _error('expenditure_category_id', types)),
+        items: [
+          for (final c in categories) DropdownMenuItem(value: c.id, child: Text('${c.name} (${c.kindLabel})')),
+        ],
+        onChanged: (value) => setState(() {
+          _categoryId = value;
+          _serverErrors = const {};
+        }),
+      ),
+      const SizedBox(height: 12),
+      TextFormField(
+        key: const Key('vendor'),
+        controller: _vendor,
+        maxLength: 150,
+        decoration: InputDecoration(labelText: 'Toko / vendor (opsional)', errorText: _error('vendor', types)),
+      ),
+      const Text('Barang / jasa', style: TextStyle(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 8),
+      for (final (index, row) in _items.indexed)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 5,
+                child: TextFormField(
+                  key: Key('item_name_$index'),
+                  controller: row.name,
+                  onChanged: (_) => setState(() => _serverErrors = const {}),
+                  decoration: const InputDecoration(labelText: 'Nama'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: TextFormField(
+                  key: Key('item_qty_$index'),
+                  controller: row.qty,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() => _serverErrors = const {}),
+                  decoration: const InputDecoration(labelText: 'Jml'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 4,
+                child: TextFormField(
+                  key: Key('item_price_$index'),
+                  controller: row.price,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() => _serverErrors = const {}),
+                  decoration: const InputDecoration(labelText: 'Harga satuan', prefixText: 'Rp '),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Hapus baris',
+                onPressed: _items.length == 1
+                    ? null
+                    : () => setState(() {
+                          _items.removeAt(index).dispose();
+                        }),
+                icon: const Icon(Icons.remove_circle_outline_rounded),
+              ),
+            ],
+          ),
+        ),
+      if (itemsError != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(itemsError, style: const TextStyle(color: ZColors.danger, fontSize: 12)),
+        ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: _items.length >= 50 ? null : () => setState(() => _items.add(_ItemRow())),
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Tambah barang'),
+        ),
+      ),
+      Align(
+        alignment: Alignment.centerRight,
+        child: Text(
+          'Total ${Fmt.money(total)}',
+          key: const Key('expenditure_total'),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      if (budget != null) ...[
+        const SizedBox(height: 8),
+        InfoBanner(
+          text: total > budget.remaining
+              ? 'Melebihi sisa anggaran divisi (${Fmt.money(budget.remaining < 0 ? 0 : budget.remaining)}). '
+                  'Pengajuan tetap bisa dikirim, approver akan melihat peringatan ini.'
+              : 'Sisa anggaran divisi ${category!.kindLabel}: ${Fmt.money(budget.remaining)}.',
+          color: total > budget.remaining ? ZColors.warning : null,
+        ),
+      ],
+    ];
   }
 
   List<Widget> _loanFields(List<LeaveType> types) {
@@ -607,6 +768,36 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
       ],
       onChanged: (value) => setState(() => _shiftId = value),
     );
+  }
+}
+
+/// Isian satu baris barang/jasa; angka boleh memakai titik pemisah ribuan.
+class _ItemRow {
+  _ItemRow();
+
+  _ItemRow.from(ExpenditureItem item) {
+    name.text = item.name;
+    qty.text = '${item.qty}';
+    price.text = '${item.price}';
+  }
+
+  final name = TextEditingController();
+  final qty = TextEditingController();
+  final price = TextEditingController();
+
+  static int _number(TextEditingController controller) =>
+      int.tryParse(controller.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+
+  bool get isBlank => name.text.trim().isEmpty && qty.text.trim().isEmpty && price.text.trim().isEmpty;
+
+  bool get isComplete => name.text.trim().isNotEmpty && _number(qty) > 0 && _number(price) > 0;
+
+  ExpenditureItem toItem() => ExpenditureItem(name: name.text.trim(), qty: _number(qty), price: _number(price));
+
+  void dispose() {
+    name.dispose();
+    qty.dispose();
+    price.dispose();
   }
 }
 

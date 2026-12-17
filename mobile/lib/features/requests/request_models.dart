@@ -1,4 +1,4 @@
-/// Model pengajuan (izin/cuti, lembur, resign, koreksi absensi, kasbon) dan notifikasi dari API v1.
+/// Model pengajuan (izin/cuti, lembur, resign, koreksi absensi, kasbon, pengeluaran) dan notifikasi dari API v1.
 library;
 
 import 'dart:typed_data';
@@ -11,7 +11,8 @@ enum RequestKind {
   overtime('overtime', 'overtime-requests', 'Lembur', 'Ajukan lembur'),
   resignation('resignation', 'resignations', 'Resign', 'Ajukan resign'),
   attendanceCorrection('attendance_correction', 'attendance-corrections', 'Koreksi Absensi', 'Ajukan koreksi absensi'),
-  loan('loan', 'loan-requests', 'Kasbon', 'Ajukan kasbon');
+  loan('loan', 'loan-requests', 'Kasbon', 'Ajukan kasbon'),
+  expenditure('expenditure', 'expenditure-requests', 'Pengeluaran', 'Ajukan pengeluaran');
 
   const RequestKind(this.apiValue, this.path, this.label, this.createLabel);
 
@@ -166,6 +167,81 @@ class EmployeeRequest {
   List<LoanInstallmentInfo> get installments => (details['installments'] as List<dynamic>? ?? [])
       .map((e) => LoanInstallmentInfo.fromJson(e as Map<String, dynamic>))
       .toList();
+
+  /// Barang/jasa pada pengajuan pengeluaran.
+  List<ExpenditureItem> get expenditureItems => (details['items'] as List<dynamic>? ?? [])
+      .map((e) => ExpenditureItem.fromJson(e as Map<String, dynamic>))
+      .toList();
+}
+
+/// Satu baris barang/jasa pada pengajuan pengeluaran (harga satuan dalam rupiah).
+class ExpenditureItem {
+  const ExpenditureItem({required this.name, required this.qty, required this.price});
+
+  factory ExpenditureItem.fromJson(Map<String, dynamic> json) => ExpenditureItem(
+        name: json['name'] as String? ?? '',
+        qty: json['qty'] as int? ?? 0,
+        price: json['price'] as int? ?? 0,
+      );
+
+  final String name;
+  final int qty;
+  final int price;
+
+  int get subtotal => qty * price;
+
+  Map<String, Object> toJson() => {'name': name, 'qty': qty, 'price': price};
+}
+
+class ExpenditureCategory {
+  const ExpenditureCategory({required this.id, required this.name, required this.kind, required this.kindLabel});
+
+  factory ExpenditureCategory.fromJson(Map<String, dynamic> json) => ExpenditureCategory(
+        id: json['id'] as int,
+        name: json['name'] as String? ?? '',
+        kind: json['kind'] as String? ?? 'opex',
+        kindLabel: json['kind_label'] as String? ?? '',
+      );
+
+  final int id;
+  final String name;
+
+  /// capex (aset) atau opex (biaya).
+  final String kind;
+  final String kindLabel;
+}
+
+/// Anggaran divisi per jenis pengeluaran untuk tahun berjalan.
+class BudgetStatus {
+  const BudgetStatus({required this.budget, required this.used, required this.remaining});
+
+  factory BudgetStatus.fromJson(Map<String, dynamic> json) => BudgetStatus(
+        budget: json['budget'] as int? ?? 0,
+        used: json['used'] as int? ?? 0,
+        remaining: json['remaining'] as int? ?? 0,
+      );
+
+  final int budget;
+  final int used;
+  final int remaining;
+}
+
+/// Pilihan formulir pengeluaran: kategori aktif dan sisa anggaran divisi (null bila tidak dianggarkan).
+class ExpenditureOptions {
+  const ExpenditureOptions({required this.categories, this.budgets = const {}});
+
+  factory ExpenditureOptions.fromJson(Map<String, dynamic> json) => ExpenditureOptions(
+        categories: (json['data'] as List<dynamic>? ?? [])
+            .map((e) => ExpenditureCategory.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        budgets: {
+          for (final entry in ((json['budgets'] as Map?) ?? const {}).entries)
+            if (entry.value is Map) entry.key.toString(): BudgetStatus.fromJson(Map<String, dynamic>.from(entry.value as Map)),
+        },
+      );
+
+  final List<ExpenditureCategory> categories;
+  final Map<String, BudgetStatus> budgets;
 }
 
 class LoanInstallmentInfo {
@@ -296,7 +372,7 @@ class AppNotification {
   final String body;
   final DateTime createdAt;
 
-  /// approval_requested, request_progressed, request_decided, payslip_released.
+  /// approval_requested, request_progressed, request_decided, payslip_released, asset_assigned.
   final String? kind;
   final RequestKind? requestKind;
   final int? requestId;

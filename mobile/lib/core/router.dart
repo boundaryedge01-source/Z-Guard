@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/approvals/approvals_page.dart';
+import '../features/assets/my_assets_page.dart';
 import '../features/attendance/attendance_page.dart';
 import '../features/attendance/attendance_repository.dart';
 import '../features/auth/auth_controller.dart';
@@ -57,6 +58,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profile/password', builder: (_, _) => const ChangePasswordPage()),
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
       GoRoute(path: '/approvals', builder: (_, _) => const ApprovalsPage()),
+      GoRoute(path: '/assets', builder: (_, _) => const MyAssetsPage()),
       GoRoute(
         path: '/payslips',
         builder: (_, _) => const PayslipListPage(),

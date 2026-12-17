@@ -29,14 +29,14 @@ subdomain terpisah per perusahaan, nama/logo/warna dan APK masing-masing.
 - Kuota pegawai per paket dicek saat tambah pegawai dan import Excel.
 - HTTPS otomatis untuk setiap subdomain/domain terdaftar (Caddy on-demand TLS).
 
-## Status: Fase 1 (Absensi), Fase 2 (Pengajuan & Approval), dan Fase 3A–3B (Penggajian) selesai
+## Status: Fase 1 (Absensi), Fase 2 (Pengajuan & Approval), Fase 3A–3B (Penggajian), dan Fase 3C–3D (Keuangan & Aset) selesai
 
 **Web admin** (`/admin`)
 - Dashboard: absensi & keterlambatan hari ini, pegawai per departemen, grafik 30 hari, tabel absensi hari ini.
 - Master data: cabang, departemen, jabatan, klien, area (titik GPS + radius + shift), shift (termasuk lintas hari), libur nasional, jenis izin & cuti (opsi *potong gaji* per jenis).
 - Data pegawai: filter departemen/jabatan/area/status, akun aplikasi dibuat otomatis (login = NIP), reset password, import/export Excel + template.
 - Data absensi: filter tanggal/area/shift/status/departemen, foto selfie masuk & pulang, link Google Maps, koreksi oleh HR (wajib catatan), export Excel.
-- Admin & akun dengan role: Superadmin, Admin HR, Admin Payroll, Supervisor (hanya melihat timnya).
+- Admin & akun dengan role: Superadmin, Admin HR, Admin Payroll, Keuangan, Supervisor (hanya melihat timnya).
 
 **Aplikasi pegawai**
 - Login NIP, beranda (sapaan, kartu absen hari ini, rekap bulanan, 7 hari terakhir), absen masuk/pulang (GPS + deteksi fake GPS, pilih shift, selfie kamera depan), riwayat dengan foto, profil (ganti foto & password, keluar).
@@ -112,6 +112,47 @@ cicilan, ajukan/ubah/batalkan). Persetujuan periode gaji hanya lewat web admin.
 
 > Tarif dan tabel TER bawaan disalin dari aturan yang berlaku (PP 58/2023, PMK 168/2023, ketentuan BPJS). Mohon
 > dicek sekali oleh akuntan/konsultan pajak perusahaan sebelum gaji pertama dibayar.
+
+### Fase 3C: Keuangan (buku besar)
+
+**Web admin → Keuangan** (Superadmin & role **Keuangan**; izin `finance.view` / `finance.manage`). Role Keuangan
+tidak melihat rincian slip gaji maupun alasan izin/sakit pegawai.
+- **Bagan Akun** bawaan untuk perusahaan jasa outsourcing (kas, bank, piutang, aset tetap, utang gaji/BPJS/PPh 21,
+  pendapatan jasa, beban gaji, penyusutan, dll.). Akun sistem tidak bisa dihapus.
+- **Jurnal**: nomor tanpa celah per tahun (`JU-2027-000001`), debit harus sama dengan kredit, jurnal yang sudah
+  diposting tidak bisa diubah — koreksi lewat *Batalkan* (jurnal balik otomatis). **Jurnal manual** (mis. tagihan ke
+  klien) disetujui Keuangan → Direktur; pembuat jurnal tidak bisa menyetujui jurnalnya sendiri.
+- **Jurnal otomatis**: rilis gaji (beban gaji & BPJS per pusat biaya/klien; utang gaji, BPJS, PPh 21; piutang kasbon),
+  **Pembayaran Gaji** (tandai gaji dibayar, setor BPJS, setor PPh 21, cairkan kasbon), realisasi pengeluaran,
+  penyusutan, dan pelepasan aset. Setiap sumber hanya bisa dijurnal sekali.
+- **Periode Buku** (bulan kalender): tutup/buka periode (buka ulang hanya Superadmin). Penutupan ditolak bila masih ada
+  jurnal menunggu, gaji yang sudah dirilis tapi belum dijurnal, atau penyusutan bulan itu belum dijalankan. *Tutup
+  tahun* memindahkan laba/rugi ke laba ditahan.
+- **Saldo Awal** per tahun (harus seimbang) diposting sebagai jurnal 1 Januari.
+- **Pusat Biaya** disinkron dari klien dan departemen.
+- **Laporan Keuangan**: Neraca Saldo, Laba Rugi (filter pusat biaya), Neraca, Buku Besar; export Excel.
+
+### Fase 3D: Aset dan pengeluaran CAPEX/OPEX
+
+**Web admin → Aset** (Superadmin, Keuangan, Admin HR; izin `assets.view` / `assets.manage`)
+- **Pengajuan Pengeluaran** (juga dari aplikasi): daftar barang/jasa, kategori, vendor, lampiran. Alur bawaan
+  (bisa diubah di Alur Approval, per langkah bisa diberi syarat jenis & nominal):
+  OPEX ≤ Rp5 jt: Atasan → Keuangan; OPEX > Rp5 jt dan semua CAPEX: Atasan → Keuangan → Direktur.
+  Sisa **Anggaran** divisi ditampilkan sebagai peringatan (tidak memblokir). Setelah disetujui, Keuangan *Catat
+  realisasi* (nominal aktual, dibayar tunai/bank atau utang usaha) → jurnal otomatis; CAPEX membuat aset
+  *menunggu diterima*.
+- **Daftar Aset**: kode `AST-2027-0001`, label QR (PDF), terima barang, serahkan ke pegawai (pegawai konfirmasi dari
+  aplikasi), kembalikan/rusak, lepas (jual/hapus/hilang) dengan jurnal laba/rugi. Aset lama bisa didaftarkan dengan
+  atau tanpa jurnal perolehan.
+- **Kategori Aset** mengikuti kelompok PMK 72/2023 (Kelompok 1 = 4 tahun, Kelompok 2 = 8 tahun, bangunan 20 tahun,
+  tanah tidak disusutkan); metode garis lurus atau saldo menurun.
+- **Penyusutan** otomatis tiap tanggal 1 untuk bulan sebelumnya (`zguard:depreciate`), atau dijalankan manual.
+
+**Aplikasi**: Profil → **Pengajuan pengeluaran** (formulir barang/jasa + sisa anggaran) dan **Aset saya**
+(*Konfirmasi terima*). Approver melihat rincian barang dan peringatan anggaran di kotak masuk approval.
+
+> Bagan akun dan kategori aset bawaan adalah titik awal yang umum; mohon dicek akuntan perusahaan sebelum saldo awal
+> diisi. Penagihan (invoice) ke klien belum ada di sistem — sementara dicatat lewat jurnal manual.
 
 ## Keamanan data
 
@@ -211,12 +252,16 @@ Semua endpoint ada di domain perusahaan (`<kode>.<domain-pusat>`) dan memakai he
 | GET | `/api/v1/payslips/{id}` | Detail slip + rincian (`items`), menandai sudah dibaca |
 | GET | `/api/v1/payslips/{id}/pdf` | Slip gaji PDF (maks. 30/menit) |
 | GET | `/api/v1/loans/summary` | Sisa kasbon, cicilan berikutnya, batas nominal & lama cicilan |
+| GET | `/api/v1/expenditure-categories` | Kategori pengeluaran aktif + sisa anggaran divisi per jenis (`budgets.opex`, `budgets.capex`) |
+| GET | `/api/v1/assets/mine` | Aset yang sedang saya pegang (tanpa nilai rupiah) |
+| POST | `/api/v1/assets/assignments/{id}/confirm` | Konfirmasi serah terima aset (`device` opsional) |
 
 Penolakan absensi dibalas `422` dengan `message` (siap ditampilkan) dan `reason`:
 `inactive`, `no_area`, `mock_location`, `outside_radius` (+ `distance_m`, `radius_m`), `shift_not_allowed`,
 `outside_shift_window`, `already_checked_in`, `not_checked_in`, `on_leave`.
 
 `{jenis}` = `leave-requests`, `overtime-requests`, `resignations`, `attendance-corrections`, `loan-requests`
-(kasbon: `amount`, `tenor_months`, `reason`); `{tipe}` = `leave`, `overtime`, `resignation`, `attendance_correction`,
-`loan`. `GET /home` juga mengirim
+(kasbon: `amount`, `tenor_months`, `reason`), `expenditure-requests` (pengeluaran: `expenditure_category_id`,
+`vendor`, `items[n][name|qty|price]`, `reason`; respons `warning` berisi peringatan anggaran); `{tipe}` = `leave`,
+`overtime`, `resignation`, `attendance_correction`, `loan`, `expenditure`. `GET /home` juga mengirim
 `pending_approvals`, `is_approver`, dan `unread_notifications`.

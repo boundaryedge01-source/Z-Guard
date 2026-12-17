@@ -257,6 +257,31 @@ Setiap bulan:
 Bila mulai memakai Z-Guard di tengah tahun, slip Desember akan memberi peringatan karena PPh 21 setahun hanya
 dihitung dari bulan yang tercatat di Z-Guard. Cocokkan dengan bagian pajak sebelum dirilis.
 
+## Memulai pembukuan
+
+Buat akun untuk staf keuangan di **Admin & Akun** dengan role **Keuangan** (wajib 2FA seperti akun lain).
+
+Sekali di awal (menu **Keuangan**):
+
+1. **Bagan Akun**: minta akuntan mengecek daftar akun bawaan; tambah akun bank sesuai rekening perusahaan
+   (mis. `1102 Bank BCA`). Akun bertanda *sistem* dipakai jurnal otomatis dan tidak bisa dihapus.
+2. **Periode Buku → Siapkan 12 periode** untuk tahun berjalan (tahun pertama sudah dibuat otomatis).
+3. **Saldo Awal**: isi saldo tiap akun per 1 Januari (dari neraca penutupan tahun lalu). Total debit harus sama dengan
+   total kredit, lalu tekan **Posting saldo awal**.
+4. Menu **Aset → Daftar Aset**: daftarkan aset yang sudah dimiliki (kosongkan *Dibayar dari* bila nilainya sudah
+   masuk saldo awal), lalu **Cetak semua label QR** dan tempel di barangnya. Isi **Anggaran** per divisi bila dipakai.
+
+Setiap bulan:
+
+1. Setelah gaji dirilis, jurnal gaji dibuat otomatis. Di **Keuangan → Pembayaran Gaji**: **Tandai dibayar** setelah
+   transfer, **Setor BPJS** dan **Setor PPh 21** setelah disetor, dan **Cairkan kasbon** saat uang kasbon diberikan.
+2. Pengajuan pengeluaran yang sudah disetujui: buka lalu **Catat realisasi** (nominal sesuai nota).
+3. Pendapatan dan tagihan ke klien: **Jurnal → Buat jurnal manual** (mis. Dr Piutang Usaha / Cr Pendapatan Jasa,
+   pilih pusat biaya klien), lalu disetujui Direktur.
+4. Tanggal 1 penyusutan bulan lalu berjalan otomatis (atau **Aset → Penyusutan → Jalankan penyusutan**).
+5. Cek **Laporan Keuangan** (Neraca Saldo harus seimbang), lalu **Periode Buku → Tutup**.
+6. Akhir tahun: setelah Desember ditutup, **Tutup tahun** untuk memindahkan laba/rugi ke laba ditahan.
+
 ## Masalah umum
 
 | Masalah | Penyebab & solusi |

@@ -253,3 +253,56 @@ Map<String, dynamic> loanRequestJson({int id = 41, String status = 'approved'}) 
         ],
       },
     };
+
+const expenditureOptionsJson = {
+  'data': [
+    {'id': 7, 'name': 'Seragam & perlengkapan personel', 'kind': 'opex', 'kind_label': 'OPEX (biaya)'},
+    {'id': 3, 'name': 'Pembelian Peralatan Keamanan', 'kind': 'capex', 'kind_label': 'CAPEX (aset)'},
+  ],
+  'budgets': {
+    'opex': {'budget': 5000000, 'used': 1000000, 'remaining': 4000000},
+    'capex': null,
+  },
+};
+
+Map<String, dynamic> expenditureRequestJson({int id = 51, String status = 'pending', bool canApprove = false}) => {
+      ...leaveRequestJson(id: id, status: status, canApprove: canApprove),
+      'type': 'expenditure',
+      'type_label': 'Pengeluaran',
+      'summary': 'Seragam & perlengkapan personel, Rp 4.300.000',
+      'reason': 'Seragam personel baru',
+      'details': {
+        'kind': 'opex',
+        'kind_label': 'OPEX (biaya)',
+        'category': {'id': 7, 'name': 'Seragam & perlengkapan personel'},
+        'vendor': 'Toko Seragam',
+        'items': [
+          {'name': 'Seragam PDL', 'qty': 10, 'price': 350000, 'subtotal': 3500000},
+          {'name': 'Sepatu PDL', 'qty': 2, 'price': 400000, 'subtotal': 800000},
+        ],
+        'amount': 4300000,
+        'amount_label': 'Rp 4.300.000',
+        'budget_warning': 'Melebihi anggaran divisi sebesar Rp 300.000 (sisa anggaran Rp 4.000.000).',
+        'realized': false,
+        'realized_on': null,
+        'actual_amount': null,
+      },
+    };
+
+Map<String, dynamic> heldAssetJson({int assignmentId = 5, bool confirmed = false}) => {
+      'assignment_id': assignmentId,
+      'asset': {
+        'id': 9,
+        'code': 'AST-2027-0001',
+        'name': 'HT Motorola',
+        'category': 'Peralatan Keamanan (HT, CCTV, Metal Detector)',
+        'serial_no': 'HT-001',
+        'status': 'assigned',
+        'status_label': 'Dipegang pegawai',
+      },
+      'assigned_at': '2027-01-12T09:00:00+07:00',
+      'assigned_by': 'Admin HR',
+      'note': 'Untuk pos depan',
+      'confirmed_at': confirmed ? '2027-01-12T10:00:00+07:00' : null,
+      'needs_confirmation': !confirmed,
+    };

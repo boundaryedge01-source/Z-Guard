@@ -4,9 +4,11 @@ namespace App\Http\Resources;
 
 use App\Domain\Approvals\Approvable;
 use App\Domain\Approvals\ApprovalService;
+use App\Domain\Assets\ExpenditureService;
 use App\Domain\Overtime\OvertimeCalculator;
 use App\Models\ApprovalStep;
 use App\Models\AttendanceCorrection;
+use App\Models\Expenditure;
 use App\Models\LeaveRequest;
 use App\Models\Loan;
 use App\Models\LoanInstallment;
@@ -19,7 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Bentuk JSON bersama untuk semua jenis pengajuan (izin, lembur, resign, koreksi, kasbon).
+ * Bentuk JSON bersama untuk semua jenis pengajuan (izin, lembur, resign, koreksi, kasbon, pengeluaran).
  *
  * @property-read Model&Approvable $resource
  */
@@ -129,6 +131,24 @@ class RequestResource extends JsonResource
                     'amount' => (int) $installment->amount,
                     'paid' => $installment->paid_at !== null,
                 ])->values(),
+            ],
+            $model instanceof Expenditure => [
+                'kind' => $model->kind->value,
+                'kind_label' => $model->kind->label(),
+                'category' => $model->category ? ['id' => $model->category->id, 'name' => $model->category->name] : null,
+                'vendor' => $model->vendor,
+                'items' => collect($model->items ?? [])->map(fn (array $item): array => [
+                    'name' => (string) $item['name'],
+                    'qty' => (int) $item['qty'],
+                    'price' => (int) $item['price'],
+                    'subtotal' => (int) $item['qty'] * (int) $item['price'],
+                ])->values(),
+                'amount' => (int) $model->amount,
+                'amount_label' => Money::format($model->amount),
+                'budget_warning' => app(ExpenditureService::class)->budgetWarning($model),
+                'realized' => $model->isRealized(),
+                'realized_on' => $model->realized_on?->toDateString(),
+                'actual_amount' => $model->actual_amount !== null ? (int) $model->actual_amount : null,
             ],
             default => [],
         };

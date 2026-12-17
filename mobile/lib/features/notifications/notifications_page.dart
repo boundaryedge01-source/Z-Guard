@@ -27,9 +27,9 @@ class NotificationsPage extends ConsumerWidget {
         ..invalidate(notificationsProvider)
         ..invalidate(homeProvider);
     }
-    if (notification.kind == 'payslip_released') {
+    if (notification.kind == 'payslip_released' || notification.kind == 'asset_assigned') {
       if (context.mounted) {
-        await context.push('/payslips');
+        await context.push(notification.kind == 'asset_assigned' ? '/assets' : '/payslips');
       }
       return;
     }
@@ -112,6 +112,7 @@ class NotificationsPage extends ConsumerWidget {
         'approval_requested' => Icons.task_alt_rounded,
         'request_decided' => Icons.fact_check_outlined,
         'payslip_released' => Icons.receipt_long_rounded,
+        'asset_assigned' => Icons.inventory_2_outlined,
         _ => Icons.notifications_none_rounded,
       };
 }

@@ -4,6 +4,7 @@ import 'package:zguard/core/models.dart';
 
 import 'fixtures/api_fixtures.dart';
 import 'package:zguard/core/token_storage.dart';
+import 'package:zguard/features/assets/assets_repository.dart';
 import 'package:zguard/features/auth/auth_repository.dart';
 import 'package:zguard/features/home/home_repository.dart';
 import 'package:zguard/features/payslips/payslip_models.dart';
@@ -138,6 +139,9 @@ class FakeRequestsRepository extends RequestsRepository {
   }
 
   @override
+  Future<ExpenditureOptions> expenditureOptions() async => ExpenditureOptions.fromJson(expenditureOptionsJson);
+
+  @override
   Future<List<EmployeeRequest>> approvalInbox() async =>
       inbox.where((r) => r['can_approve'] == true).map(EmployeeRequest.fromJson).toList();
 
@@ -187,5 +191,24 @@ class FakePayslipsRepository extends PayslipsRepository {
   Future<String?> openPdf(Payslip payslip) async {
     opened.add(payslip.id);
     return null;
+  }
+}
+
+class FakeAssetsRepository extends AssetsRepository {
+  FakeAssetsRepository({List<Map<String, dynamic>>? assets}) : assets = assets ?? [heldAssetJson()], super(Dio());
+
+  final List<Map<String, dynamic>> assets;
+  final confirmed = <int>[];
+
+  @override
+  Future<List<HeldAsset>> mine() async => assets.map(HeldAsset.fromJson).toList();
+
+  @override
+  Future<String> confirm(int assignmentId) async {
+    confirmed.add(assignmentId);
+    final index = assets.indexWhere((a) => a['assignment_id'] == assignmentId);
+    assets[index] = heldAssetJson(assignmentId: assignmentId, confirmed: true);
+
+    return 'Serah terima aset dikonfirmasi.';
   }
 }

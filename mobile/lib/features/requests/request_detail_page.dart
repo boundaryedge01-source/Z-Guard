@@ -163,7 +163,7 @@ class _RequestDetailPageState extends ConsumerState<RequestDetailPage> {
                   Text(
                     switch (request.kind) {
                       RequestKind.overtime => 'Pekerjaan yang dilakukan',
-                      RequestKind.loan => 'Keperluan',
+                      RequestKind.loan || RequestKind.expenditure => 'Keperluan',
                       _ => 'Alasan',
                     },
                     style: const TextStyle(fontWeight: FontWeight.w600),
@@ -251,6 +251,36 @@ class _RequestDetailPageState extends ConsumerState<RequestDetailPage> {
                   ],
                 ),
               ),
+          ],
+        ],
+      RequestKind.expenditure => [
+          DetailRow('Jenis', request.detail('kind_label') ?? '-'),
+          DetailRow('Kategori', ((request.details['category'] as Map?)?['name'] as String?) ?? '-'),
+          if (request.detail('vendor') != null) DetailRow('Toko / vendor', request.detail('vendor')!),
+          const SizedBox(height: 8),
+          const Text('Barang / jasa', style: TextStyle(fontWeight: FontWeight.w600)),
+          for (final item in request.expenditureItems)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: Text('${item.name}\n${item.qty} x ${Fmt.money(item.price)}')),
+                  Text(Fmt.money(item.subtotal)),
+                ],
+              ),
+            ),
+          const Divider(),
+          DetailRow('Total', Fmt.money(request.details['amount'] as int? ?? 0)),
+          if (request.details['realized'] == true)
+            DetailRow('Realisasi', Fmt.money(request.details['actual_amount'] as int? ?? 0)),
+          if (request.detail('budget_warning') != null) ...[
+            const SizedBox(height: 8),
+            InfoBanner(
+              text: request.detail('budget_warning')!,
+              color: request.detail('budget_warning')!.startsWith('Melebihi') ? ZColors.warning : null,
+              icon: Icons.account_balance_outlined,
+            ),
           ],
         ],
       RequestKind.attendanceCorrection => [

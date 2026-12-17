@@ -2,6 +2,7 @@
 
 use App\Enums\RequestType;
 use App\Http\Controllers\Api\V1\ApprovalController;
+use App\Http\Controllers\Api\V1\AssetController;
 use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BrandingController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PayslipController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\Requests\AttendanceCorrectionController;
+use App\Http\Controllers\Api\V1\Requests\ExpenditureController;
 use App\Http\Controllers\Api\V1\Requests\LeaveRequestController;
 use App\Http\Controllers\Api\V1\Requests\LoanController;
 use App\Http\Controllers\Api\V1\Requests\OvertimeRequestController;
@@ -69,6 +71,7 @@ Route::prefix('v1')->name('api.v1.')->middleware([
             'resignations' => ResignationController::class,
             'attendance-corrections' => AttendanceCorrectionController::class,
             'loan-requests' => LoanController::class,
+            'expenditure-requests' => ExpenditureController::class,
         ];
         foreach ($requestControllers as $uri => $controller) {
             Route::get($uri, [$controller, 'index'])->name("{$uri}.index");
@@ -79,6 +82,11 @@ Route::prefix('v1')->name('api.v1.')->middleware([
         }
 
         Route::get('loans/summary', [LoanController::class, 'summary'])->name('loans.summary');
+        Route::get('expenditure-categories', [ExpenditureController::class, 'categories'])->name('expenditure-categories.index');
+
+        Route::get('assets/mine', [AssetController::class, 'mine'])->name('assets.mine');
+        Route::post('assets/assignments/{id}/confirm', [AssetController::class, 'confirm'])
+            ->whereNumber('id')->middleware('throttle:requests')->name('assets.confirm');
 
         Route::get('payslips', [PayslipController::class, 'index'])->name('payslips.index');
         Route::get('payslips/{id}', [PayslipController::class, 'show'])->whereNumber('id')->name('payslips.show');

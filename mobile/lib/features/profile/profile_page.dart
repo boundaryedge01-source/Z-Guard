@@ -119,6 +119,22 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                         ),
                         const Divider(height: 1),
                         ListTile(
+                          leading: const Icon(Icons.inventory_2_outlined),
+                          title: const Text('Aset saya'),
+                          subtitle: const Text('Aset perusahaan yang Anda pegang'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.push('/assets'),
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(Icons.shopping_cart_outlined),
+                          title: const Text('Pengajuan pengeluaran'),
+                          subtitle: const Text('Pembelian barang/jasa untuk operasional'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.push('/requests/expenditure-requests'),
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
                           leading: const Icon(Icons.exit_to_app_rounded),
                           title: const Text('Ajukan resign'),
                           trailing: const Icon(Icons.chevron_right),
