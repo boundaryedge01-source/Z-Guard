@@ -609,49 +609,56 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
       const SizedBox(height: 8),
       for (final (index, row) in _items.indexed)
         Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
             children: [
-              Expanded(
-                flex: 5,
-                child: TextFormField(
-                  key: Key('item_name_$index'),
-                  controller: row.name,
-                  onChanged: (_) => setState(() => _serverErrors = const {}),
-                  decoration: const InputDecoration(labelText: 'Nama'),
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      key: Key('item_name_$index'),
+                      controller: row.name,
+                      onChanged: (_) => setState(() => _serverErrors = const {}),
+                      decoration: InputDecoration(labelText: 'Barang / jasa ${index + 1}'),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Hapus baris',
+                    onPressed: _items.length == 1
+                        ? null
+                        : () => setState(() {
+                              _items.removeAt(index).dispose();
+                            }),
+                    icon: const Icon(Icons.remove_circle_outline_rounded),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: TextFormField(
-                  key: Key('item_qty_$index'),
-                  controller: row.qty,
-                  keyboardType: TextInputType.number,
-                  onChanged: (_) => setState(() => _serverErrors = const {}),
-                  decoration: const InputDecoration(labelText: 'Jml'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 4,
-                child: TextFormField(
-                  key: Key('item_price_$index'),
-                  controller: row.price,
-                  keyboardType: TextInputType.number,
-                  onChanged: (_) => setState(() => _serverErrors = const {}),
-                  decoration: const InputDecoration(labelText: 'Harga satuan', prefixText: 'Rp '),
-                ),
-              ),
-              IconButton(
-                tooltip: 'Hapus baris',
-                onPressed: _items.length == 1
-                    ? null
-                    : () => setState(() {
-                          _items.removeAt(index).dispose();
-                        }),
-                icon: const Icon(Icons.remove_circle_outline_rounded),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: TextFormField(
+                      key: Key('item_qty_$index'),
+                      controller: row.qty,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setState(() => _serverErrors = const {}),
+                      decoration: const InputDecoration(labelText: 'Jumlah'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    flex: 3,
+                    child: TextFormField(
+                      key: Key('item_price_$index'),
+                      controller: row.price,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setState(() => _serverErrors = const {}),
+                      decoration: const InputDecoration(labelText: 'Harga satuan', prefixText: 'Rp '),
+                    ),
+                  ),
+                  const SizedBox(width: 48),
+                ],
               ),
             ],
           ),

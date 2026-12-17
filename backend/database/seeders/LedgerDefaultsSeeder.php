@@ -170,7 +170,7 @@ class LedgerDefaultsSeeder extends Seeder
 
                 if ($method !== DepreciationMethod::None) {
                     ExpenditureCategory::query()->create([
-                        'name' => 'Pembelian '.mb_strtolower($name),
+                        'name' => 'Pembelian '.$name,
                         'kind' => ExpenditureKind::Capex,
                         'asset_category_id' => $category->id,
                     ]);

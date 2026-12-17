@@ -85,43 +85,59 @@ void main() {
   testWidgets('submits an expenditure with item lines and shows the budget', (tester) async {
     final (requests, _) = await pumpApp(tester, mine: [expenditureRequestJson()]);
 
+    Future<void> visible(Finder finder) async {
+      await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> submit() async {
+      await visible(find.text('Kirim pengajuan'));
+      await tester.tap(find.text('Kirim pengajuan'));
+      await tester.pumpAndSettle();
+    }
+
     await openFromProfile(tester, 'Pengajuan pengeluaran');
     expect(find.text('Seragam & perlengkapan personel, Rp 4.300.000'), findsOneWidget);
 
     await tester.tap(find.text('Ajukan pengeluaran'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Kirim pengajuan'));
-    await tester.pumpAndSettle();
+    await submit();
     expect(find.text('Pilih kategori pengeluaran.'), findsOneWidget);
     expect(find.text('Isi minimal satu barang/jasa.'), findsOneWidget);
     expect(find.text('Keperluan wajib diisi.'), findsOneWidget);
 
+    await visible(find.byKey(const Key('expenditure_category')));
     await tester.tap(find.byKey(const Key('expenditure_category')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Seragam & perlengkapan personel (OPEX (biaya))').last);
     await tester.pumpAndSettle();
 
+    await visible(find.byKey(const Key('item_name_0')));
     await tester.enterText(find.byKey(const Key('item_name_0')), 'Seragam PDL');
     await tester.enterText(find.byKey(const Key('item_qty_0')), '10');
     await tester.enterText(find.byKey(const Key('item_price_0')), '350.000');
+    await visible(find.text('Tambah barang'));
     await tester.tap(find.text('Tambah barang'));
     await tester.pumpAndSettle();
+    await visible(find.byKey(const Key('item_qty_1')));
     await tester.enterText(find.byKey(const Key('item_name_1')), 'Sepatu PDL');
     await tester.enterText(find.byKey(const Key('item_qty_1')), '2');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Kirim pengajuan'));
-    await tester.pumpAndSettle();
+    await submit();
     expect(find.text('Setiap barang wajib punya nama, jumlah, dan harga satuan.'), findsOneWidget);
 
+    await visible(find.byKey(const Key('item_price_1')));
     await tester.enterText(find.byKey(const Key('item_price_1')), '400000');
+    await visible(find.byKey(const Key('vendor')));
     await tester.enterText(find.byKey(const Key('vendor')), 'Toko Seragam');
+    await visible(find.byKey(const Key('reason')));
     await tester.enterText(find.byKey(const Key('reason')), 'Seragam personel baru');
     await tester.pumpAndSettle();
+    await visible(find.text('Total Rp 4.300.000'));
     expect(find.text('Total Rp 4.300.000'), findsOneWidget);
     expect(find.textContaining('Melebihi sisa anggaran divisi (Rp 4.000.000)'), findsOneWidget);
 
-    await tester.tap(find.text('Kirim pengajuan'));
-    await tester.pumpAndSettle();
+    await submit();
     expect(requests.created, hasLength(1));
     final (kind, fields) = requests.created.single;
     expect(kind, RequestKind.expenditure);

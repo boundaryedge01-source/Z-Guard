@@ -97,7 +97,7 @@ it('realises an approved OPEX into an expense journal with a budget warning', fu
 
 it('turns CAPEX into assets that are received, depreciated, assigned, and disposed', function () {
     $org = makeFinanceOrg();
-    $expenditure = submitExpenditure($org, ExpenditureKind::Capex, [['name' => 'HT Motorola', 'qty' => 2, 'price' => 2_400_000]], 'Pembelian peralatan keamanan (ht, cctv, metal detector)');
+    $expenditure = submitExpenditure($org, ExpenditureKind::Capex, [['name' => 'HT Motorola', 'qty' => 2, 'price' => 2_400_000]], 'Pembelian Peralatan Keamanan (HT, CCTV, Metal Detector)');
     foreach ([$org->supervisor, $org->finance, $org->director] as $approver) {
         app(ApprovalService::class)->approve($expenditure, $approver);
     }
