@@ -358,7 +358,7 @@ class _Banner extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(ZRadius.control),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
       child: Text(text, style: TextStyle(color: color, fontWeight: FontWeight.w500)),
@@ -434,7 +434,7 @@ class _PhotoCard extends StatelessWidget {
           : Row(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(ZRadius.card),
                   child: Image.file(File(path), width: 96, height: 128, fit: BoxFit.cover),
                 ),
                 const SizedBox(width: 16),

@@ -11,20 +11,20 @@
         @page { margin: 16mm 14mm; }
         body { font-family: DejaVu Sans, sans-serif; font-size: 10.5px; color: #111827; }
         .page-break { page-break-after: always; }
-        .head { border-bottom: 2px solid #111827; padding-bottom: 6px; margin-bottom: 10px; }
-        .company { font-size: 15px; font-weight: bold; }
+        .head { border-bottom: 2px solid #1f3a5f; padding-bottom: 6px; margin-bottom: 10px; }
+        .company { font-size: 15px; font-weight: bold; color: #1f3a5f; }
         .muted { color: #6b7280; }
-        h1 { font-size: 13px; margin: 10px 0 2px; text-transform: uppercase; letter-spacing: .4px; }
+        h1 { font-size: 14px; margin: 10px 0 2px; }
         table { width: 100%; border-collapse: collapse; }
         .info td { padding: 2px 0; vertical-align: top; }
         .info td.label { width: 22%; color: #374151; }
         .cols td.col { width: 50%; vertical-align: top; padding-right: 8px; }
-        .lines th { text-align: left; border-bottom: 1px solid #9ca3af; padding: 4px 0; font-size: 10px; text-transform: uppercase; color: #374151; }
+        .lines th { text-align: left; border-bottom: 1px solid #9ca3af; padding: 4px 0; font-size: 10px; color: #374151; }
         .lines td { padding: 3px 0; border-bottom: 1px dotted #d1d5db; vertical-align: top; }
         .lines td.amount, .lines th.amount { text-align: right; white-space: nowrap; }
         .lines .note { color: #6b7280; font-size: 9px; }
         .lines tr.total td { font-weight: bold; border-top: 1px solid #111827; border-bottom: 0; }
-        .net { margin-top: 12px; border: 1.5px solid #111827; padding: 8px 10px; font-size: 13px; font-weight: bold; }
+        .net { margin-top: 12px; border: 1.5px solid #1f3a5f; color: #1f3a5f; padding: 8px 10px; font-size: 13px; font-weight: bold; }
         .net span { float: right; }
         .company-paid { margin-top: 12px; }
         .footer { margin-top: 18px; font-size: 9px; color: #6b7280; }

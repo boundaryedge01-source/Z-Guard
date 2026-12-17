@@ -10,7 +10,6 @@ use App\Models\AttendanceCorrection;
 use App\Models\LeaveRequest;
 use App\Models\User;
 use BackedEnum;
-use Filament\Actions\Action;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\EmbeddedTable;
 use Filament\Schemas\Schema;
@@ -101,10 +100,12 @@ class ApprovalInbox extends Page implements HasTable
                 TextColumn::make('summary')
                     ->label('Pengajuan')
                     ->state(fn (ApprovalStep $record): string => RequestActions::request($record)->summary())
-                    ->wrap(),
+                    ->wrap()
+                    ->extraCellAttributes(['style' => 'min-width: 18rem']),
                 TextColumn::make('label')
                     ->label('Tahap Anda')
-                    ->formatStateUsing(fn (string $state, ApprovalStep $record): string => "{$record->sequence}. {$state}"),
+                    ->formatStateUsing(fn (string $state, ApprovalStep $record): string => "{$record->sequence}. {$state}")
+                    ->wrap(),
                 TextColumn::make('created_at')
                     ->label('Diajukan')
                     ->dateTime('d M Y H:i')
@@ -119,11 +120,6 @@ class ApprovalInbox extends Page implements HasTable
             ])
             ->recordUrl(fn (ApprovalStep $record): ?string => RequestType::from($record->approvable_type)->adminUrl($record->approvable_id))
             ->recordActions([
-                Action::make('open')
-                    ->label('Detail')
-                    ->icon(Heroicon::OutlinedEye)
-                    ->color('gray')
-                    ->url(fn (ApprovalStep $record): ?string => RequestType::from($record->approvable_type)->adminUrl($record->approvable_id)),
                 RequestActions::approve(),
                 RequestActions::reject(),
             ])

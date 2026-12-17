@@ -53,19 +53,16 @@ class TodayAttendanceStats extends StatsOverviewWidget
                 ->icon(Heroicon::OutlinedUsers),
             Stat::make('Hadir', number_format($present, 0, ',', '.'))
                 ->description("{$percentage}% dari pegawai aktif")
-                ->icon(Heroicon::OutlinedCheckCircle)
-                ->color('success'),
+                ->icon(Heroicon::OutlinedCheckCircle),
             Stat::make('Terlambat', number_format($late, 0, ',', '.'))
                 ->description($present > 0 ? round($late / $present * 100).'% dari yang hadir' : 'Belum ada yang absen')
-                ->icon(Heroicon::OutlinedClock)
+                ->icon(Heroicon::OutlinedExclamationCircle)
                 ->color($late > 0 ? 'danger' : 'gray'),
             Stat::make('Izin / Sakit / Cuti', number_format($leave, 0, ',', '.'))
-                ->icon(Heroicon::OutlinedDocumentText)
-                ->color('info'),
+                ->icon(Heroicon::OutlinedDocumentText),
             Stat::make('Belum absen', number_format($notYet, 0, ',', '.'))
-                ->description('Termasuk yang libur / belum masuk shift')
-                ->icon(Heroicon::OutlinedExclamationTriangle)
-                ->color($notYet > 0 ? 'warning' : 'gray'),
+                ->description('Termasuk yang libur atau belum masuk shift')
+                ->icon(Heroicon::OutlinedClock),
         ];
     }
 

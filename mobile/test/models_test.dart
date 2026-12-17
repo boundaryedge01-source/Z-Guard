@@ -119,7 +119,7 @@ void main() {
   test('parses the white-label primary color and falls back on invalid values', () {
     expect(parseHexColor('#B91C1C'), const Color(0xFFB91C1C));
     expect(parseHexColor('B91C1C'), const Color(0xFFB91C1C));
-    expect(parseHexColor('merah'), const Color(0xFF4F46E5));
+    expect(parseHexColor('merah'), const Color(0xFF1F3A5F));
   });
 
   test('parses branding from the API', () {

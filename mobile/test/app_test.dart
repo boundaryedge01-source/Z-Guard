@@ -44,7 +44,7 @@ void main() {
   testWidgets('shows the login screen when no session is stored', (tester) async {
     await pumpApp(tester);
 
-    expect(find.text('Z-Guard'), findsOneWidget);
+    expect(find.text('Masuk ke Z-Guard dengan NIP dan password dari HRD.'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
   });
 
@@ -54,7 +54,7 @@ void main() {
       branding: const Branding(companyName: 'PT Acme Security', brandName: 'Acme Guard', primaryColor: '#B91C1C'),
     );
 
-    expect(find.text('Acme Guard'), findsOneWidget);
+    expect(find.text('Masuk ke Acme Guard dengan NIP dan password dari HRD.'), findsOneWidget);
     expect(find.text('PT Acme Security'), findsOneWidget);
   });
 

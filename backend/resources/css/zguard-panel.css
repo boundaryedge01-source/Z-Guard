@@ -1,0 +1,176 @@
+/*
+ * Tema panel Z-Guard (web admin + panel pemilik). Acuan: docs/DESIGN.md.
+ * Arah: tenang dan rapi seperti laporan bank. Kartu datar dengan garis tipis, sudut kecil,
+ * bayangan hanya untuk lapisan yang benar-benar mengambang (modal, dropdown).
+ */
+
+:root {
+    --zg-ink: #0f172a;
+    --zg-muted: #475569;
+    --zg-line: #e2e8f0;
+    --zg-canvas: #f8fafc;
+    --zg-accent: #b45309;
+
+    /* Sudut kecil: 6 px untuk kontrol, 8 px untuk kartu. */
+    --radius-md: 4px;
+    --radius-lg: 6px;
+    --radius-xl: 8px;
+    --radius-2xl: 8px;
+}
+
+.fi-body {
+    background-color: var(--zg-canvas);
+    color: var(--zg-ink);
+    font-feature-settings: 'kern';
+}
+
+/* Angka sejajar supaya nominal gaji dan saldo mudah dibandingkan per kolom. */
+.fi-ta-text,
+.fi-ta-cell,
+.fi-wi-stats-overview-stat-value,
+.fi-in-text,
+.zg-num {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Kartu datar: garis tipis, tanpa bayangan ---------- */
+.fi-ta-ctn,
+.fi-section:not(.fi-section-not-contained),
+.fi-wi-stats-overview-stat,
+.fi-wi-chart .fi-section,
+.fi-simple-main {
+    box-shadow: 0 0 0 1px var(--zg-line) !important;
+}
+
+.fi-input-wrp,
+.fi-select-input-btn,
+.fi-btn.fi-color.fi-outlined,
+.fi-btn:not(.fi-color) {
+    box-shadow: 0 0 0 1px #cbd5e1 !important;
+}
+
+.fi-input-wrp:focus-within {
+    box-shadow: 0 0 0 2px var(--primary-600) !important;
+}
+
+/* Lapisan yang memang mengambang tetap diberi bayangan sebagai penanda elevasi. */
+.fi-modal-window,
+.fi-dropdown-panel {
+    box-shadow: 0 0 0 1px var(--zg-line), 0 12px 32px -8px rgb(15 23 42 / 0.22) !important;
+}
+
+/* ---------- Judul halaman: garis navy pendek di atasnya (motif identitas) ---------- */
+.fi-header-heading {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--zg-ink);
+}
+
+.fi-header-heading::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 3px;
+    margin-bottom: 0.75rem;
+    background-color: var(--primary-600);
+}
+
+.fi-header-subheading {
+    color: var(--zg-muted);
+}
+
+.fi-section-header-heading {
+    font-weight: 600;
+    color: var(--zg-ink);
+}
+
+/* ---------- Sidebar: grup biasa, menu aktif ditandai bentuk + warna ---------- */
+.fi-sidebar {
+    background-color: #fff;
+    border-inline-end: 1px solid var(--zg-line);
+}
+
+.fi-sidebar-group-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--zg-muted);
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.fi-sidebar-item-btn {
+    border-radius: 6px;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: var(--primary-50);
+    box-shadow: inset 3px 0 0 var(--primary-600);
+}
+
+.fi-sidebar-item.fi-active .fi-sidebar-item-label {
+    color: var(--primary-700);
+    font-weight: 600;
+}
+
+.fi-topbar,
+.fi-topbar-ctn > nav {
+    box-shadow: none !important;
+    border-bottom: 1px solid var(--zg-line);
+}
+
+/* ---------- Tabel: kepala kolom tenang, baris rapat ---------- */
+.fi-ta-header-cell {
+    background-color: #f1f5f9;
+}
+
+.fi-ta-header-cell-label {
+    font-weight: 600;
+    color: #334155;
+}
+
+/* ---------- Kartu angka di dasbor ---------- */
+.fi-wi-stats-overview-stat-label {
+    color: var(--zg-muted);
+    font-weight: 500;
+}
+
+.fi-wi-stats-overview-stat-value {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+/* ---------- Fokus keyboard yang jelas di semua kontrol ---------- */
+.fi-body a:focus-visible,
+.fi-body button:focus-visible,
+.fi-body [role='button']:focus-visible,
+.fi-body summary:focus-visible {
+    outline: 2px solid var(--primary-600);
+    outline-offset: 2px;
+}
+
+/* ---------- Halaman login: kartu polos di atas latar kanvas ---------- */
+.fi-simple-layout {
+    background-color: var(--zg-canvas);
+}
+
+.fi-simple-header-heading {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.fi-logo {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--zg-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fi-body *,
+    .fi-body *::before,
+    .fi-body *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}

@@ -820,7 +820,7 @@ class _DateField extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(ZRadius.card),
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,
@@ -845,7 +845,7 @@ class _TimeField extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(ZRadius.card),
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,

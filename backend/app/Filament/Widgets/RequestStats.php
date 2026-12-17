@@ -58,18 +58,16 @@ class RequestStats extends StatsOverviewWidget
 
         return [
             Stat::make('Menunggu keputusan Anda', number_format($waitingOnMe, 0, ',', '.'))
-                ->description($waitingOnMe > 0 ? 'Buka inbox approval' : 'Tidak ada yang menunggu')
+                ->description($waitingOnMe > 0 ? 'Buka kotak approval' : 'Tidak ada yang menunggu')
                 ->icon(Heroicon::OutlinedInboxStack)
-                ->color($waitingOnMe > 0 ? 'danger' : 'gray')
+                ->color($waitingOnMe > 0 ? 'warning' : 'gray')
                 ->url(ApprovalInbox::getUrl()),
             Stat::make('Pengajuan berjalan', number_format($pendingPerType->sum(), 0, ',', '.'))
                 ->description($pendingPerType->filter()->map(fn (int $count, string $label): string => "{$label} {$count}")->implode(' · ') ?: 'Semua sudah diputuskan')
-                ->icon(Heroicon::OutlinedDocumentText)
-                ->color($pendingPerType->sum() > 0 ? 'warning' : 'gray'),
+                ->icon(Heroicon::OutlinedDocumentText),
             Stat::make('Sedang izin/cuti hari ini', number_format($onLeaveToday, 0, ',', '.'))
                 ->description('Pengajuan yang sudah disetujui')
                 ->icon(Heroicon::OutlinedCalendarDays)
-                ->color('info')
                 ->url(LeaveRequestResource::getUrl('index')),
         ];
     }

@@ -198,7 +198,7 @@ class _CheckColumn extends StatelessWidget {
         AspectRatio(
           aspectRatio: 3 / 4,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(ZRadius.card),
             child: photoUrl == null
                 ? Container(
                     color: ZColors.background,

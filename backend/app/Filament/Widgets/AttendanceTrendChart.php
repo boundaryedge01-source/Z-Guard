@@ -12,7 +12,7 @@ class AttendanceTrendChart extends ChartWidget
 {
     protected static ?int $sort = 3;
 
-    protected ?string $heading = 'Kehadiran 30 hari terakhir';
+    protected ?string $heading = 'Tepat waktu dan terlambat, 30 hari terakhir';
 
     protected ?string $maxHeight = '280px';
 
@@ -57,13 +57,13 @@ class AttendanceTrendChart extends ChartWidget
                 [
                     'label' => 'Tepat waktu',
                     'data' => $onTime,
-                    'backgroundColor' => '#4F46E5',
+                    'backgroundColor' => '#1F3A5F',
                     'stack' => 'hadir',
                 ],
                 [
                     'label' => 'Terlambat',
                     'data' => $late,
-                    'backgroundColor' => '#F59E0B',
+                    'backgroundColor' => '#B91C1C',
                     'stack' => 'hadir',
                 ],
             ],

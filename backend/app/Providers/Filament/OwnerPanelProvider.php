@@ -5,7 +5,10 @@ namespace App\Providers\Filament;
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
 use App\Http\Middleware\EnsureCentralDomain;
 use App\Http\Middleware\RequirePanelMultiFactorAuthentication;
+use App\Models\Tenant;
+use App\Support\BrandPalette;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -13,6 +16,7 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Support\Assets\Css;
 use Filament\Support\Colors\Color;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -41,9 +45,15 @@ class OwnerPanelProvider extends PanelProvider
             ->authGuard('owner')
             ->brandName(fn (): string => config('app.name').' · Pemilik')
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
+            ->font('IBM Plex Sans', url: asset('fonts/plex/plex.css'), provider: LocalFontProvider::class)
+            ->assets([Css::make('zguard-panel', resource_path('css/zguard-panel.css'))])
             ->colors([
-                'primary' => Color::Emerald,
+                'primary' => BrandPalette::from(Tenant::DEFAULT_PRIMARY_COLOR),
                 'gray' => Color::Slate,
+                'info' => Color::Slate,
+                'success' => BrandPalette::from('#15803D'),
+                'warning' => BrandPalette::from('#B45309'),
+                'danger' => BrandPalette::from('#B91C1C'),
             ])
             ->databaseNotifications(false)
             ->discoverResources(in: app_path('Filament/Owner/Resources'), for: 'App\Filament\Owner\Resources')

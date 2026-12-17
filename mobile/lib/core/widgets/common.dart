@@ -49,11 +49,47 @@ class StatusChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
         label ?? status.label,
         style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+/// Garis pendek warna utama di atas judul: motif identitas yang sama dengan web admin dan dokumen.
+class MotifBar extends StatelessWidget {
+  const MotifBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Container(width: 40, height: 3, color: ZColors.primary),
+    );
+  }
+}
+
+/// Judul bagian di dalam halaman (tanpa huruf kapital semua).
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key, this.trailing});
+
+  final String text;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: ZColors.text)),
+          ),
+          ?trailing,
+        ],
       ),
     );
   }
@@ -74,11 +110,12 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_rounded, size: 48, color: ZColors.muted),
+            const Icon(Icons.cloud_off_outlined, size: 40, color: ZColors.muted),
             const SizedBox(height: 12),
             Text(
-              error is ApiException ? (error as ApiException).message : 'Terjadi kesalahan. Coba lagi.',
+              error is ApiException ? (error as ApiException).message : 'Data gagal dimuat. Periksa koneksi internet, lalu coba lagi.',
               textAlign: TextAlign.center,
+              style: const TextStyle(color: ZColors.text),
             ),
             const SizedBox(height: 12),
             OutlinedButton(

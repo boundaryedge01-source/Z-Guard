@@ -13,5 +13,5 @@ class AppConfig {
   static const String companyName = String.fromEnvironment('COMPANY_NAME', defaultValue: 'PT. Zeta Karya CIGS');
 
   /// Warna utama dalam format hex `#RRGGBB`.
-  static const String primaryColor = String.fromEnvironment('PRIMARY_COLOR', defaultValue: '#4F46E5');
+  static const String primaryColor = String.fromEnvironment('PRIMARY_COLOR', defaultValue: '#1F3A5F');
 }

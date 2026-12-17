@@ -124,7 +124,7 @@ class TenantConfig {
       throw FormatException('"api_url" harus URL lengkap yang berakhir /api/v1, mis. https://acme.zguard.id/api/v1.');
     }
 
-    final primaryColor = (json['primary_color'] as String?)?.trim() ?? '#4F46E5';
+    final primaryColor = (json['primary_color'] as String?)?.trim() ?? '#1F3A5F';
     if (!RegExp(r'^#[0-9a-fA-F]{6}$').hasMatch(primaryColor)) {
       throw FormatException('"primary_color" harus format #RRGGBB.');
     }

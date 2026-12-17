@@ -28,7 +28,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
 {
     use HasDatabase, HasDomains;
 
-    public const DEFAULT_PRIMARY_COLOR = '#4F46E5';
+    public const DEFAULT_PRIMARY_COLOR = '#1F3A5F';
 
     /**
      * @return list<string>

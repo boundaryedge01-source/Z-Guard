@@ -5,6 +5,7 @@ import '../../core/api_client.dart';
 import '../../core/branding.dart';
 import '../../core/config.dart';
 import '../../core/theme.dart';
+import '../../core/widgets/common.dart';
 import 'auth_controller.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
@@ -68,17 +69,16 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     _BrandLogo(url: branding?.logoUrl),
-                    const SizedBox(height: 12),
-                    Text(
-                      branding?.brandName ?? AppConfig.appName,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: ZColors.text),
-                    ),
-                    const SizedBox(height: 4),
+                    const MotifBar(),
+                    const SizedBox(height: 16),
                     Text(
                       branding?.companyName ?? AppConfig.companyName,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: ZColors.muted),
+                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600, color: ZColors.text, height: 1.25),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Masuk ke ${branding?.brandName ?? AppConfig.appName} dengan NIP dan password dari HRD.',
+                      style: const TextStyle(color: ZColors.muted, fontSize: 15, height: 1.4),
                     ),
                     const SizedBox(height: 32),
                     TextFormField(
@@ -115,7 +115,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: ZColors.danger.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(ZRadius.control),
                         ),
                         child: Text(_error!, style: const TextStyle(color: ZColors.danger)),
                       ),
@@ -129,8 +129,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                     const SizedBox(height: 16),
                     const Text(
-                      'Lupa password? Hubungi admin HRD untuk reset.',
-                      textAlign: TextAlign.center,
+                      'Lupa password? Minta admin HRD meresetnya.',
                       style: TextStyle(color: ZColors.muted, fontSize: 13),
                     ),
                   ],
@@ -151,15 +150,21 @@ class _BrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback = Icon(Icons.shield_rounded, size: 64, color: ZColors.primary);
+    // Tanpa logo resmi, layar cukup memakai nama perusahaan sebagai teks (tidak ada ikon buatan).
     final logoUrl = url;
     if (logoUrl == null) {
-      return fallback;
+      return const SizedBox.shrink();
     }
 
-    return SizedBox(
-      height: 72,
-      child: Image.network(logoUrl, fit: BoxFit.contain, errorBuilder: (_, _, _) => fallback),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          height: 48,
+          child: Image.network(logoUrl, fit: BoxFit.contain, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+        ),
+      ),
     );
   }
 }

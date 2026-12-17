@@ -8,7 +8,7 @@
         body { font-family: DejaVu Sans, sans-serif; font-size: 9pt; color: #111; }
         table { width: 100%; border-collapse: separate; border-spacing: 4mm; }
         td { width: 33%; border: 1px dashed #999; padding: 3mm; vertical-align: top; text-align: center; height: 52mm; }
-        .company { font-size: 7pt; color: #555; text-transform: uppercase; letter-spacing: .5px; }
+        .company { font-size: 7.5pt; color: #444; }
         .code { font-size: 12pt; font-weight: bold; font-family: DejaVu Sans Mono, monospace; margin-top: 1mm; }
         .name { font-size: 8pt; margin-top: 1mm; }
         img { width: 30mm; height: 30mm; }

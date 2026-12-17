@@ -26,18 +26,19 @@
 <head>
     <meta charset="utf-8">
     <title>{{ $titles[$type->value] }} - {{ $employee->name }}</title>
+    <link rel="stylesheet" href="{{ asset('fonts/plex/plex.css') }}">
     <style>
         @page { size: A4; margin: 18mm 16mm; }
         * { box-sizing: border-box; }
-        body { font-family: "Segoe UI", Arial, sans-serif; font-size: 12.5px; color: #111827; margin: 0; background: #f3f4f6; }
+        body { font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif; font-size: 12.5px; color: #111827; margin: 0; background: #f3f4f6; }
         .sheet { background: #fff; max-width: 210mm; margin: 24px auto; padding: 18mm 16mm; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
-        .letterhead { display: flex; align-items: center; gap: 14px; border-bottom: 3px double #111827; padding-bottom: 10px; }
+        .letterhead { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #1f3a5f; padding-bottom: 10px; }
         .letterhead img { height: 54px; width: auto; }
-        .letterhead .company { font-size: 18px; font-weight: 700; letter-spacing: .3px; }
+        .letterhead .company { font-size: 18px; font-weight: 700; color: #1f3a5f; }
         .letterhead .brand { color: #4b5563; font-size: 12px; }
-        h1 { text-align: center; font-size: 16px; text-transform: uppercase; margin: 22px 0 2px; letter-spacing: .5px; }
+        h1 { text-align: center; font-size: 18px; font-weight: 600; margin: 22px 0 2px; }
         .number { text-align: center; color: #4b5563; margin-bottom: 18px; }
-        h2 { font-size: 12.5px; text-transform: uppercase; margin: 18px 0 6px; color: #374151; }
+        h2 { font-size: 13px; font-weight: 600; margin: 18px 0 6px; color: #1f3a5f; }
         table { width: 100%; border-collapse: collapse; }
         .fields td { padding: 4px 0; vertical-align: top; }
         .fields td:first-child { width: 34%; color: #374151; }
@@ -54,7 +55,9 @@
         .signature .name { border-top: 1px solid #111827; padding-top: 4px; font-weight: 600; }
         .footer { margin-top: 26px; color: #6b7280; font-size: 11px; }
         .toolbar { max-width: 210mm; margin: 16px auto 0; text-align: right; }
-        .toolbar button { background: #111827; color: #fff; border: 0; border-radius: 6px; padding: 8px 16px; font-size: 13px; cursor: pointer; }
+        .toolbar button { background: #1f3a5f; color: #fff; border: 0; border-radius: 6px; padding: 10px 18px; font-size: 13px; cursor: pointer; }
+        .toolbar button:hover { background: #152a45; }
+        .toolbar button:focus-visible { outline: 2px solid #1f3a5f; outline-offset: 2px; }
         @media print {
             body { background: #fff; }
             .sheet { box-shadow: none; margin: 0; padding: 0; max-width: none; }
