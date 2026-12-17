@@ -11,6 +11,10 @@ on:
       - backend/docker/**
       - backend/compose.production.yaml
       - backend/compose.tunnel.yaml
+      - backend/compose.codespaces.yaml
+      - backend/database/seeders/Demo*
+      - backend/app/Console/Commands/DemoDataCommand.php
+      - .devcontainer/**
       - backend/config/trustedproxy.php
       - backend/.env.production.example
       - .github/workflows/test-install.yml
@@ -205,3 +209,58 @@ jobs:
         run: |
           sudo tail -n 80 /var/log/zguard-install.log || true
           (cd backend && sudo docker compose logs --tail 80) || true
+
+  # Demo GitHub Codespaces (deploy/codespaces-demo.sh) dengan nama codespace tiruan: server, akun, data contoh.
+  codespaces-demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CODESPACE_NAME: uji-demo
+      GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: app.github.dev
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Nyalakan demo
+        run: bash deploy/codespaces-demo.sh
+
+      - name: Periksa demo
+        run: |
+          set -euo pipefail
+          compose() { (cd backend && docker compose "$@"); }
+          fail() { echo "::error::$1"; exit 1; }
+          tenant=uji-demo-8080.app.github.dev
+          central=uji-demo-8081.app.github.dev
+
+          grep -q "https://$tenant/admin" DEMO-AKUN.txt || fail "DEMO-AKUN.txt tanpa link web admin"
+          grep -q "https://$central/owner" DEMO-AKUN.txt || fail "DEMO-AKUN.txt tanpa link panel pemilik"
+          git check-ignore -q DEMO-AKUN.txt || fail "DEMO-AKUN.txt harus diabaikan git"
+          grep -qx 'REQUIRE_MFA=false' backend/.env || fail "Demo seharusnya tanpa 2FA"
+
+          get() { curl -s -o /dev/null -w '%{http_code}' -H "Host: $1" -H 'X-Forwarded-Proto: https' "http://127.0.0.1:$2$3"; }
+          [ "$(get "$tenant" 8080 /admin/login)" = "200" ] || fail "Web admin demo tidak 200"
+          [ "$(get "$central" 8081 /owner/login)" = "200" ] || fail "Panel pemilik demo tidak 200"
+          curl -s -H "Host: $tenant" -H 'Accept: application/json' http://127.0.0.1:8080/api/v1/branding | grep -q 'Zeta Karya' \
+            || fail "API branding demo tidak menjawab"
+          # Login aplikasi pegawai demo (NIP A0225 / password).
+          curl -s -H "Host: $tenant" -H 'Accept: application/json' -H 'X-Forwarded-Proto: https' \
+            -d 'nip=A0225' -d 'password=password' -d 'device_name=ci' http://127.0.0.1:8080/api/v1/auth/login | grep -q '"token"' \
+            || fail "Login aplikasi pegawai demo gagal"
+          compose exec -T app php artisan tinker --execute "
+            App\Models\Tenant::find('zeta')->run(function () {
+              echo 'PEGAWAI=', App\Models\Employee::count(), ' GAJI=', App\Models\PayrollPeriod::where('status', 'released')->count(), PHP_EOL;
+            });" | tee /dev/stderr | grep -Eq 'PEGAWAI=(9|[1-9][0-9]) GAJI=1' || fail "Data contoh tidak lengkap"
+          echo "Semua pemeriksaan demo lulus"
+
+      - name: Jalankan ulang (tidak boleh menimpa)
+        run: |
+          set -euo pipefail
+          before="$(sha256sum DEMO-AKUN.txt backend/.env)"
+          bash deploy/codespaces-demo.sh | tee rerun.txt
+          [ "$before" = "$(sha256sum DEMO-AKUN.txt backend/.env)" ] || { echo "::error::Akun/konfigurasi demo berubah"; exit 1; }
+          grep -q 'Perusahaan demo sudah ada' rerun.txt
+
+      - name: Log bila gagal
+        if: failure()
+        run: |
+          tail -n 80 /tmp/zguard-demo.log || true
+          (cd backend && docker compose logs --tail 80) || true

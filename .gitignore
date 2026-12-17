@@ -2,3 +2,6 @@
 Thumbs.db
 .idea/
 .vscode/
+
+# Akun demo Codespaces (dibuat deploy/codespaces-demo.sh)
+/DEMO-AKUN.txt

@@ -1,0 +1,12 @@
+# Demo di GitHub Codespaces, dipakai lewat .env: COMPOSE_FILE=compose.production.yaml:compose.codespaces.yaml
+# (diatur deploy/codespaces-demo.sh). HTTPS diurus GitHub (link *.app.github.dev), diteruskan ke sini sebagai HTTP.
+#   port 8080 → web admin + API perusahaan demo, port 8081 → panel pemilik (domain pusat).
+services:
+  app:
+    command: ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile.tunnel", "--adapter", "caddyfile"]
+    ports: !override
+      - "127.0.0.1:8080:80"
+      - "127.0.0.1:8081:80"
+    environment:
+      # Penerus port Codespaces masuk lewat jaringan Docker: X-Forwarded-Proto/For dihormati.
+      TRUSTED_PROXIES: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1"

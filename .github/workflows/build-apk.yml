@@ -20,6 +20,10 @@ on:
         description: "Domain utama server, mis. zguard.id (kosong = pakai api_url di tenant.json)"
         required: false
         default: ""
+      api_url:
+        description: "Alamat server lengkap, mis. link demo Codespaces https://...-8080.app.github.dev/api/v1 (mengalahkan domain)"
+        required: false
+        default: ""
       format:
         description: "apk = pasang langsung di HP; aab = unggah ke Play Store"
         type: choice
@@ -39,6 +43,7 @@ jobs:
     env:
       TENANT: ${{ inputs.tenant || 'zeta' }}
       DOMAIN: ${{ inputs.domain }}
+      API_URL: ${{ inputs.api_url }}
       FORMAT: ${{ inputs.format || 'apk' }}
     steps:
       - uses: actions/checkout@v5
@@ -57,6 +62,16 @@ jobs:
             fi
             api_url="https://$TENANT.$DOMAIN/api/v1"
             jq --arg url "$api_url" '.api_url = $url' "tenants/$TENANT/tenant.json" > tenant.tmp
+            mv tenant.tmp "tenants/$TENANT/tenant.json"
+          fi
+          if [ -n "$API_URL" ]; then
+            API_URL="$(printf '%s' "$API_URL" | tr -d '[:space:]' | sed -e 's#/*$##')"
+            if ! [[ "$API_URL" =~ ^https://([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}(/[A-Za-z0-9._/-]*)?$ ]]; then
+              echo "::error::api_url '$API_URL' tidak valid. Contoh: https://nama-codespace-8080.app.github.dev/api/v1"
+              exit 1
+            fi
+            [[ "$API_URL" == */api/v1 ]] || API_URL="$API_URL/api/v1"
+            jq --arg url "$API_URL" '.api_url = $url' "tenants/$TENANT/tenant.json" > tenant.tmp
             mv tenant.tmp "tenants/$TENANT/tenant.json"
           fi
           {

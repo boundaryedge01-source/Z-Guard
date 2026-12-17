@@ -21,6 +21,9 @@ Di seluruh panduan, ganti `zguard.id` dengan domain Anda dan `IP_VPS` dengan ala
 
 > **Belum punya modal atau kartu kredit/debit?** Pakai [Panduan Pasang Gratis di Laptop](Panduan_Gratis_Laptop.md):
 > laptop Windows Anda menjadi server, dengan domain gratis dan Cloudflare Tunnel (Rp0).
+>
+> **Hanya untuk presentasi ke calon client?** Pakai [Demo Codespaces](Demo_Codespaces.md): gratis, cukup browser,
+> data contoh lengkap.
 
 Pilih paket dengan spesifikasi ini:
 

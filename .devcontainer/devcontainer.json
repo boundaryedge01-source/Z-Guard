@@ -1,0 +1,25 @@
+{
+  // Demo Z-Guard di GitHub Codespaces (gratis, lewat browser). Panduan: docs/Demo_Codespaces.md
+  // Saat codespace menyala, deploy/codespaces-demo.sh membangun server, mengisi data contoh, dan membuka link publik.
+  "name": "Z-Guard demo",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
+  "forwardPorts": [8080, 8081],
+  "portsAttributes": {
+    "8080": { "label": "Web admin + API perusahaan", "onAutoForward": "silent" },
+    "8081": { "label": "Panel pemilik", "onAutoForward": "silent" }
+  },
+  "postStartCommand": "bash deploy/codespaces-demo.sh",
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["docs/Demo_Codespaces.md"]
+    }
+  }
+}
