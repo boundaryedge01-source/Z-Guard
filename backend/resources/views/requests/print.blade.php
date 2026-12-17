@@ -124,11 +124,22 @@
                     <tr><td>Cicilan {{ $installment->sequence }}</td><td>:</td><td>{{ \Carbon\CarbonImmutable::createFromFormat('Y-m', $installment->period)->locale('id')->translatedFormat('F Y') }} &mdash; {{ \App\Support\Money::format($installment->amount) }}</td></tr>
                 @endforeach
                 @break
+            @case(RequestType::Expenditure)
+                <tr><td>Jenis / kategori</td><td>:</td><td>{{ $request->kind->label() }} &mdash; {{ $request->category?->name }}</td></tr>
+                <tr><td>Vendor</td><td>:</td><td>{{ $request->vendor ?? '-' }}</td></tr>
+                @foreach ($request->items ?? [] as $item)
+                    <tr><td>{{ $loop->first ? 'Barang/jasa' : '' }}</td><td>{{ $loop->first ? ':' : '' }}</td><td>{{ $item['name'] }} &mdash; {{ $item['qty'] }} x {{ \App\Support\Money::format($item['price']) }}</td></tr>
+                @endforeach
+                <tr><td>Total diajukan</td><td>:</td><td>{{ \App\Support\Money::format($request->amount) }}</td></tr>
+                @if ($request->actual_amount !== null)
+                    <tr><td>Realisasi</td><td>:</td><td>{{ \App\Support\Money::format($request->actual_amount) }} ({{ $request->realized_on?->format('d/m/Y') }}, {{ $request->journal?->number }})</td></tr>
+                @endif
+                @break
         @endswitch
         <tr><td>Status</td><td>:</td><td><span class="status status-{{ $request->status->value }}">{{ $request->status->label() }}</span></td></tr>
     </table>
 
-    <h2>{{ $type === RequestType::Overtime ? 'Uraian pekerjaan' : 'Alasan' }}</h2>
+    <h2>{{ match ($type) { RequestType::Overtime => 'Uraian pekerjaan', RequestType::Expenditure => 'Keperluan', default => 'Alasan' } }}</h2>
     <div class="reason">{{ $request->reason }}</div>
 
     <h2>Riwayat persetujuan</h2>

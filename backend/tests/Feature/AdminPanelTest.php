@@ -60,6 +60,22 @@ dataset('admin pages', [
     'gaji pegawai' => '/admin/employee-salaries',
     'tarif bpjs & pajak' => '/admin/payroll-rates',
     'tabel ter' => '/admin/ter-rates',
+    'bagan akun' => '/admin/accounts',
+    'jurnal' => '/admin/journals',
+    'buat jurnal manual' => '/admin/journals/create',
+    'periode buku' => '/admin/fiscal-periods',
+    'saldo awal' => '/admin/opening-balances',
+    'pusat biaya' => '/admin/cost-centers',
+    'laporan keuangan' => '/admin/financial-reports',
+    'pembayaran gaji & kasbon' => '/admin/payroll-payments',
+    'pengajuan pengeluaran' => '/admin/expenditures',
+    'buat pengeluaran' => '/admin/expenditures/create',
+    'daftar aset' => '/admin/assets',
+    'catat aset' => '/admin/assets/create',
+    'penyusutan' => '/admin/depreciation',
+    'kategori aset' => '/admin/asset-categories',
+    'kategori pengeluaran' => '/admin/expenditure-categories',
+    'anggaran' => '/admin/budgets',
 ]);
 
 it('lets superadmin open every admin page', function (string $url) {

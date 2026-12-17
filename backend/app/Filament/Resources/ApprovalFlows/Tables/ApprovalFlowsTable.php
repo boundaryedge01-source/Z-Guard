@@ -35,7 +35,7 @@ class ApprovalFlowsTable
                 TextColumn::make('chain')
                     ->label('Urutan approver')
                     ->state(fn (ApprovalFlow $record): string => $record->steps
-                        ->map(fn (ApprovalFlowStep $step): string => $step->label())
+                        ->map(fn (ApprovalFlowStep $step): string => $step->label().($step->conditionLabel() ? ' ['.$step->conditionLabel().']' : ''))
                         ->implode(' → '))
                     ->wrap(),
                 IconColumn::make('is_active')

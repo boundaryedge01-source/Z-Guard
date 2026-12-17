@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\RequestType;
+use App\Http\Controllers\AssetLabelController;
 use App\Http\Controllers\PayslipDocumentController;
 use App\Http\Controllers\RequestDocumentController;
 use App\Http\Controllers\SecureFileController;
@@ -37,6 +38,10 @@ Route::middleware([
         ->middleware(['tenant.accessible', 'auth', 'throttle:downloads'])
         ->whereNumber('payslip')
         ->name('payslips.pdf');
+
+    Route::get('admin/asset-labels', AssetLabelController::class)
+        ->middleware(['tenant.accessible', 'auth', 'throttle:downloads'])
+        ->name('assets.labels');
 
     // Lampiran dan formulir cetak pengajuan untuk web admin.
     Route::middleware(['tenant.accessible', 'auth'])->prefix('admin/requests/{type}/{id}')->group(function (): void {

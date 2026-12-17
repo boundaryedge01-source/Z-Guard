@@ -6,12 +6,15 @@ use App\Domain\Approvals\ApprovalException;
 use App\Domain\Approvals\ApprovalService;
 use App\Domain\Audit\AuditedExport;
 use App\Domain\Audit\AuditLogger;
+use App\Domain\Ledger\LedgerException;
+use App\Domain\Ledger\Postings\PayrollPosting;
 use App\Domain\Payroll\PayrollException;
 use App\Domain\Payroll\PayrollRunner;
 use App\Domain\Payroll\PayrollService;
 use App\Domain\Payroll\PayslipPdf;
 use App\Enums\PayrollPeriodStatus;
 use App\Exports\PayrollPeriodExport;
+use App\Filament\Resources\Journals\JournalResource;
 use App\Filament\Resources\PayrollPeriods\PayrollPeriodResource;
 use App\Jobs\CalculatePayrollPeriod;
 use App\Models\ApprovalStep;
@@ -73,6 +76,13 @@ class ViewPayrollPeriod extends ViewRecord
                         ->placeholder('Belum dihitung')
                         ->suffix(fn (PayrollPeriod $record): string => $record->calculator ? ' oleh '.$record->calculator->name : ''),
                     TextEntry::make('released_at')->label('Dirilis ke pegawai')->dateTime('d M Y H:i')->placeholder('-'),
+                    TextEntry::make('journal')
+                        ->label('Jurnal gaji')
+                        ->visible(fn (): bool => in_array($this->record->status, [PayrollPeriodStatus::Released, PayrollPeriodStatus::Locked], true))
+                        ->state(fn (): string => PayrollPosting::journalFor(PayrollPosting::key($this->record))?->number ?? 'Belum diposting')
+                        ->url(fn (): ?string => ($journal = PayrollPosting::journalFor(PayrollPosting::key($this->record))) && JournalResource::canView($journal)
+                            ? JournalResource::getUrl('view', ['record' => $journal])
+                            : null),
                 ]),
             Section::make('Total periode')
                 ->columns(5)
@@ -121,7 +131,35 @@ class ViewPayrollPeriod extends ViewRecord
                 ->visible(fn (): bool => $this->canManage() && $this->record->status === PayrollPeriodStatus::Approved)
                 ->requiresConfirmation()
                 ->modalDescription('Slip gaji tampil di aplikasi pegawai dan pegawai menerima notifikasi. Cicilan kasbon ditandai terpotong.')
-                ->action(fn (Action $action) => $this->attempt($action, fn () => app(PayrollService::class)->release($this->record, $this->user()), 'Slip gaji dirilis')),
+                ->action(function (Action $action): void {
+                    $warning = null;
+                    $this->attempt($action, function () use (&$warning): void {
+                        $warning = app(PayrollService::class)->release($this->record, $this->user());
+                    }, 'Slip gaji dirilis');
+                    if ($warning !== null) {
+                        Notification::make()->title('Jurnal gaji belum diposting')->body($warning)->warning()->persistent()->send();
+                    }
+                }),
+            Action::make('post_journal')
+                ->label('Posting jurnal gaji')
+                ->icon(Heroicon::OutlinedBookOpen)
+                ->color('gray')
+                ->visible(fn (): bool => ($this->canManage() || $this->user()->can('finance.manage'))
+                    && in_array($this->record->status, [PayrollPeriodStatus::Released, PayrollPeriodStatus::Locked], true)
+                    && PayrollPosting::journalFor(PayrollPosting::key($this->record)) === null)
+                ->requiresConfirmation()
+                ->modalDescription('Jurnal beban gaji dibuat dari slip yang sudah dirilis (per pusat biaya), bertanggal akhir periode.')
+                ->action(function (Action $action): void {
+                    try {
+                        app(PayrollPosting::class)->postPayroll($this->record, $this->user());
+                    } catch (LedgerException|\RuntimeException $exception) {
+                        Notification::make()->title('Jurnal gaji belum bisa diposting')->body($exception->getMessage())->danger()->persistent()->send();
+                        $action->halt();
+
+                        return;
+                    }
+                    Notification::make()->title('Jurnal gaji diposting')->success()->send();
+                }),
             Action::make('lock')
                 ->label('Kunci periode')
                 ->icon(Heroicon::OutlinedLockClosed)

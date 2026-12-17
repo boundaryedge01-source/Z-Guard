@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Domain\Approvals\Approvable;
 use App\Domain\Approvals\ApprovalException;
 use App\Domain\Approvals\ApprovalService;
+use App\Domain\Ledger\LedgerException;
 use App\Models\ApprovalStep;
 use App\Models\User;
 use Closure;
@@ -165,7 +166,7 @@ class RequestActions
     {
         try {
             $callback();
-        } catch (ApprovalException $exception) {
+        } catch (ApprovalException|LedgerException $exception) {
             Notification::make()->title('Tidak bisa diproses')->body($exception->getMessage())->danger()->send();
             $action->halt();
         }
