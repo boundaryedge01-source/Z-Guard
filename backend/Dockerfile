@@ -16,7 +16,7 @@ RUN composer dump-autoload --optimize --no-dev --no-interaction \
     && mkdir -p storage/app/public storage/app/private storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
 
 COPY docker/php.ini $PHP_INI_DIR/conf.d/zz-zguard.ini
-COPY docker/Caddyfile /etc/frankenphp/Caddyfile
+COPY docker/Caddyfile docker/Caddyfile.tunnel /etc/frankenphp/
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/zguard-entrypoint
 
 ENV APP_ENV=production

@@ -19,6 +19,9 @@ Di seluruh panduan, ganti `zguard.id` dengan domain Anda dan `IP_VPS` dengan ala
 
 **VPS** adalah komputer sewaan di pusat data yang menyala 24 jam. Z-Guard berjalan di sana.
 
+> **Belum punya modal atau kartu kredit/debit?** Pakai [Panduan Pasang Gratis di Laptop](Panduan_Gratis_Laptop.md):
+> laptop Windows Anda menjadi server, dengan domain gratis dan Cloudflare Tunnel (Rp0).
+
 Pilih paket dengan spesifikasi ini:
 
 | Pilihan | Isi |

@@ -1,0 +1,24 @@
+# Mode Cloudflare Tunnel: server tanpa IP publik (laptop/PC di rumah, Ubuntu di WSL).
+# Dipakai bersama compose.production.yaml lewat .env: COMPOSE_FILE=compose.production.yaml:compose.tunnel.yaml
+# (diatur otomatis oleh deploy/install.sh). Panduan: docs/Panduan_Gratis_Laptop.md
+#
+# Tidak ada port yang dibuka ke internet. cloudflared membuka koneksi keluar ke Cloudflare; HTTPS dan sertifikat
+# diurus Cloudflare, lalu permintaan diteruskan ke container app sebagai HTTP di jaringan Docker.
+services:
+  app:
+    command: ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile.tunnel", "--adapter", "caddyfile"]
+    ports: !override
+      - "127.0.0.1:8080:80" # hanya dari komputer server sendiri (cek kesehatan, akses lokal)
+    environment:
+      # cloudflared (jaringan Docker) adalah proxy tepercaya: X-Forwarded-Proto/For dihormati.
+      TRUSTED_PROXIES: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+
+  cloudflared:
+    # Samakan dengan CF_IMAGE di deploy/tunnel.sh.
+    image: cloudflare/cloudflared:2026.12.1
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "--config", "/etc/cloudflared/config.yml", "run"]
+    volumes:
+      - ./cloudflared:/etc/cloudflared:ro
+    depends_on:
+      - app

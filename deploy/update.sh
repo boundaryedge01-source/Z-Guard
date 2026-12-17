@@ -7,7 +7,8 @@ INSTALL_DIR="${ZGUARD_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 BRANCH="${ZGUARD_BRANCH:-main}"
 LOG_FILE="${ZGUARD_LOG:-/var/log/zguard-update.log}"
 
-compose() { docker compose -f "$INSTALL_DIR/backend/compose.production.yaml" --project-directory "$INSTALL_DIR/backend" "$@"; }
+# Daftar file compose diambil dari COMPOSE_FILE di backend/.env (mode VPS atau mode tunnel).
+compose() { (cd "$INSTALL_DIR/backend" && docker compose "$@"); }
 
 [ "$(id -u)" = "0" ] || { echo "Jalankan sebagai root: sudo $0" >&2; exit 1; }
 
@@ -43,8 +44,10 @@ if ! compose up -d --build >>"$LOG_FILE" 2>&1; then
 fi
 
 domain="$(sed -n 's/^CENTRAL_DOMAINS=\([^,]*\).*/\1/p' "$INSTALL_DIR/backend/.env")"
+local_url="http://127.0.0.1/"
+grep -q '^COMPOSE_FILE=.*compose\.tunnel\.yaml' "$ENV_FILE" && local_url="http://127.0.0.1:8080/" # mode Cloudflare Tunnel
 for _ in $(seq 1 100); do
-    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 -H "Host: $domain" http://127.0.0.1/ || true)"
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 -H "Host: $domain" "$local_url" || true)"
     [ "$code" != "000" ] && break
     sleep 3
 done

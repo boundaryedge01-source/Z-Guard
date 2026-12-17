@@ -1,0 +1,18 @@
+# Mode Cloudflare Tunnel (server di laptop/rumah tanpa IP publik), dipakai lewat compose.tunnel.yaml.
+# HTTPS diurus Cloudflare; cloudflared meneruskan permintaan ke sini lewat jaringan Docker sebagai HTTP biasa.
+# Port ini tidak dibuka ke luar (hanya 127.0.0.1:8080 di komputer server).
+{
+	auto_https off
+
+	frankenphp
+}
+
+:80 {
+	# Pengunjung yang membuka http:// di Cloudflare dialihkan ke https:// (cookie login hanya dikirim lewat HTTPS).
+	@http header X-Forwarded-Proto http
+	redir @http https://{host}{uri} permanent
+
+	root * /app/public
+	encode zstd br gzip
+	php_server
+}

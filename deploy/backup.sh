@@ -12,7 +12,8 @@ BACKUP_DIR="${ZGUARD_BACKUP_DIR:-/var/backups/zguard}"
 KEEP_DAYS="${ZGUARD_BACKUP_DAYS:-7}"
 STAMP="$(date +%Y-%m-%d_%H%M)"
 
-compose() { docker compose -f "$INSTALL_DIR/backend/compose.production.yaml" --project-directory "$INSTALL_DIR/backend" "$@"; }
+# Daftar file compose diambil dari COMPOSE_FILE di backend/.env (mode VPS atau mode tunnel).
+compose() { (cd "$INSTALL_DIR/backend" && docker compose "$@"); }
 
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"

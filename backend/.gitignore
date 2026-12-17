@@ -31,3 +31,4 @@ Thumbs.db
 /database/tenant_*
 /database/testing_tenant_*
 /storage/tenant_*
+/cloudflared/

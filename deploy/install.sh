@@ -36,6 +36,8 @@ SKIP_FIREWALL="${ZGUARD_SKIP_FIREWALL:-0}"
 SKIP_SWAP="${ZGUARD_SKIP_SWAP:-0}"
 SKIP_PULL="${ZGUARD_SKIP_PULL:-0}"
 SKIP_CRON="${ZGUARD_SKIP_CRON:-0}"
+# Mode Cloudflare Tunnel (server tanpa IP publik, mis. laptop dengan Ubuntu di WSL): otomatis aktif di WSL.
+TUNNEL="${ZGUARD_TUNNEL:-}"
 
 # ---------------------------------------------------------------------------
 # Tampilan
@@ -94,7 +96,8 @@ random_password() { openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c "${1:
 valid_domain() { [[ "$1" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$ ]]; }
 valid_email() { [[ "$1" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]]; }
 
-compose() { docker compose -f "$INSTALL_DIR/backend/compose.production.yaml" --project-directory "$INSTALL_DIR/backend" "$@"; }
+# Daftar file compose diambil dari COMPOSE_FILE di backend/.env (mode VPS atau mode tunnel).
+compose() { (cd "$INSTALL_DIR/backend" && docker compose "$@"); }
 artisan() { compose exec -T app php artisan "$@"; }
 
 # Isi DATA_ENCRYPTION_KEY (kunci enkripsi data pribadi, terpisah dari APP_KEY) bila belum ada,
@@ -138,14 +141,39 @@ if [ -r /etc/os-release ]; then
     esac
 fi
 
-if command -v ss >/dev/null 2>&1; then
+IS_WSL=0
+grep -qi microsoft /proc/version 2>/dev/null && IS_WSL=1
+if [ -z "$TUNNEL" ]; then
+    if grep -q '^COMPOSE_FILE=.*compose\.tunnel\.yaml' "$INSTALL_DIR/backend/.env" 2>/dev/null || [ "$IS_WSL" = "1" ]; then
+        TUNNEL=1
+    else
+        TUNNEL=0
+    fi
+fi
+if [ "$TUNNEL" = "1" ]; then
+    if [ "$IS_WSL" = "1" ]; then
+        ok "Mode Cloudflare Tunnel (Ubuntu di WSL, tanpa IP publik)"
+    else
+        ok "Mode Cloudflare Tunnel (tanpa IP publik)"
+    fi
+fi
+
+if [ "$IS_WSL" = "1" ] && [ "$(ps -p 1 -o comm= 2>/dev/null)" != "systemd" ]; then
+    if ! grep -q '^systemd=true' /etc/wsl.conf 2>/dev/null; then
+        printf '[boot]\nsystemd=true\n' >>/etc/wsl.conf
+    fi
+    fail "Systemd di WSL belum aktif (baru saja diaktifkan). Tutup jendela Ubuntu, buka PowerShell, ketik: wsl --shutdown
+       Lalu buka Ubuntu lagi dan jalankan perintah pemasangan yang sama."
+fi
+
+if [ "$TUNNEL" != "1" ] && command -v ss >/dev/null 2>&1; then
     busy="$(ss -Hltnp '( sport = :80 or sport = :443 )' 2>/dev/null | grep -v -e docker-proxy -e frankenphp || true)"
     if [ -n "$busy" ]; then
         printf '%s\n' "$busy" >&2
         fail "Port 80/443 sudah dipakai program lain (mis. Apache/Nginx). Matikan dulu: systemctl disable --now apache2 nginx"
     fi
 fi
-ok "Port 80 dan 443 bebas"
+[ "$TUNNEL" = "1" ] || ok "Port 80 dan 443 bebas"
 
 # ---------------------------------------------------------------------------
 # 2. Pertanyaan
@@ -175,7 +203,9 @@ valid_email "$ADMIN_EMAIL" || fail "Email '$ADMIN_EMAIL' tidak valid."
 # 3. Cek DNS
 # ---------------------------------------------------------------------------
 step "Memeriksa DNS domain"
-if [ "$SKIP_DNS_CHECK" = "1" ]; then
+if [ "$TUNNEL" = "1" ]; then
+    ok "Dilewati: DNS diatur otomatis oleh Cloudflare Tunnel (domain harus sudah 'Active' di Cloudflare)"
+elif [ "$SKIP_DNS_CHECK" = "1" ]; then
     warn "Dilewati (ZGUARD_SKIP_DNS_CHECK=1)"
 else
     server_ip="$(curl -fsS --max-time 8 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')"
@@ -220,7 +250,8 @@ docker compose version >/dev/null 2>&1 || fail "Docker Compose tidak tersedia. P
 systemctl enable --now docker >/dev/null 2>&1 || true
 ok "Docker $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo siap)"
 
-if [ "$SKIP_FIREWALL" != "1" ] && command -v ufw >/dev/null 2>&1; then
+# Mode tunnel tidak membuka port apa pun ke internet, jadi firewall tidak perlu diubah.
+if [ "$SKIP_FIREWALL" != "1" ] && [ "$TUNNEL" != "1" ] && command -v ufw >/dev/null 2>&1; then
     ufw allow OpenSSH >/dev/null
     ufw allow 80/tcp >/dev/null
     ufw allow 443 >/dev/null
@@ -228,7 +259,8 @@ if [ "$SKIP_FIREWALL" != "1" ] && command -v ufw >/dev/null 2>&1; then
     ok "Firewall: hanya SSH, 80, dan 443 yang dibuka"
 fi
 
-if [ "$SKIP_SWAP" != "1" ] && [ -z "$(swapon --show 2>/dev/null)" ]; then
+# WSL mengatur swap sendiri (lewat .wslconfig di Windows).
+if [ "$SKIP_SWAP" != "1" ] && [ "$IS_WSL" != "1" ] && [ -z "$(swapon --show 2>/dev/null)" ]; then
     mem_mb="$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)"
     if [ "$mem_mb" -lt 3500 ] && [ ! -e /swapfile ]; then
         fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
@@ -275,6 +307,14 @@ else
     grep -Eq '^[^#]*<[a-z-]+>' "$ENV_FILE" && fail "Masih ada nilai <...> yang belum terisi di $ENV_FILE."
     ok "Konfigurasi dibuat dengan password database dan kunci aplikasi acak"
 fi
+# File compose: mode VPS biasa, atau ditambah compose.tunnel.yaml (juga untuk .env lama).
+compose_files="compose.production.yaml"
+[ "$TUNNEL" = "1" ] && compose_files="compose.production.yaml:compose.tunnel.yaml"
+if grep -q '^COMPOSE_FILE=' "$ENV_FILE"; then
+    sed -i "s|^COMPOSE_FILE=.*|COMPOSE_FILE=$compose_files|" "$ENV_FILE"
+else
+    printf 'COMPOSE_FILE=%s\n' "$compose_files" >>"$ENV_FILE"
+fi
 if ensure_data_key "$ENV_FILE"; then
     ok "Kunci enkripsi data dibuat; salinannya di $DATA_KEY_FILE"
 else
@@ -284,6 +324,12 @@ fi
 # ---------------------------------------------------------------------------
 # 7. Jalankan server
 # ---------------------------------------------------------------------------
+if [ "$TUNNEL" = "1" ]; then
+    step "Menghubungkan ke internet lewat Cloudflare Tunnel"
+    ZGUARD_DIR="$INSTALL_DIR" ZGUARD_DOMAIN="$DOMAIN" bash "$INSTALL_DIR/deploy/tunnel.sh" \
+        || fail "Cloudflare Tunnel belum siap. Perbaiki sesuai pesan di atas, lalu jalankan perintah yang sama lagi."
+fi
+
 step "Menyalakan server (pertama kali 5–10 menit)"
 echo "    Progres lengkap bisa dilihat di jendela lain: tail -f $LOG_FILE"
 if ! compose up -d --build >>"$LOG_FILE" 2>&1; then
@@ -296,9 +342,11 @@ compose ps --status running --services | grep -qx app || {
 }
 
 echo "    Menunggu database dan migrasi selesai..."
+LOCAL_URL="http://127.0.0.1/"
+[ "$TUNNEL" = "1" ] && LOCAL_URL="http://127.0.0.1:8080/"
 ready=0
 for _ in $(seq 1 100); do
-    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 -H "Host: $DOMAIN" http://127.0.0.1/ || true)"
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 -H "Host: $DOMAIN" "$LOCAL_URL" || true)"
     if [ "$code" != "000" ] && [ -n "$code" ]; then
         ready=1
         break
@@ -410,3 +458,11 @@ Langkah berikutnya:
   2. Buat APK: ikuti docs/Panduan_Deploy_Pemula.md bagian "Membuat aplikasi Android".
   3. Perbarui aplikasi di kemudian hari: sudo $INSTALL_DIR/deploy/update.sh
 EOF
+if [ "$TUNNEL" = "1" ]; then
+    cat <<EOF
+
+Mode Cloudflare Tunnel: komputer ini adalah servernya. Biarkan tetap menyala dan terhubung internet.
+  Cek koneksi tunnel: cd $INSTALL_DIR/backend && sudo docker compose logs --tail 20 cloudflared
+  Panduan lengkap   : docs/Panduan_Gratis_Laptop.md
+EOF
+fi

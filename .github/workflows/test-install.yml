@@ -10,6 +10,8 @@ on:
       - backend/Dockerfile
       - backend/docker/**
       - backend/compose.production.yaml
+      - backend/compose.tunnel.yaml
+      - backend/config/trustedproxy.php
       - backend/.env.production.example
       - .github/workflows/test-install.yml
   workflow_dispatch:
@@ -138,3 +140,68 @@ jobs:
         run: |
           sudo tail -n 80 /var/log/zguard-install.log || true
           sudo docker compose -f backend/compose.production.yaml --project-directory backend logs --tail 80 || true
+
+  # Mode Cloudflare Tunnel (laptop/PC tanpa IP publik): tanpa port publik, HTTPS dari Cloudflare lewat proxy.
+  # Login Cloudflare asli tidak bisa di CI, jadi konfigurasi tunnel diisi tiruan (ZGUARD_TUNNEL_SKIP_LOGIN=1).
+  install-tunnel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ZGUARD_DIR: ${{ github.workspace }}
+      ZGUARD_DOMAIN: zguard.test
+      ZGUARD_EMAIL: pemilik@zguard.test
+      ZGUARD_OWNER_NAME: Uji Pemilik
+      ZGUARD_YES: "1"
+      ZGUARD_SKIP_PULL: "1"
+      ZGUARD_TUNNEL: "1"
+      ZGUARD_TUNNEL_SKIP_LOGIN: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Pasang (mode tunnel)
+        run: sudo -E bash deploy/install.sh
+
+      - name: Periksa mode tunnel
+        run: |
+          set -euo pipefail
+          compose() { (cd backend && sudo docker compose "$@"); }
+          fail() { echo "::error::$1"; exit 1; }
+
+          sudo grep -qx 'COMPOSE_FILE=compose.production.yaml:compose.tunnel.yaml' backend/.env || fail "COMPOSE_FILE mode tunnel tidak diatur"
+          for service in app queue scheduler mysql; do
+            compose ps --status running --services | grep -qx "$service" || fail "Container $service tidak berjalan"
+          done
+          compose ps -a --services | grep -qx cloudflared || fail "Container cloudflared tidak dibuat"
+          [ "$(sudo stat -c %a backend/cloudflared/config.yml)" = "600" ] || fail "config.yml tunnel harus chmod 600"
+          git check-ignore -q backend/cloudflared/config.yml || fail "Folder cloudflared harus diabaikan git"
+
+          # Tidak ada port publik: 80/443 tertutup, 8080 hanya di 127.0.0.1.
+          sudo ss -Hltn | awk '{print $4}' | grep -Eq '(^|:)(80|443)$' && fail "Port 80/443 tidak boleh terbuka di mode tunnel"
+          sudo ss -Hltn | awk '{print $4}' | grep -qx '127.0.0.1:8080' || fail "Port lokal 127.0.0.1:8080 tidak terbuka"
+
+          # Seperti permintaan dari cloudflared: HTTPS di Cloudflare, diteruskan sebagai HTTP + X-Forwarded-Proto.
+          page="$(curl -s -H 'Host: zeta.zguard.test' -H 'X-Forwarded-Proto: https' -w '\n%{http_code}' http://127.0.0.1:8080/admin/login)"
+          [ "$(tail -n 1 <<<"$page")" = "200" ] || fail "Web admin lewat tunnel tidak 200"
+          grep -q 'https://zeta.zguard.test' <<<"$page" || fail "URL di halaman harus https (proxy tidak dipercaya)"
+          curl -s -H 'Host: zeta.zguard.test' -H 'Accept: application/json' http://127.0.0.1:8080/api/v1/branding \
+            | grep -q 'Zeta Karya' || fail "API branding perusahaan tidak menjawab lewat tunnel"
+          code="$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: zguard.test' -H 'X-Forwarded-Proto: https' http://127.0.0.1:8080/owner/login)"
+          [ "$code" = "200" ] || fail "Panel pemilik lewat tunnel tidak 200 (dapat $code)"
+          code="$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: zeta.zguard.test' -H 'X-Forwarded-Proto: http' http://127.0.0.1:8080/admin/login)"
+          [ "$code" = "301" ] || fail "http:// lewat Cloudflare harus dialihkan ke https:// (dapat $code)"
+          echo "Semua pemeriksaan mode tunnel lulus"
+
+      - name: Pasang ulang dan update (mode tetap tunnel)
+        run: |
+          set -euo pipefail
+          before_env="$(sudo sha256sum backend/.env)"
+          sudo env ZGUARD_DIR="$ZGUARD_DIR" ZGUARD_YES=1 ZGUARD_SKIP_PULL=1 ZGUARD_TUNNEL_SKIP_LOGIN=1 bash deploy/install.sh
+          [ "$before_env" = "$(sudo sha256sum backend/.env)" ] || { echo "::error::.env berubah"; exit 1; }
+          sudo -E bash deploy/update.sh
+          sudo bash deploy/backup.sh
+
+      - name: Log bila gagal
+        if: failure()
+        run: |
+          sudo tail -n 80 /var/log/zguard-install.log || true
+          (cd backend && sudo docker compose logs --tail 80) || true
