@@ -3,18 +3,23 @@
 namespace App\Enums;
 
 use App\Domain\Approvals\ApprovalHandler;
+use App\Domain\Assets\ApplyApprovedExpenditure;
 use App\Domain\Leave\ApplyApprovedLeave;
+use App\Domain\Ledger\ApplyApprovedJournal;
 use App\Domain\Overtime\ApplyApprovedOvertime;
 use App\Domain\Payroll\ApplyApprovedLoan;
 use App\Domain\Payroll\ApplyApprovedPayrollRun;
 use App\Domain\Requests\ApplyApprovedCorrection;
 use App\Domain\Requests\ApplyApprovedResignation;
 use App\Models\AttendanceCorrection;
+use App\Models\Expenditure;
+use App\Models\Journal;
 use App\Models\LeaveRequest;
 use App\Models\Loan;
 use App\Models\OvertimeRequest;
 use App\Models\PayrollRun;
 use App\Models\Resignation;
+use App\Models\User;
 use Filament\Support\Contracts\HasLabel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +32,8 @@ enum RequestType: string implements HasLabel
     case AttendanceCorrection = 'attendance_correction';
     case Loan = 'loan';
     case PayrollRun = 'payroll_run';
+    case Expenditure = 'expenditure';
+    case Journal = 'journal';
 
     public function label(): string
     {
@@ -37,6 +44,8 @@ enum RequestType: string implements HasLabel
             self::AttendanceCorrection => 'Koreksi Absensi',
             self::Loan => 'Kasbon',
             self::PayrollRun => 'Penggajian',
+            self::Expenditure => 'Pengeluaran',
+            self::Journal => 'Jurnal Manual',
         };
     }
 
@@ -57,6 +66,8 @@ enum RequestType: string implements HasLabel
             self::AttendanceCorrection => AttendanceCorrection::class,
             self::Loan => Loan::class,
             self::PayrollRun => PayrollRun::class,
+            self::Expenditure => Expenditure::class,
+            self::Journal => Journal::class,
         };
     }
 
@@ -74,6 +85,8 @@ enum RequestType: string implements HasLabel
             self::AttendanceCorrection => ApplyApprovedCorrection::class,
             self::Loan => ApplyApprovedLoan::class,
             self::PayrollRun => ApplyApprovedPayrollRun::class,
+            self::Expenditure => ApplyApprovedExpenditure::class,
+            self::Journal => ApplyApprovedJournal::class,
         };
     }
 
@@ -91,6 +104,8 @@ enum RequestType: string implements HasLabel
             self::AttendanceCorrection => [...$relations, 'shift'],
             self::Loan => [...$relations, 'installments'],
             self::PayrollRun => ['employee', 'submitter', 'period', 'approvalSteps.actor'],
+            self::Expenditure => [...$relations, 'category', 'costCenter', 'journal'],
+            self::Journal => ['employee', 'submitter', 'lines.account', 'lines.costCenter', 'approvalSteps.actor'],
             default => $relations,
         };
     }
@@ -107,6 +122,8 @@ enum RequestType: string implements HasLabel
             self::AttendanceCorrection => 'attendance-corrections',
             self::Loan => 'loans',
             self::PayrollRun => 'payroll-runs',
+            self::Expenditure => 'expenditures',
+            self::Journal => 'journals',
         };
     }
 
@@ -128,11 +145,22 @@ enum RequestType: string implements HasLabel
     }
 
     /**
-     * Pengajuan pegawai yang tampil di aplikasi. Persetujuan penggajian hanya diproses di web admin.
+     * Pengajuan pegawai yang tampil di aplikasi. Persetujuan penggajian dan jurnal manual hanya diproses di web admin.
      */
     public function isEmployeeRequest(): bool
     {
-        return $this !== self::PayrollRun;
+        return ! in_array($this, [self::PayrollRun, self::Journal], true);
+    }
+
+    /**
+     * Role yang mengonfirmasi bila tidak ada langkah approval yang punya approver.
+     */
+    public function fallbackRole(): string
+    {
+        return match ($this) {
+            self::Expenditure, self::Journal => User::ROLE_FINANCE,
+            default => User::ROLE_ADMIN_HR,
+        };
     }
 
     /**

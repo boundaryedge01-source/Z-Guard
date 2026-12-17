@@ -22,3 +22,9 @@ Schedule::command('zguard:audit-verify')
     ->dailyAt('01:30')
     ->withoutOverlapping()
     ->onOneServer();
+
+// Penyusutan aset bulan sebelumnya diposting otomatis tiap tanggal 1.
+Schedule::command('tenants:run zguard:depreciate')
+    ->monthlyOn(1, '02:15')
+    ->withoutOverlapping()
+    ->onOneServer();

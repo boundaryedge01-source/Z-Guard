@@ -4,6 +4,8 @@ namespace App\Domain\Payroll;
 
 use App\Domain\Approvals\ApprovalService;
 use App\Domain\Audit\AuditLogger;
+use App\Domain\Ledger\LedgerException;
+use App\Domain\Ledger\Postings\PayrollPosting;
 use App\Enums\PayrollPeriodStatus;
 use App\Models\Employee;
 use App\Models\LoanInstallment;
@@ -15,6 +17,7 @@ use App\Models\User;
 use App\Notifications\PayslipReleased;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use RuntimeException;
 
 /**
  * Siklus periode gaji: penyesuaian → ajukan persetujuan → rilis ke pegawai → kunci.
@@ -103,11 +106,13 @@ class PayrollService
     }
 
     /**
-     * Rilis slip ke aplikasi pegawai dan tandai cicilan kasbon sebagai terpotong.
+     * Rilis slip ke aplikasi pegawai, tandai cicilan kasbon sebagai terpotong, lalu posting jurnal beban gaji.
+     *
+     * @return ?string peringatan bila jurnal gaji belum bisa diposting (rilis slip tetap berhasil)
      *
      * @throws PayrollException
      */
-    public function release(PayrollPeriod $period, User $actor): void
+    public function release(PayrollPeriod $period, User $actor): ?string
     {
         if ($period->status !== PayrollPeriodStatus::Approved) {
             throw new PayrollException('Slip hanya bisa dirilis setelah periode disetujui.');
@@ -129,6 +134,15 @@ class PayrollService
             ->whereIn('employee_id', $period->payslips()->select('employee_id'))
             ->get();
         Notification::send($users, new PayslipReleased($period));
+
+        try {
+            app(PayrollPosting::class)->postPayroll($period->refresh(), $actor);
+        } catch (LedgerException|RuntimeException $exception) {
+            // Mis. periode buku sudah ditutup atau bagan akun belum lengkap: posting bisa diulang dari halaman periode.
+            return 'Jurnal gaji belum diposting: '.$exception->getMessage();
+        }
+
+        return null;
     }
 
     /**

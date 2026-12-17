@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\PtkpStatus;
+use App\Models\Account;
 use App\Models\Area;
 use App\Models\Department;
 use App\Models\Employee;
@@ -12,6 +13,7 @@ use App\Models\SalaryComponent;
 use App\Models\Shift;
 use App\Models\User;
 use Database\Seeders\ApprovalFlowSeeder;
+use Database\Seeders\LedgerDefaultsSeeder;
 use Database\Seeders\MasterDataSeeder;
 use Database\Seeders\PayrollDefaultsSeeder;
 use Database\Seeders\RoleSeeder;
@@ -194,4 +196,21 @@ function makePayrollOrg(): object
 function payslipOf(PayrollPeriod $period, User $user): Payslip
 {
     return Payslip::query()->where('payroll_period_id', $period->id)->where('employee_id', $user->employee_id)->with('items')->firstOrFail();
+}
+
+/**
+ * Organisasi uji keuangan: organisasi penggajian + bagan akun bawaan, alur pengeluaran/jurnal, dan akun Keuangan.
+ */
+function makeFinanceOrg(): object
+{
+    $org = makePayrollOrg();
+    (new LedgerDefaultsSeeder)->run();
+    $org->finance = makePanelUser(User::ROLE_FINANCE);
+
+    return $org;
+}
+
+function accountId(string $systemKey): int
+{
+    return Account::system($systemKey)->id;
 }

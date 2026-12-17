@@ -32,6 +32,9 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public const ROLE_SUPERVISOR = 'supervisor';
 
+    /** Keuangan: pembukuan, realisasi pengeluaran, dan aset. */
+    public const ROLE_FINANCE = 'finance';
+
     public const ROLE_PEGAWAI = 'pegawai';
 
     /**
@@ -50,6 +53,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         self::ROLE_SUPERADMIN,
         self::ROLE_ADMIN_HR,
         self::ROLE_ADMIN_PAYROLL,
+        self::ROLE_FINANCE,
         self::ROLE_SUPERVISOR,
     ];
 
@@ -86,6 +90,6 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function isScopedToTeam(): bool
     {
         return $this->hasRole(self::ROLE_SUPERVISOR)
-            && ! $this->hasAnyRole([self::ROLE_SUPERADMIN, self::ROLE_ADMIN_HR, self::ROLE_ADMIN_PAYROLL]);
+            && ! $this->hasAnyRole([self::ROLE_SUPERADMIN, self::ROLE_ADMIN_HR, self::ROLE_ADMIN_PAYROLL, self::ROLE_FINANCE]);
     }
 }

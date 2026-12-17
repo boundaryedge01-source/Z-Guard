@@ -7,10 +7,12 @@ use App\Enums\ApprovalStepStatus;
 use App\Enums\ApproverType;
 use App\Enums\RequestStatus;
 use App\Enums\RequestType;
+use App\Filament\Resources\Users\UserResource;
 use App\Models\ApprovalFlow;
 use App\Models\ApprovalFlowStep;
 use App\Models\ApprovalStep;
 use App\Models\Employee;
+use App\Models\Journal;
 use App\Models\User;
 use App\Notifications\ApprovalRequested;
 use App\Notifications\RequestDecided;
@@ -30,7 +32,7 @@ use Illuminate\Support\Facades\Notification;
 class ApprovalService
 {
     /**
-     * Role cadangan bila alur tidak menghasilkan approver sama sekali.
+     * Role cadangan bawaan bila alur tidak menghasilkan approver sama sekali (lihat RequestType::fallbackRole()).
      */
     public const FALLBACK_ROLE = User::ROLE_ADMIN_HR;
 
@@ -46,6 +48,10 @@ class ApprovalService
 
             $sequence = 0;
             foreach ($flow?->steps ?? [] as $flowStep) {
+                // Langkah bersyarat (nominal/jenis pengeluaran) hanya disalin bila syaratnya terpenuhi.
+                if (! $flowStep->appliesTo($request)) {
+                    continue;
+                }
                 $this->snapshotStep($request, $employee, $flowStep, ++$sequence);
             }
 
@@ -235,6 +241,11 @@ class ApprovalService
                 ->orWhere('employee_id', '!=', $user->employee_id));
         }
 
+        // Jurnal manual buatan sendiri tidak masuk inbox pembuatnya.
+        $query->whereNot(fn (Builder $query) => $query
+            ->where('approvable_type', RequestType::Journal->value)
+            ->whereIn('approvable_id', Journal::query()->where('submitted_by', $user->id)->select('id')));
+
         if ($user->hasRole(User::ROLE_SUPERADMIN)) {
             return $query;
         }
@@ -268,7 +279,16 @@ class ApprovalService
     {
         $step = $request->approvalSteps()->where('status', ApprovalStepStatus::Pending->value)->first();
 
-        return $step !== null && $this->mayAct($step, $user);
+        return $step !== null && ! $this->isOwnSubmission($request, $user) && $this->mayAct($step, $user);
+    }
+
+    /**
+     * Jurnal manual tidak boleh disetujui oleh pembuatnya sendiri (pemisahan tugas), termasuk superadmin.
+     */
+    private function isOwnSubmission(Model&Approvable $request, User $user): bool
+    {
+        return $request->requestType() === RequestType::Journal
+            && $request->getAttribute('submitted_by') === $user->id;
     }
 
     /**
@@ -368,17 +388,18 @@ class ApprovalService
     }
 
     /**
-     * Langkah cadangan untuk role Admin HR agar pengajuan tidak pernah disetujui otomatis.
-     * Bila belum ada akun Admin HR, superadmin tetap bisa memutuskannya dari inbox.
+     * Langkah cadangan (Admin HR, atau Keuangan untuk pengeluaran/jurnal) agar pengajuan tidak pernah disetujui otomatis.
+     * Bila belum ada akun dengan role itu, superadmin tetap bisa memutuskannya dari inbox.
      */
     private function activateFallback(Model&Approvable $request): ApprovalStep
     {
+        $role = $request->requestType()->fallbackRole();
         $step = $request->approvalSteps()->create([
             'employee_id' => $request->employee_id,
             'sequence' => (int) $request->approvalSteps()->max('sequence') + 1,
             'approver_type' => ApproverType::Role,
-            'role_name' => self::FALLBACK_ROLE,
-            'label' => 'Konfirmasi Admin HR',
+            'role_name' => $role,
+            'label' => 'Konfirmasi '.(UserResource::ROLE_LABELS[$role] ?? $role),
             'status' => ApprovalStepStatus::Pending,
         ]);
         $request->forceFill(['current_step' => $step->sequence])->save();
@@ -414,7 +435,7 @@ class ApprovalService
         }
 
         $step = $request->approvalSteps()->where('status', ApprovalStepStatus::Pending->value)->first();
-        if ($step === null || ! $this->mayAct($step, $actor)) {
+        if ($step === null || $this->isOwnSubmission($request, $actor) || ! $this->mayAct($step, $actor)) {
             throw ApprovalException::forbidden();
         }
 

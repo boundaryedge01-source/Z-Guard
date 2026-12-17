@@ -6,18 +6,28 @@ use App\Domain\Audit\AuditableObserver;
 use App\Domain\Audit\AuditLogger;
 use App\Domain\Audit\AuthEventSubscriber;
 use App\Enums\RequestType;
+use App\Models\Account;
 use App\Models\ApprovalFlow;
 use App\Models\ApprovalFlowStep;
 use App\Models\Area;
+use App\Models\Asset;
+use App\Models\AssetCategory;
 use App\Models\Branch;
+use App\Models\Budget;
 use App\Models\Client;
+use App\Models\CostCenter;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\EmployeePayrollProfile;
 use App\Models\EmployeeSalaryItem;
+use App\Models\Expenditure;
+use App\Models\ExpenditureCategory;
+use App\Models\FiscalPeriod;
 use App\Models\Holiday;
+use App\Models\Journal;
 use App\Models\LeaveBalance;
 use App\Models\LeaveType;
+use App\Models\OpeningBalance;
 use App\Models\Owner;
 use App\Models\PayrollAdjustment;
 use App\Models\PayrollPeriod;
@@ -32,6 +42,10 @@ use App\Models\Tenant;
 use App\Models\TerRate;
 use App\Models\User;
 use App\Policies\ApprovalFlowPolicy;
+use App\Policies\AssetPolicy;
+use App\Policies\ExpenditurePolicy;
+use App\Policies\FinancePolicy;
+use App\Policies\JournalPolicy;
 use App\Policies\LeaveBalancePolicy;
 use App\Policies\MasterDataPolicy;
 use App\Policies\PayrollPeriodPolicy;
@@ -84,6 +98,14 @@ class AppServiceProvider extends ServiceProvider
         foreach (RequestType::cases() as $requestType) {
             Gate::policy($requestType->modelClass(), RequestPolicy::class);
         }
+        Gate::policy(Journal::class, JournalPolicy::class);
+        Gate::policy(Expenditure::class, ExpenditurePolicy::class);
+        foreach ([Account::class, FiscalPeriod::class, CostCenter::class, OpeningBalance::class] as $financeModel) {
+            Gate::policy($financeModel, FinancePolicy::class);
+        }
+        foreach ([Asset::class, AssetCategory::class, ExpenditureCategory::class, Budget::class] as $assetModel) {
+            Gate::policy($assetModel, AssetPolicy::class);
+        }
         Gate::policy(ApprovalFlow::class, ApprovalFlowPolicy::class);
         foreach ([SalaryComponent::class, PayrollRateSet::class, TerRate::class, Payslip::class, PayrollAdjustment::class] as $payrollModel) {
             Gate::policy($payrollModel, PayrollPolicy::class);
@@ -133,6 +155,9 @@ class AppServiceProvider extends ServiceProvider
             // Penggajian: hanya nama kolom yang berubah dicatat, nominal tidak pernah masuk log.
             SalaryComponent::class, PositionSalaryItem::class, EmployeeSalaryItem::class, EmployeePayrollProfile::class,
             PayrollRateSet::class, TerRate::class,
+            // Keuangan & aset: perubahan master pembukuan dan aset ikut tercatat (tanpa nominal).
+            Account::class, FiscalPeriod::class, CostCenter::class, AssetCategory::class, ExpenditureCategory::class,
+            Budget::class, Asset::class,
         ];
         foreach ($audited as $model) {
             $model::observe(AuditableObserver::class);

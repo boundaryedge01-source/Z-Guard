@@ -50,6 +50,17 @@ class EncryptedColumns
                 'blind' => [],
             ],
             'payslip_items' => ['columns' => ['amount'], 'blind' => []],
+            // Pembukuan & aset (Fase 3C-3D).
+            'journals' => ['columns' => ['description', 'void_reason', 'reason'], 'blind' => []],
+            'journal_lines' => ['columns' => ['debit', 'credit', 'memo'], 'blind' => []],
+            'account_balances' => ['columns' => ['debit', 'credit'], 'blind' => []],
+            'opening_balances' => ['columns' => ['debit', 'credit'], 'blind' => []],
+            'budgets' => ['columns' => ['amount'], 'blind' => []],
+            'expenditures' => ['columns' => ['items', 'amount', 'reason', 'actual_amount'], 'blind' => []],
+            'assets' => ['columns' => ['cost', 'residual', 'notes'], 'blind' => []],
+            'asset_assignments' => ['columns' => ['confirm_device', 'note'], 'blind' => []],
+            'asset_depreciations' => ['columns' => ['amount'], 'blind' => []],
+            'asset_disposals' => ['columns' => ['proceeds', 'book_value', 'note'], 'blind' => []],
         ];
     }
 

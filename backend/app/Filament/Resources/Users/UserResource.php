@@ -40,6 +40,7 @@ class UserResource extends Resource
         User::ROLE_SUPERADMIN => 'Superadmin',
         User::ROLE_ADMIN_HR => 'Admin HR',
         User::ROLE_ADMIN_PAYROLL => 'Admin Payroll',
+        User::ROLE_FINANCE => 'Keuangan',
         User::ROLE_SUPERVISOR => 'Supervisor / Atasan',
         User::ROLE_PEGAWAI => 'Pegawai (aplikasi)',
     ];
