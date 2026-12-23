@@ -142,8 +142,10 @@ jobs:
           sudo bash deploy/android-key.sh | tee key.txt
           grep -q 'NAMA: ANDROID_KEYSTORE_BASE64' key.txt
           password="$(sudo sed -n '/^ANDROID_KEYSTORE_PASSWORD$/{n;p}' /root/zguard-android/github-secrets.txt)"
-          sudo docker run --rm -v /root/zguard-android:/k eclipse-temurin:21-jre \
-            keytool -list -keystore /k/zguard-release.jks -storepass "$password" | grep -q 'PrivateKeyEntry'
+          # Tanpa pipa ke "grep -q": grep berhenti lebih dulu dan keytool gagal "broken pipe" di bawah pipefail.
+          keys="$(sudo docker run --rm -v /root/zguard-android:/k eclipse-temurin:21-jre \
+            keytool -list -keystore /k/zguard-release.jks -storepass "$password")"
+          grep -q 'PrivateKeyEntry' <<<"$keys"
 
       - name: Log bila gagal
         if: failure()
@@ -186,7 +188,10 @@ jobs:
           git check-ignore -q backend/cloudflared/config.yml || fail "Folder cloudflared harus diabaikan git"
 
           # Tidak ada port publik: 80/443 tertutup, 8080 hanya di 127.0.0.1.
-          sudo ss -Hltn | awk '{print $4}' | grep -Eq '(^|:)(80|443)$' && fail "Port 80/443 tidak boleh terbuka di mode tunnel"
+          if sudo ss -Hltn | awk '{print $4}' | grep -Eq '(^|:)(80|443)$'; then
+            sudo ss -Hltnp | grep -E ':(80|443) ' || true
+            fail "Port 80/443 tidak boleh terbuka di mode tunnel"
+          fi
           sudo ss -Hltn | awk '{print $4}' | grep -qx '127.0.0.1:8080' || fail "Port lokal 127.0.0.1:8080 tidak terbuka"
 
           # Seperti permintaan dari cloudflared: HTTPS di Cloudflare, diteruskan sebagai HTTP + X-Forwarded-Proto.
