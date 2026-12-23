@@ -12,8 +12,10 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction
 
 COPY . .
+# filament:assets menerbitkan CSS/JS panel admin (termasuk tema zguard-panel.css); tidak ada di git.
 RUN composer dump-autoload --optimize --no-dev --no-interaction \
-    && mkdir -p storage/app/public storage/app/private storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+    && mkdir -p storage/app/public storage/app/private storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && php artisan filament:assets
 
 COPY docker/php.ini $PHP_INI_DIR/conf.d/zz-zguard.ini
 COPY docker/Caddyfile docker/Caddyfile.tunnel /etc/frankenphp/

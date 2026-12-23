@@ -234,11 +234,91 @@ sudo /opt/zguard/deploy/backup.sh
 Data pribadi dan foto di dalam backup terenkripsi. Untuk memulihkannya Anda butuh **kunci enkripsi data** dari
 langkah 4 (bukan bagian dari backup). Pastikan kunci itu tersimpan di pengelola password.
 
-Backup di server ikut hilang bila VPS rusak, jadi **salin ke laptop minimal seminggu sekali**. Di PowerShell laptop:
+### 8a. Kirim salinan otomatis ke Google Drive
+
+Backup di server ikut hilang bila VPS rusak. Karena itu, sambungkan server ke Google Drive Anda sekali saja. Setelah
+itu, setiap backup harian langsung dikirim ke sana dan disimpan 30 hari.
+
+1. Di laptop Windows, unduh rclone dari situs resminya `rclone.org/downloads` (pilih *Windows, Intel/AMD 64 bit*), lalu
+   ekstrak ZIP-nya ke `C:\rclone`.
+2. Di server (langkah 3), pasang rclone dan mulai pengaturan:
+
+   ```bash
+   sudo apt install -y rclone
+   sudo rclone config
+   ```
+
+   Jawab pertanyaannya: `n` (remote baru), nama `gdrive`, jenis penyimpanan ketik `drive`, *client_id* dan
+   *client_secret* kosongkan (tekan Enter), *scope* pilih `1`, pertanyaan lain tekan Enter. Saat ditanya
+   *Use web browser to automatically authenticate?*, jawab `n`. Layar menampilkan perintah `rclone authorize "drive" "..."`.
+3. Di PowerShell laptop, jalankan perintah itu dari folder rclone:
+
+   ```powershell
+   cd C:\rclone\rclone-*
+   .\rclone.exe authorize "drive" "TEMPEL-KODE-DARI-LAYAR-SERVER"
+   ```
+
+   Browser terbuka. Masuk dengan akun Google Anda dan izinkan. PowerShell lalu menampilkan kode panjang. Salin kode
+   itu ke server pada pertanyaan *config_token*, lalu jawab `n` (bukan Shared Drive), `y` (simpan), dan `q` (keluar).
+4. Hubungkan backup Z-Guard ke Google Drive dan coba sekali:
+
+   ```bash
+   echo 'ZGUARD_BACKUP_REMOTE=gdrive:zguard-backup' | sudo tee -a /opt/zguard/backend/.env
+   sudo /opt/zguard/deploy/backup.sh
+   ```
+
+   Baris terakhir harus berbunyi `Disalin ke gdrive:zguard-backup`. Cek di Google Drive: ada folder `zguard-backup`.
+
+Bila tidak memakai Google Drive, salin manual ke laptop minimal seminggu sekali dari PowerShell:
 
 ```powershell
 scp -r root@IP_VPS:/var/backups/zguard $HOME\Documents\zguard-backup
 ```
+
+### 8b. Memulihkan dari backup
+
+Lakukan ini bila server rusak dan Anda memasang ulang di VPS baru, atau sekali sebagai uji coba **sebelum ada data
+klien** (pemulihan menimpa semua data yang ada).
+
+1. Pasang Z-Guard seperti langkah 4. Saat skrip selesai, ganti kunci di `/opt/zguard/backend/.env` dengan kunci lama
+   dari pengelola password: baris `APP_KEY=` dan `DATA_ENCRYPTION_KEY=`.
+2. Taruh dua file backup di `/var/backups/zguard` (dari Google Drive atau laptop), lalu jalankan, dengan
+   `TANGGAL` diganti bagian nama file, misalnya `2027-01-15_0625`:
+
+   ```bash
+   cd /opt/zguard/backend
+   gunzip -c /var/backups/zguard/zguard-db-TANGGAL.sql.gz | sudo docker compose exec -T mysql sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD"'
+   sudo docker run --rm --volumes-from "$(sudo docker compose ps -q app)" -v /var/backups/zguard:/backup alpine tar xzf /backup/zguard-files-TANGGAL.tgz -C /app/storage
+   sudo docker compose up -d --force-recreate
+   ```
+
+3. Buka panel pemilik dan web admin, lalu cek: login berhasil, data pegawai terbaca (NIK dan alamat tidak berupa huruf
+   acak), dan foto selfie absensi tampil. Bila data terbaca acak, kunci di langkah 1 tidak sama dengan kunci lama.
+
+## Sebelum klien pertama memakai data asli
+
+Server boleh dipasang kapan saja. Sebelum pegawai klien memasukkan data sungguhan, selesaikan daftar ini:
+
+- [ ] **Uji APK di HP Android asli**, minimal dua merek berbeda. Selama pengembangan aplikasi diuji di komputer, jadi
+  kamera dan GPS sungguhan belum pernah dicoba. Periksa:
+  - absen masuk dan absen pulang di lokasi tugas berhasil, dan selfie tampil di web admin;
+  - absen dari luar radius ditolak;
+  - absen dengan aplikasi lokasi palsu (*fake GPS*) ditolak;
+  - pengajuan izin dengan lampiran foto, lalu disetujui atasan dari HP lain;
+  - slip gaji bisa diunduh dan dibuka.
+- [ ] **Uji pemulihan backup** sekali (langkah 8b), selagi server masih kosong.
+- [ ] **Backup ke luar server** sudah tersambung (langkah 8a).
+- [ ] **Kunci enkripsi data** tersimpan di dua tempat terpisah (misalnya pengelola password dan kertas di brankas).
+- [ ] **Kebijakan privasi**: isi `ZGUARD_OPERATOR_NAME` dan `ZGUARD_OPERATOR_EMAIL` di `/opt/zguard/backend/.env`
+  dengan nama usaha dan email Anda, lalu `cd /opt/zguard/backend && sudo docker compose up -d --force-recreate`. Cek
+  `https://zguard.id/kebijakan-privasi`.
+- [ ] **Perjanjian layanan** dengan klien ditandatangani. Contohnya ada di
+  [`Template_Perjanjian_Layanan.md`](Template_Perjanjian_Layanan.md); minta notaris atau konsultan hukum meninjaunya.
+- [ ] **Uji paralel 1–2 minggu**: absensi lama tetap jalan berdampingan dengan Z-Guard, lalu hasilnya dicocokkan
+  sebelum penggajian pertama.
+
+Boleh menyusul: notifikasi *push* ke HP (Firebase, lihat `Deploy_VPS.md` bagian FCM) dan email keluar (SMTP).
+Tanpa keduanya, notifikasi tetap muncul di dalam aplikasi dan web admin.
 
 ## Menjalankan penggajian bulanan
 

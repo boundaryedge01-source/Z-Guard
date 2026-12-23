@@ -132,6 +132,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                       'Lupa password? Minta admin HRD meresetnya.',
                       style: TextStyle(color: ZColors.muted, fontSize: 13),
                     ),
+                    const SizedBox(height: 8),
+                    SelectableText(
+                      'Kebijakan privasi: ${_privacyUrl()}',
+                      style: const TextStyle(color: ZColors.muted, fontSize: 13),
+                    ),
                   ],
                 ),
               ),
@@ -168,3 +173,6 @@ class _BrandLogo extends StatelessWidget {
     );
   }
 }
+
+/// Alamat halaman kebijakan privasi di server perusahaan, diturunkan dari alamat API.
+String _privacyUrl() => '${Uri.parse(AppConfig.apiUrl).origin}/kebijakan-privasi';

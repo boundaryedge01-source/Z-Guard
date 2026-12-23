@@ -90,6 +90,12 @@ jobs:
           app_get zeta.zguard.test /api/v1/branding | tee /dev/stderr | grep -q 'Zeta Karya' || fail "API branding perusahaan tidak menjawab"
           app_get zguard.test /owner/login | grep -q '200' || fail "Panel pemilik tidak terbuka"
           app_get zeta.zguard.test /admin/login | grep -q '200' || fail "Web admin perusahaan tidak terbuka"
+          # CSS/JS panel harus ikut di image (tidak disimpan di git), termasuk tema Z-Guard.
+          for asset in public/css/filament/filament/app.css public/js/filament/filament/app.js public/css/app/zguard-panel.css; do
+            compose exec -T app test -s "$asset" || fail "Aset panel $asset tidak ada di image produksi"
+          done
+          compose exec -T app grep -q 'zg-privacy-link' public/css/app/zguard-panel.css || fail "Tema panel di image sudah usang"
+          app_get zeta.zguard.test /kebijakan-privasi | grep -q 'Kebijakan privasi' || fail "Halaman kebijakan privasi tidak terbuka"
           # Perintah di panduan pemula: "docker compose" tanpa -f (COMPOSE_FILE di .env).
           (cd backend && sudo docker compose exec -T app php artisan zguard:reset-password zeta pemilik@zguard.test) \
             | grep -q 'Password baru' || fail "zguard:reset-password lewat docker compose biasa gagal"

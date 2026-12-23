@@ -21,6 +21,14 @@ return [
         'previous_keys' => array_values(array_filter(array_map('trim', explode(',', (string) env('DATA_ENCRYPTION_PREVIOUS_KEYS', ''))))),
     ],
 
+    /*
+    | Pengelola layanan (penyewa server), ditampilkan di halaman /kebijakan-privasi.
+    */
+    'operator' => [
+        'name' => env('ZGUARD_OPERATOR_NAME', 'Pengelola Z-Guard'),
+        'email' => env('ZGUARD_OPERATOR_EMAIL'),
+    ],
+
     'security' => [
         // Wajib 2FA (TOTP) untuk semua akun web admin dan panel pemilik.
         'require_mfa' => (bool) env('REQUIRE_MFA', true),

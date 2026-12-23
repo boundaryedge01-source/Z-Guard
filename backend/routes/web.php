@@ -6,6 +6,9 @@ use Illuminate\Support\Facades\Route;
 // Pemeriksaan domain untuk sertifikat HTTPS otomatis (Caddy on-demand TLS), lihat docker/Caddyfile.
 Route::get('/_tls/allowed', TlsDomainCheckController::class)->name('tls.allowed');
 
+// Kebijakan privasi: publik, sama di domain pusat dan semua domain perusahaan.
+Route::view('/kebijakan-privasi', 'legal.privacy')->name('privacy');
+
 /*
 | Route domain pusat (pemilik SaaS). Dibatasi per domain pusat agar tidak bentrok dengan route tenant.
 */

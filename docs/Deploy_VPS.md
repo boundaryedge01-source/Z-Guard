@@ -201,13 +201,15 @@ Migrasi baru otomatis dijalankan untuk database pusat dan semua perusahaan.
 
 ## 10. Cadangan (backup)
 
-Jalankan harian (misalnya lewat `crontab -e`), lalu salin hasilnya ke luar VPS (object storage / komputer lain):
+Bila memasang dengan `deploy/install.sh`, backup harian sudah otomatis lewat `deploy/backup.sh` (termasuk salinan ke
+Google Drive bila `ZGUARD_BACKUP_REMOTE` diisi); cara memulihkannya ada di `Panduan_Deploy_Pemula.md` langkah 8b.
+Untuk pemasangan manual, jalankan harian (misalnya lewat `crontab -e`), lalu salin hasilnya ke luar VPS:
 
 ```bash
 cd ~/Z-Guard/backend
 mkdir -p ~/backup
-# Semua database (pusat + semua perusahaan)
-docker compose -f compose.production.yaml exec -T mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --all-databases --single-transaction' | gzip > ~/backup/db-$(date +%F).sql.gz
+# Database pusat dan semua perusahaan (tanpa skema sistem mysql, agar user database server baru tidak tertimpa)
+docker compose -f compose.production.yaml exec -T mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --databases $(mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -N -e "SHOW DATABASES" | grep -Ev "^(mysql|sys|information_schema|performance_schema)$")' | gzip > ~/backup/db-$(date +%F).sql.gz
 # File (selfie, foto pegawai, logo)
 docker run --rm -v zguard_storage:/data -v ~/backup:/backup alpine tar czf /backup/storage-$(date +%F).tgz -C /data .
 ```

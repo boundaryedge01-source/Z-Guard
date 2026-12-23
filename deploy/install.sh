@@ -299,6 +299,7 @@ else
         -e "s|^APP_URL=.*|APP_URL=https://$DOMAIN|" \
         -e "s|^CENTRAL_DOMAINS=.*|CENTRAL_DOMAINS=$DOMAIN|" \
         -e "s|^ACME_EMAIL=.*|ACME_EMAIL=$LE_EMAIL|" \
+        -e "s|^ZGUARD_OPERATOR_EMAIL=.*|ZGUARD_OPERATOR_EMAIL=$LE_EMAIL|" \
         -e "s|^DB_PASSWORD=.*|DB_PASSWORD=$(random_password 32)|" \
         -e "s|^DB_ROOT_PASSWORD=.*|DB_ROOT_PASSWORD=$(random_password 32)|" \
         -e "s|^MAIL_FROM_ADDRESS=.*|MAIL_FROM_ADDRESS=\"no-reply@$DOMAIN\"|" \

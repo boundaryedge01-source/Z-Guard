@@ -174,3 +174,20 @@
         animation-duration: 0.01ms !important;
     }
 }
+
+/* ---------- Tautan kebijakan privasi di halaman login ---------- */
+.zg-privacy-link {
+    margin-top: 0.5rem;
+    text-align: center;
+    font-size: 0.875rem;
+}
+
+.zg-privacy-link a {
+    color: var(--zg-muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.zg-privacy-link a:hover {
+    color: var(--primary-700);
+}
