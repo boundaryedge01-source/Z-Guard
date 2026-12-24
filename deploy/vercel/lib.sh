@@ -40,14 +40,14 @@ read_isian() {
         if [[ "$val" =~ ^\"(.*)\"$ ]] || [[ "$val" =~ ^\'(.*)\'$ ]]; then
             val="${BASH_REMATCH[1]}"
         fi
-        case "$key" in *PASSWORD* | *SECRET* | *_KEY | *EMAIL* | DB_USERNAME | DB_HOST) mask "$val" ;; esac
+        case "$key" in *PASSWORD* | *SECRET* | *_KEY | *EMAIL* | *DB_HOST) mask "$val" ;; esac
         ISI[$key]="$val"
     done <<< "$text"
 }
 
 need_secrets() {
-    [ -n "${VERCEL_TOKEN:-}" ] || fail "Secret VERCEL_TOKEN belum diisi. Lihat docs/Panduan_Vercel.md bagian 4."
-    [ -n "${ALTERA_ENV:-}" ] || fail "Secret ALTERA_ENV belum diisi. Lihat docs/Panduan_Vercel.md bagian 4."
+    [ -n "${VERCEL_TOKEN:-}" ] || fail "Secret VERCEL_TOKEN belum diisi. Lihat docs/Panduan_Vercel.md bagian 3."
+    [ -n "${ALTERA_ENV:-}" ] || fail "Secret ALTERA_ENV belum diisi. Lihat docs/Panduan_Vercel.md bagian 3."
     read_isian "$ALTERA_ENV"
     NAMA="${ISI[ALTERA_NAMA]:-}"
     [[ "$NAMA" =~ ^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$ ]] \

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Menyiapkan ALTERA di Vercel dari isian ALTERA_ENV: proyek, variabel, dua alamat .vercel.app,
-# database TiDB (pusat + PT. Zeta Karya CIGS + data contoh), dan akun pemilik.
-# Dijalankan workflow "Vercel: siapkan". Aman diulang: yang sudah ada tidak dibuat ulang.
+# database Supabase Postgres (pusat + PT. Zeta Karya CIGS + data contoh), dan akun pemilik.
+# Dijalankan workflow "Deploy Vercel". Aman diulang: yang sudah ada tidak dibuat ulang.
 set -euo pipefail
 # shellcheck source=deploy/vercel/lib.sh
 source "$(dirname "$0")/lib.sh"
 
 need_secrets
 for key in ZGUARD_OPERATOR_NAME ZGUARD_OPERATOR_EMAIL ALTERA_OWNER_PASSWORD ALTERA_ADMIN_EMAIL ALTERA_ADMIN_PASSWORD \
-    DB_HOST DB_PORT DB_USERNAME DB_PASSWORD SUPABASE_PROJECT_REF SUPABASE_S3_REGION SUPABASE_S3_KEY SUPABASE_S3_SECRET; do
+    SUPABASE_PROJECT_REF SUPABASE_DB_HOST SUPABASE_DB_PASSWORD SUPABASE_S3_REGION SUPABASE_S3_KEY SUPABASE_S3_SECRET; do
     [ -n "${ISI[$key]:-}" ] || fail "$key di ALTERA_ENV masih kosong."
 done
 for key in ALTERA_OWNER_PASSWORD ALTERA_ADMIN_PASSWORD; do
@@ -19,8 +19,10 @@ for key in ZGUARD_OPERATOR_EMAIL ALTERA_ADMIN_EMAIL; do
 done
 [[ "${ISI[SUPABASE_PROJECT_REF]}" =~ ^[a-z0-9]{10,40}$ ]] \
     || fail "SUPABASE_PROJECT_REF hanya huruf kecil dan angka (Project ID di Supabase, bukan alamat lengkap)."
+[[ "${ISI[SUPABASE_DB_HOST]}" =~ ^[a-z0-9.-]+\.pooler\.supabase\.com$ ]] \
+    || fail "SUPABASE_DB_HOST harus nama host Session pooler saja, mis. aws-0-ap-southeast-1.pooler.supabase.com (tanpa postgresql:// dan tanpa password)."
 
-# *_OVERRIDE hanya untuk uji lokal (server S3 tiruan).
+# *_OVERRIDE hanya untuk uji lokal (server S3 dan PostgreSQL tiruan).
 SUPABASE_URL="${SUPABASE_URL_OVERRIDE:-https://${ISI[SUPABASE_PROJECT_REF]}.supabase.co}"
 
 # ---------------------------------------------------------------------------------------------
@@ -32,11 +34,14 @@ while IFS= read -r line; do
     OUT[${line%%=*}]="${line#*=}"
 done < "$ROOT/deploy/vercel/tetap.env"
 
-for key in ZGUARD_OPERATOR_NAME ZGUARD_OPERATOR_EMAIL DB_HOST DB_PORT DB_USERNAME DB_PASSWORD SUPABASE_S3_REGION \
-    SUPABASE_S3_KEY SUPABASE_S3_SECRET; do
+for key in ZGUARD_OPERATOR_NAME ZGUARD_OPERATOR_EMAIL SUPABASE_S3_REGION SUPABASE_S3_KEY SUPABASE_S3_SECRET; do
     OUT[$key]="${ISI[$key]}"
 done
-[ -n "${ISI[DB_DATABASE]:-}" ] && OUT[DB_DATABASE]="${ISI[DB_DATABASE]}"
+# Session pooler Supabase: pengguna "postgres.<project-ref>", port 5432, database "postgres".
+OUT[DB_HOST]="${SUPABASE_DB_HOST_OVERRIDE:-${ISI[SUPABASE_DB_HOST]}}"
+OUT[DB_PORT]="${SUPABASE_DB_PORT_OVERRIDE:-5432}"
+OUT[DB_USERNAME]="postgres.${ISI[SUPABASE_PROJECT_REF]}"
+OUT[DB_PASSWORD]="${ISI[SUPABASE_DB_PASSWORD]}"
 OUT[APP_URL]="https://$PUSAT"
 OUT[CENTRAL_DOMAINS]="$PUSAT"
 OUT[SUPABASE_S3_ENDPOINT]="${SUPABASE_S3_ENDPOINT_OVERRIDE:-$SUPABASE_URL/storage/v1/s3}"
@@ -137,19 +142,16 @@ for key in "${!OUT[@]}"; do
         printf '%s="%s"\n' "$key" "$val" >> "$ENV_FILE"
     fi
 done
-# TiDB Cloud wajib TLS: bundel CA runner Ubuntu. Di Vercel, api/index.php memilih lokasinya sendiri.
-CA_FILE="${CA_FILE:-/etc/ssl/certs/ca-certificates.crt}"
-[ -f "$CA_FILE" ] && echo "MYSQL_ATTR_SSL_CA=$CA_FILE" >> "$ENV_FILE"
 
 cd "$BACKEND"
+# Tabel pusat di schema sendiri (bukan "public", yang diekspos Data API Supabase).
 # shellcheck disable=SC2016 # kode PHP, bukan variabel shell
 DB_HOST="${OUT[DB_HOST]}" DB_PORT="${OUT[DB_PORT]}" DB_USERNAME="${OUT[DB_USERNAME]}" DB_PASSWORD="${OUT[DB_PASSWORD]}" \
-    DB_DATABASE="${OUT[DB_DATABASE]}" CA="$CA_FILE" php -r '
-    $ca = getenv("CA");
-    $opts = is_file($ca) ? [PDO::MYSQL_ATTR_SSL_CA => $ca] : [];
-    $pdo = new PDO("mysql:host=".getenv("DB_HOST").";port=".getenv("DB_PORT"), getenv("DB_USERNAME"), getenv("DB_PASSWORD"), $opts);
-    $pdo->exec("CREATE DATABASE IF NOT EXISTS `".str_replace("`", "", getenv("DB_DATABASE"))."`");
-' || fail "Tidak bisa terhubung ke TiDB. Periksa DB_HOST, DB_USERNAME, dan DB_PASSWORD."
+    DB_DATABASE="${OUT[DB_DATABASE]}" DB_SCHEMA="${OUT[DB_SCHEMA]}" DB_SSLMODE="${OUT[DB_SSLMODE]}" php -r '
+    $dsn = sprintf("pgsql:host=%s;port=%s;dbname=%s;sslmode=%s", getenv("DB_HOST"), getenv("DB_PORT"), getenv("DB_DATABASE"), getenv("DB_SSLMODE"));
+    $pdo = new PDO($dsn, getenv("DB_USERNAME"), getenv("DB_PASSWORD"), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $pdo->exec("CREATE SCHEMA IF NOT EXISTS \"".str_replace("\"", "", getenv("DB_SCHEMA"))."\"");
+' || fail "Tidak bisa terhubung ke database Supabase. Periksa SUPABASE_DB_HOST, SUPABASE_DB_PASSWORD, dan SUPABASE_PROJECT_REF."
 
 php artisan migrate --force --no-interaction
 tenant_exists="$(php artisan tinker --execute 'echo App\Models\Tenant::query()->whereKey("zeta")->exists() ? "ya" : "tidak";' | tail -n 1)"

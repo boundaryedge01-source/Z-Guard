@@ -61,7 +61,7 @@ it('registers a new company with its own database, seed data and superadmin', fu
         ->and($tenant->primaryColor())->toBe('#B91C1C')
         ->and($tenant->max_employees)->toBe(50)
         ->and($tenant->domains->pluck('domain')->all())->toBe(['acme'])
-        ->and(file_exists(database_path($tenant->database()->getName())))->toBeTrue();
+        ->and($tenant->database()->manager()->databaseExists($tenant->database()->getName()))->toBeTrue();
 
     $tenant->run(function (): void {
         $admin = User::query()->where('email', 'admin@acme.test')->firstOrFail();

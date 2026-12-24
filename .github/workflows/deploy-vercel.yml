@@ -1,4 +1,4 @@
-# Memasang ALTERA di Vercel (web) + TiDB Cloud (database) + Supabase (file), lalu memperbaruinya setiap ada
+# Memasang ALTERA di Vercel (web) + Supabase (database Postgres dan file), lalu memperbaruinya setiap ada
 # perubahan backend. Butuh dua secret: VERCEL_TOKEN dan ALTERA_ENV. Panduan: docs/Panduan_Vercel.md
 # Pertama kali: GitHub → tab Actions → "Deploy Vercel" → Run workflow. Aman dijalankan ulang kapan saja.
 name: Deploy Vercel
@@ -45,7 +45,7 @@ jobs:
         if: steps.secret.outputs.siap == '1'
         with:
           php-version: "8.3"
-          extensions: pdo_mysql, intl, bcmath, zip
+          extensions: pdo_pgsql, pdo_mysql, intl, bcmath, zip
           tools: composer
           coverage: none
 

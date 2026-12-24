@@ -95,8 +95,12 @@ return [
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
-            'search_path' => 'public',
+            // Di Vercel (Supabase Postgres) tabel pusat ada di schema "altera", bukan "public" yang diekspos Data API.
+            'search_path' => env('DB_SCHEMA', 'public'),
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'options' => extension_loaded('pdo_pgsql') ? array_filter([
+                PDO::ATTR_EMULATE_PREPARES => (bool) env('DB_EMULATE_PREPARES', false) ?: null,
+            ]) : [],
         ],
 
         'sqlsrv' => [

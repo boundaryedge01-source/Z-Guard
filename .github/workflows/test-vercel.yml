@@ -1,4 +1,4 @@
-# Uji skrip deploy Vercel tanpa akun sungguhan: TiDB (TLS wajib) dan S3 di Docker, API/CLI Vercel tiruan,
+# Uji skrip deploy Vercel tanpa akun sungguhan: PostgreSQL (TLS wajib) dan S3 di Docker, API/CLI Vercel tiruan,
 # build asli di amazonlinux:2023, lalu hasil build dijalankan dengan PHP runtime Vercel.
 name: Uji Vercel
 
@@ -14,6 +14,10 @@ on:
       - backend/config/filesystems.php
       - backend/config/tenancy.php
       - backend/config/zguard.php
+      - backend/config/database.php
+      - backend/app/**
+      - backend/database/**
+      - backend/tests/**
       - backend/app/Support/Storage/**
       - backend/app/Http/Controllers/DailyCronController.php
       - .github/workflows/test-vercel.yml
@@ -34,7 +38,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.3"
-          extensions: pdo_mysql, intl, bcmath, zip
+          extensions: pdo_pgsql, pdo_mysql, intl, bcmath, zip
           tools: composer
           coverage: none
 
@@ -49,3 +53,44 @@ jobs:
 
       - name: Uji siapkan.sh dan deploy.sh
         run: bash deploy/vercel/uji/jalankan.sh
+
+  # Semua tes backend juga dijalankan di PostgreSQL (mode Vercel/Supabase: satu schema per perusahaan).
+  backend-postgres:
+    name: Tes backend di PostgreSQL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_DATABASE: postgres
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_pgsql, pdo_sqlite, intl, bcmath, zip, gd
+          tools: composer
+          coverage: none
+
+      - name: Pasang paket PHP
+        run: composer install --working-dir=backend --no-interaction --prefer-dist --no-progress
+
+      - name: Tes backend
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          php artisan test --compact

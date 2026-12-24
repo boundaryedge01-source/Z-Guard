@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2016 # kode PHP dan password berisi $ sengaja dalam kutip tunggal
-# Uji menyeluruh skrip Vercel tanpa akun sungguhan: TiDB (wajib TLS) dan server S3 di Docker, API dan CLI
+# Uji menyeluruh skrip Vercel tanpa akun sungguhan: PostgreSQL (wajib TLS, seperti Supabase) dan server S3 di
+# Docker, API dan CLI
 # Vercel tiruan, lalu siapkan.sh (dua kali), deploy.sh (build asli di amazonlinux:2023), dan hasil build
 # dinyalakan dengan PHP runtime Vercel. Dipakai workflow "Uji Vercel"; butuh php, composer, node + vercel,
 # python3, openssl, curl, dan docker.
@@ -23,40 +24,33 @@ cek() {
 }
 
 cleanup() {
-    docker rm -f altera-uji-tidb altera-uji-s3 altera-uji-php >/dev/null 2>&1 || true
+    docker rm -f altera-uji-pg altera-uji-s3 altera-uji-php >/dev/null 2>&1 || true
     [ -n "${API_PID:-}" ] && kill "$API_PID" 2>/dev/null || true
 }
 trap cleanup EXIT
 
-say "TiDB dengan TLS wajib (seperti TiDB Cloud)"
+say "PostgreSQL dengan TLS wajib (seperti Supabase)"
+PG_PORT=54322
 (
     cd "$WORK/tls"
-    openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.pem -days 2 -subj "/CN=Uji CA" 2>/dev/null
-    openssl req -newkey rsa:2048 -nodes -keyout server.key -out server.csr -subj "/CN=127.0.0.1" 2>/dev/null
-    printf 'subjectAltName=IP:127.0.0.1,DNS:localhost\n' > ext.cnf
-    openssl x509 -req -in server.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out server.pem -days 2 \
-        -extfile ext.cnf 2>/dev/null
-    printf '[security]\nssl-ca = "/tls/ca.pem"\nssl-cert = "/tls/server.pem"\nssl-key = "/tls/server.key"\n' > tidb.toml
+    openssl req -x509 -newkey rsa:2048 -nodes -keyout server.key -out server.pem -days 2 -subj "/CN=localhost" 2>/dev/null
+    printf 'local all all trust\nhostssl all all 0.0.0.0/0 scram-sha-256\nhostnossl all all 0.0.0.0/0 reject\n' > pg_hba.conf
     chmod 644 ./*
 )
-docker run -d --name altera-uji-tidb -p 127.0.0.1:4000:4000 -v "$WORK/tls:/tls:ro" pingcap/tidb:v8.5.1 \
-    --config=/tls/tidb.toml >/dev/null
-sql() {
-    CA="$WORK/tls/ca.pem" PW="${2:-}" php -r '
-        $pdo = new PDO("mysql:host=127.0.0.1;port=4000", "root", getenv("PW"), [PDO::MYSQL_ATTR_SSL_CA => getenv("CA")]);
-        $pdo->exec($argv[1]);' "$1"
+docker run -d --name altera-uji-pg -p "127.0.0.1:$PG_PORT:5432" -e POSTGRES_PASSWORD=superuji -v "$WORK/tls:/tls:ro" \
+    postgres:17 bash -c 'install -o postgres -m 600 /tls/server.key /tls/server.pem /var/lib/postgresql/ &&
+        exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/var/lib/postgresql/server.pem \
+            -c ssl_key_file=/var/lib/postgresql/server.key -c hba_file=/tls/pg_hba.conf' >/dev/null
+for _ in $(seq 1 60); do docker exec altera-uji-pg pg_isready -U postgres -q 2>/dev/null && break; sleep 1; done
+sleep 2
+# Seperti Supabase: pengguna "postgres.<project-ref>" bukan superuser, hanya boleh membuat schema.
+docker exec altera-uji-pg psql -q -U postgres -c "CREATE ROLE \"postgres.abcdefghijklmnop\" LOGIN PASSWORD 'RahasiaDb123'" \
+    -c "GRANT CREATE ON DATABASE postgres TO \"postgres.abcdefghijklmnop\""
+pg_konek() {
+    php -r 'new PDO("pgsql:host=127.0.0.1;port='"$PG_PORT"';dbname=postgres;sslmode=".$argv[1], "postgres.abcdefghijklmnop", "RahasiaDb123");' "$1" 2>/dev/null
 }
-for _ in $(seq 1 60); do sql "SELECT 1" 2>/dev/null && break; sleep 2; done
-sql "ALTER USER root IDENTIFIED BY 'RahasiaDb123'"
-sql "SET GLOBAL require_secure_transport = ON" RahasiaDb123
-tanpa_tls_ditolak() {
-    # TiDB menyegarkan variabel global secara berkala: tunggu sampai aturannya berlaku.
-    for _ in $(seq 1 30); do
-        php -r 'new PDO("mysql:host=127.0.0.1;port=4000", "root", "RahasiaDb123");' 2>/dev/null || return 0
-        sleep 1
-    done
-    return 1
-}
+cek "koneksi dengan TLS diterima" pg_konek require
+tanpa_tls_ditolak() { ! pg_konek disable; }
 cek "koneksi tanpa TLS ditolak" tanpa_tls_ditolak
 
 say "Server S3 (pengganti Supabase Storage)"
@@ -77,18 +71,16 @@ ZGUARD_OPERATOR_EMAIL=pemilik@contoh.id
 ALTERA_OWNER_PASSWORD=RahasiaPemilik123
 ALTERA_ADMIN_EMAIL=admin@zetakarya.co.id
 ALTERA_ADMIN_PASSWORD='Rahasia$Admin123'
-DB_HOST=127.0.0.1
-DB_PORT=4000
-DB_USERNAME=root
-DB_PASSWORD=RahasiaDb123
 SUPABASE_PROJECT_REF=abcdefghijklmnop
+SUPABASE_DB_HOST=aws-0-ap-southeast-1.pooler.supabase.com
+SUPABASE_DB_PASSWORD=RahasiaDb123
 SUPABASE_S3_REGION=us-east-1
 SUPABASE_S3_KEY=kunciuji
 SUPABASE_S3_SECRET=rahasiauji
 EOF
 )"
 export ALTERA_ENV VERCEL_TOKEN="$TOKEN" VERCEL_API="http://127.0.0.1:$API_PORT" VERCEL_BIN="$UJI/vercel_tiruan.sh"
-export CA_FILE="$WORK/tls/ca.pem" SUPABASE_URL_OVERRIDE=http://127.0.0.1:9000 SUPABASE_S3_ENDPOINT_OVERRIDE=http://127.0.0.1:9000
+export SUPABASE_DB_HOST_OVERRIDE=127.0.0.1 SUPABASE_DB_PORT_OVERRIDE="$PG_PORT" SUPABASE_URL_OVERRIDE=http://127.0.0.1:9000 SUPABASE_S3_ENDPOINT_OVERRIDE=http://127.0.0.1:9000
 export RUNNER_TEMP="$WORK/runner" GITHUB_ACTIONS="${GITHUB_ACTIONS:-true}"
 env_vercel() { curl -fsS "$VERCEL_API/_env/altera-uji"; }
 val() { python3 -c 'import json, sys; print(json.load(sys.stdin)[sys.argv[1]])' "$1"; }
@@ -104,6 +96,10 @@ bersih() {
         -e pemilik@contoh.id -e "$key1"
 }
 cek "log tidak memuat password, email, atau kunci" bersih "$WORK/siapkan1.log"
+tabel() { docker exec altera-uji-pg psql -tAq -U postgres -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = '$1'"; }
+cek "tidak ada tabel di schema public (diekspos Data API Supabase)" test "$(tabel public)" = 0
+cek "tabel pusat di schema altera" test "$(tabel altera)" -gt 0
+cek "tabel perusahaan di schema tenant_zeta" test "$(tabel tenant_zeta)" -gt 0
 cek "nama dengan tanda petik tersimpan utuh" test "$(env_vercel | val ZGUARD_OPERATOR_NAME)" = "Budi O'Neil"
 
 say "siapkan.sh (diulang: tidak boleh mengganti kunci atau data)"
@@ -148,7 +144,7 @@ if ($uri !== '/index.php' && is_file($file = '/var/task/user/public'.$uri)) {
 require '/var/task/user/api/index.php';
 PHP
 docker run -d --name altera-uji-php --network host --read-only --tmpfs /tmp --env-file "$WORK/vercel.env" \
-    -e LD_LIBRARY_PATH=/var/task/lib -v "$WORK/tls/ca.pem:/etc/pki/tls/certs/ca-bundle.crt:ro" \
+    -e LD_LIBRARY_PATH=/var/task/lib \
     -v "$LIBPHP/php:/var/task/php:ro" -v "$LIBPHP/lib:/var/task/lib:ro" -v "$ROOT/backend:/var/task/user:ro" \
     -v "$WORK/router.php:/var/task/router.php:ro" -w /var/task amazonlinux:2023 \
     php/php -c php/php.ini -S 127.0.0.1:8300 router.php >/dev/null
