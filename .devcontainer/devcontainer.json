@@ -1,7 +1,7 @@
 {
-  // Demo Z-Guard di GitHub Codespaces (gratis, lewat browser). Panduan: docs/Demo_Codespaces.md
+  // Demo ALTERA di GitHub Codespaces (gratis, lewat browser). Panduan: docs/Demo_Codespaces.md
   // Saat codespace menyala, deploy/codespaces-demo.sh membangun server, mengisi data contoh, dan membuka link publik.
-  "name": "Z-Guard demo",
+  "name": "ALTERA demo",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:2": {},

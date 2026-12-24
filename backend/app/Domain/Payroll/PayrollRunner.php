@@ -174,7 +174,7 @@ class PayrollRunner
         $ytd = $this->yearToDate($employee, $period);
 
         // Pasal 17 akhir tahun butuh slip bulan-bulan sebelumnya. Bila belum ada di sistem (mis. baru mulai
-        // memakai Z-Guard), PPh 21 hanya dari bulan yang tercatat dan bisa kurang potong.
+        // memakai ALTERA), PPh 21 hanya dari bulan yang tercatat dan bisa kurang potong.
         $firstMonth = $employee->join_date !== null && $employee->join_date->year === $period->year ? $employee->join_date->month : 1;
         $expectedMonths = max(0, $period->month - $firstMonth);
         if ($isFinalMonth && $ytd['months'] < $expectedMonths) {

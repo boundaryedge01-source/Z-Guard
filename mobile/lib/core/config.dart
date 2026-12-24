@@ -1,6 +1,6 @@
 /// Konfigurasi build per perusahaan (white label). Biasanya diisi oleh `tool/build_tenant.dart`
 /// dari `tenants/<kode>/tenant.json`, atau manual, misalnya:
-/// `flutter build apk --dart-define=API_URL=https://acme.zguard.id/api/v1 --dart-define=APP_NAME="Acme Guard"`
+/// `flutter build apk --dart-define=API_URL=https://acme.altera.id/api/v1 --dart-define=APP_NAME="Acme Guard"`
 class AppConfig {
   const AppConfig._();
 
@@ -8,7 +8,7 @@ class AppConfig {
   /// (tenant demo: `demo.localhost`, lihat README backend).
   static const String apiUrl = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:8000/api/v1');
 
-  static const String appName = String.fromEnvironment('APP_NAME', defaultValue: 'Z-Guard');
+  static const String appName = String.fromEnvironment('APP_NAME', defaultValue: 'ALTERA');
 
   static const String companyName = String.fromEnvironment('COMPANY_NAME', defaultValue: 'PT. Zeta Karya CIGS');
 

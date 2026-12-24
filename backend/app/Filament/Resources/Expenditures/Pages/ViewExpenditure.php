@@ -63,7 +63,7 @@ class ViewExpenditure extends ViewRequest
                         ->directory('expenditures/receipts/'.now()->format('Y/m'))
                         ->visibility('private')
                         ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
-                        ->maxSize(5120)
+                        ->maxSize(config('zguard.max_upload_kb'))
                         ->previewable(false),
                 ])
                 ->action(function (array $data, Action $action): void {

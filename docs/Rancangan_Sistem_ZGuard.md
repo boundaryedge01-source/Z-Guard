@@ -1,9 +1,9 @@
-# Rancangan Sistem Z-Guard — Workforce & Remote Monitoring System
+# Rancangan Sistem ALTERA — Workforce & Remote Monitoring System
 
 **Versi:** 0.1 (draft untuk review) · **Tanggal:** 9 Desember 2026
-**Klien:** Z-Guard / PT. Zeta Karya CIGS
+**Klien:** ALTERA / PT. Zeta Karya CIGS
 **Platform:** Web Admin (Laravel) + Aplikasi Mobile Karyawan (Flutter, Android & iOS)
-**Sumber referensi:** Buku Panduan Aplikasi Z-Guard (14 hal.) dan Presentasi Aplikasi Z-Guard (29 slide)
+**Sumber referensi:** Buku Panduan Aplikasi ALTERA (14 hal.) dan Presentasi Aplikasi ALTERA (29 slide)
 
 ---
 
@@ -17,19 +17,19 @@
 7. Keamanan & Aturan Bisnis
 8. Kebutuhan Non-Fungsional
 9. Roadmap Pengerjaan
-10. Pertanyaan Terbuka untuk Z-Guard
+10. Pertanyaan Terbuka untuk ALTERA
 
 ---
 
 ## 1. Ringkasan & Tujuan
 
-Z-Guard adalah aplikasi manajemen SDM untuk **Badan Usaha Jasa Pengamanan (BUJP) dan outsourcing SDM**.
+ALTERA adalah aplikasi manajemen SDM untuk **Badan Usaha Jasa Pengamanan (BUJP) dan outsourcing SDM**.
 Admin mengelola karyawan, absensi, patroli, aktivitas, approval, dan penggajian dari web. Karyawan di
 lapangan melakukan absensi, patroli, dan pelaporan dari HP. Semuanya tercatat **realtime**.
 
 ### Masalah yang diselesaikan
 
-| Cara lama | Masalah | Solusi Z-Guard |
+| Cara lama | Masalah | Solusi ALTERA |
 |---|---|---|
 | Absen mesin finger / kertas | Titip absen, mesin rusak, biaya kumpul data, sulit dikontrol | Absen **selfie + GPS radius** dari HP, realtime |
 | Patroli dengan buku/ceklis manual | Waktu & lokasi rawan dicurangi, tidak bisa dipantau langsung | **Scan QR checkpoint** + foto + koordinat + catatan |
@@ -38,7 +38,7 @@ lapangan melakukan absensi, patroli, dan pelaporan dari HP. Semuanya tercatat **
 | Slip gaji cetak | Biaya & distribusi | Slip gaji digital di aplikasi setiap bulan |
 
 ### Tujuan versi pertama
-Membangun ulang seluruh fitur Z-Guard yang ada di dokumen referensi (web + mobile), dengan fondasi yang
+Membangun ulang seluruh fitur ALTERA yang ada di dokumen referensi (web + mobile), dengan fondasi yang
 siap dikembangkan menjadi sistem **all-in-one** (keuangan, invoice klien, aset, CRM) di fase berikutnya.
 
 ---
@@ -225,7 +225,7 @@ Format ekspor: **PDF dan Excel**.
 - Feed realtime absensi/patroli/aktivitas.
 - Panel SOS aktif + tombol tindak lanjut; kirim atensi.
 
-### 3.3 Penggajian otomatis & approval berlapis (keputusan Z-Guard)
+### 3.3 Penggajian otomatis & approval berlapis (keputusan ALTERA)
 
 Gaji dihitung otomatis oleh sistem dari absensi, izin, lembur, dan kasbon. Setiap pengajuan melewati
 rantai approval yang diatur admin per jenis pengajuan dan divisi.
@@ -537,7 +537,7 @@ app/
 | WhatsApp | url_launcher (wa.me/<nomor atasan>) |
 
 Struktur folder: `lib/features/<fitur>/{data,domain,presentation}`, `lib/core/{api,theme,router,utils}`.
-Desain UI mengikuti tampilan Z-Guard sekarang (kartu putih, gradasi biru-ungu, ikon menu besar).
+Desain UI mengikuti tampilan ALTERA sekarang (kartu putih, gradasi biru-ungu, ikon menu besar).
 
 ---
 
@@ -598,7 +598,7 @@ Desain UI mengikuti tampilan Z-Guard sekarang (kartu putih, gradasi biru-ungu, i
 
 ---
 
-## 10. Pertanyaan Terbuka untuk Z-Guard
+## 10. Pertanyaan Terbuka untuk ALTERA
 
 Sudah dijawab:
 - [x] Gaji dihitung otomatis oleh sistem.

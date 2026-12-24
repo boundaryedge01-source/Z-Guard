@@ -1,7 +1,7 @@
 {
   "company_name": "PT. Zeta Karya CIGS",
-  "app_name": "Z-Guard",
-  "application_id": "id.co.zetakarya.zguard",
-  "api_url": "https://zeta.zguard.id/api/v1",
-  "primary_color": "#4F46E5"
+  "app_name": "ALTERA",
+  "application_id": "id.co.zetakarya.altera",
+  "api_url": "https://zeta.altera.id/api/v1",
+  "primary_color": "#1F3A5F"
 }

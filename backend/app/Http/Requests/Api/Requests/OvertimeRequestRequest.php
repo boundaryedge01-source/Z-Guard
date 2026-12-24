@@ -18,7 +18,7 @@ class OvertimeRequestRequest extends FormRequest
             'end_time' => ['required', 'date_format:H:i'],
             'day_type' => ['nullable', 'in:workday,rest_day,holiday'],
             'reason' => ['required', 'string', 'max:1000'],
-            'attachment' => ['nullable', ...RequestAttachmentService::RULES],
+            'attachment' => ['nullable', ...RequestAttachmentService::rules()],
         ];
     }
 

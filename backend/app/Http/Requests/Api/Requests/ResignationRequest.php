@@ -15,7 +15,7 @@ class ResignationRequest extends FormRequest
         return [
             'last_working_date' => ['required', 'date_format:Y-m-d'],
             'reason' => ['required', 'string', 'max:2000'],
-            'attachment' => ['nullable', ...RequestAttachmentService::RULES],
+            'attachment' => ['nullable', ...RequestAttachmentService::rules()],
         ];
     }
 

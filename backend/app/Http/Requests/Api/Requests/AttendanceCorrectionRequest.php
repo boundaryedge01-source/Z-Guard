@@ -19,7 +19,7 @@ class AttendanceCorrectionRequest extends FormRequest
             'requested_check_in' => ['nullable', 'date_format:H:i'],
             'requested_check_out' => ['nullable', 'date_format:H:i'],
             'reason' => ['required', 'string', 'max:1000'],
-            'attachment' => ['nullable', ...RequestAttachmentService::RULES],
+            'attachment' => ['nullable', ...RequestAttachmentService::rules()],
         ];
     }
 

@@ -115,7 +115,9 @@ return [
          *
          * See https://tenancyforlaravel.com/docs/v3/tenancy-bootstrappers/#filesystem-tenancy-boostrapper
          */
-        'root_override' => [
+        'root_override' => env('ZGUARD_STORAGE', 'local') === 'supabase' ? [
+            // Penyimpanan S3: folder app/tenant_<id> di bucket (akar disk + akhiran tenant).
+        ] : [
             // Disks whose roots should be overridden after storage_path() is suffixed.
             'local' => '%storage_path%/app/private/',
         ],
@@ -129,7 +131,8 @@ return [
          * edge cases, it can cause issues (like using Passport with Vapor - see #196), so
          * you may want to disable this if you are experiencing these edge case issues.
          */
-        'suffix_storage_path' => true,
+        // Dengan penyimpanan Supabase, storage_path() hanya untuk cache sementara (/tmp di Vercel), jadi tidak dipisah.
+        'suffix_storage_path' => env('ZGUARD_STORAGE', 'local') !== 'supabase',
 
         /**
          * By default, asset() calls are made multi-tenant too. You can use global_asset() and mix()

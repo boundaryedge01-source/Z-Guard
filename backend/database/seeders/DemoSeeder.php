@@ -35,7 +35,7 @@ class DemoSeeder extends Seeder
         $client = Client::query()->firstOrCreate(['name' => 'Head Office'], [
             'address' => 'Jl. Raya Cilandak KKO No. 1 Jakarta Selatan 12550',
         ]);
-        $bank = Client::query()->firstOrCreate(['name' => 'Klien Demo Bank'], ['address' => 'Banda Aceh']);
+        $bank = Client::query()->firstOrCreate(['name' => 'Bank Serambi Nusantara'], ['address' => 'Banda Aceh']);
 
         $headOffice = Area::query()->firstOrCreate(['name' => 'Head Office'], [
             'client_id' => $client->id,
@@ -179,7 +179,7 @@ class DemoSeeder extends Seeder
                     'check_out_distance_m' => $checkOut->isAfter($now) ? null : mt_rand(3, 60),
                     'status' => $lateMinutes > 0 ? AttendanceStatus::Terlambat : AttendanceStatus::Hadir,
                     'late_minutes' => $lateMinutes,
-                    'note' => 'Data demo',
+                    'note' => null,
                 ]);
             }
         }

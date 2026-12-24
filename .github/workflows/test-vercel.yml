@@ -1,0 +1,51 @@
+# Uji skrip deploy Vercel tanpa akun sungguhan: TiDB (TLS wajib) dan S3 di Docker, API/CLI Vercel tiruan,
+# build asli di amazonlinux:2023, lalu hasil build dijalankan dengan PHP runtime Vercel.
+name: Uji Vercel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - deploy/vercel/**
+      - backend/api/**
+      - backend/vercel.json
+      - backend/composer.json
+      - backend/composer.lock
+      - backend/config/filesystems.php
+      - backend/config/tenancy.php
+      - backend/config/zguard.php
+      - backend/app/Support/Storage/**
+      - backend/app/Http/Controllers/DailyCronController.php
+      - .github/workflows/test-vercel.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vercel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VERCEL_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_mysql, intl, bcmath, zip
+          tools: composer
+          coverage: none
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Pasang Vercel CLI dan paket PHP
+        run: |
+          npm install --global vercel@69.10.0
+          composer install --working-dir=backend --no-interaction --prefer-dist --no-progress
+
+      - name: Uji siapkan.sh dan deploy.sh
+        run: bash deploy/vercel/uji/jalankan.sh

@@ -1,4 +1,4 @@
-# Z-Guard — Backend
+# ALTERA — Backend
 
 Laravel 13 + Filament 5. Cara menjalankan, akun demo, dan daftar endpoint ada di [README utama](../README.md).
 

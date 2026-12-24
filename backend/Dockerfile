@@ -1,4 +1,4 @@
-# Image produksi Z-Guard: FrankenPHP (PHP 8.3 + Caddy, HTTPS otomatis) berisi aplikasi Laravel.
+# Image produksi ALTERA: FrankenPHP (PHP 8.3 + Caddy, HTTPS otomatis) berisi aplikasi Laravel.
 # Image yang sama dipakai untuk web, queue worker, dan scheduler (lihat compose.production.yaml).
 FROM dunglas/frankenphp:1-php8.3
 

@@ -20,7 +20,7 @@ class ExpenditureRequest extends FormRequest
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:1000'],
             'items.*.price' => ['required', 'integer', 'min:1'],
             'reason' => ['required', 'string', 'max:2000'],
-            'attachment' => ['nullable', ...RequestAttachmentService::RULES],
+            'attachment' => ['nullable', ...RequestAttachmentService::rules()],
         ];
     }
 

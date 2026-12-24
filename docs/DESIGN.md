@@ -1,4 +1,4 @@
-# Arah Desain Z-Guard
+# Arah Desain ALTERA
 
 Dokumen ini jadi acuan tampilan untuk web admin, panel pemilik, aplikasi Android, slip/cetakan PDF, dan materi
 presentasi. Kalau ada keputusan tampilan baru, cocokkan dengan dokumen ini dulu.
@@ -76,7 +76,7 @@ keluarga.
 
 ## Logo
 
-Wordmark teks **Z-Guard** (IBM Plex Sans 600). Tidak ada ikon buatan. Logo resmi perusahaan penyewa dipasang lewat panel
+Wordmark teks **ALTERA** (IBM Plex Sans 600). Tidak ada ikon buatan. Logo resmi perusahaan penyewa dipasang lewat panel
 pemilik.
 
 ## Tulisan

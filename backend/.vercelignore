@@ -1,0 +1,13 @@
+# Tidak dikirim ke Vercel. Rahasia ada di pengaturan Environment Variables Vercel, bukan file.
+.env
+.env.*
+tests
+storage/logs
+storage/framework/views/*
+storage/app/private
+storage/tenant_*
+database/*.sqlite
+database/tenant_*
+cloudflared
+docker
+node_modules

@@ -81,7 +81,7 @@ class Tenant extends BaseTenant implements TenantWithDatabase
     }
 
     /**
-     * Domain utama tenant dalam bentuk host lengkap, misalnya "acme.zguard.id".
+     * Domain utama tenant dalam bentuk host lengkap, misalnya "acme.altera.id".
      */
     public function primaryHost(): ?string
     {

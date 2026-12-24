@@ -54,6 +54,7 @@ use App\Policies\RequestPolicy;
 use App\Support\Crypto\BlindIndex;
 use App\Support\Crypto\DataEncrypter;
 use App\Support\Crypto\KeyRing;
+use App\Support\Storage\SupabaseDisk;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -61,6 +62,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Permission\Events\RoleAttachedEvent;
 use Spatie\Permission\Events\RoleDetachedEvent;
@@ -84,6 +86,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Penyimpanan S3-compatible (Supabase). Nama driver lain dari "s3": lihat config/filesystems.php.
+        Storage::extend('supabase', function ($app, array $config): SupabaseDisk {
+            $s3 = Storage::createS3Driver($config);
+
+            return new SupabaseDisk($s3->getDriver(), $s3->getAdapter(), $s3->getConfig(), $s3->getClient());
+        });
+
         // Cast "encrypted" Eloquent memakai kunci data per perusahaan (bukan APP_KEY).
         Model::encryptUsing($this->app->make(DataEncrypter::class));
 

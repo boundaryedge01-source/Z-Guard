@@ -1,0 +1,69 @@
+# Memasang ALTERA di Vercel (web) + TiDB Cloud (database) + Supabase (file), lalu memperbaruinya setiap ada
+# perubahan backend. Butuh dua secret: VERCEL_TOKEN dan ALTERA_ENV. Panduan: docs/Panduan_Vercel.md
+# Pertama kali: GitHub → tab Actions → "Deploy Vercel" → Run workflow. Aman dijalankan ulang kapan saja.
+name: Deploy Vercel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - backend/**
+      - deploy/vercel/*
+      - .github/workflows/deploy-vercel.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-produksi
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      ALTERA_ENV: ${{ secrets.ALTERA_ENV }}
+      VERCEL_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Periksa secret
+        id: secret
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$ALTERA_ENV" ]; then
+            echo "::notice::Deploy Vercel dilewati: secret VERCEL_TOKEN dan ALTERA_ENV belum diisi (lihat docs/Panduan_Vercel.md)."
+            echo "siap=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "siap=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v5
+        if: steps.secret.outputs.siap == '1'
+
+      - uses: shivammathur/setup-php@v2
+        if: steps.secret.outputs.siap == '1'
+        with:
+          php-version: "8.3"
+          extensions: pdo_mysql, intl, bcmath, zip
+          tools: composer
+          coverage: none
+
+      - uses: actions/setup-node@v5
+        if: steps.secret.outputs.siap == '1'
+        with:
+          node-version: 22
+
+      - name: Pasang Vercel CLI dan paket PHP
+        if: steps.secret.outputs.siap == '1'
+        run: |
+          npm install --global vercel@69.10.0
+          composer install --working-dir=backend --no-interaction --prefer-dist --no-progress
+
+      - name: Siapkan proyek, variabel, alamat web, dan database
+        if: steps.secret.outputs.siap == '1'
+        run: bash deploy/vercel/siapkan.sh
+
+      - name: Build dan deploy ke Vercel
+        if: steps.secret.outputs.siap == '1'
+        run: bash deploy/vercel/deploy.sh

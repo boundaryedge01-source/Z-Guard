@@ -58,7 +58,7 @@ void main(List<String> args) async {
   stdout.writeln('Perusahaan : ${config.companyName} ($code)');
   stdout.writeln('Aplikasi   : ${config.appName} [${config.applicationId}]');
   stdout.writeln('Server API : ${config.apiUrl}');
-  stdout.writeln('Ikon       : ${resDir.existsSync() ? resDir.path : 'bawaan Z-Guard'}');
+  stdout.writeln('Ikon       : ${resDir.existsSync() ? resDir.path : 'bawaan ALTERA'}');
   stdout.writeln(
     'Kunci      : ${keyProperties.existsSync() ? keyProperties.path : 'kunci debug (JANGAN untuk Play Store)'}',
   );
@@ -121,7 +121,7 @@ class TenantConfig {
     final apiUrl = field('api_url');
     final uri = Uri.tryParse(apiUrl);
     if (uri == null || !uri.hasScheme || !uri.path.endsWith('/api/v1')) {
-      throw FormatException('"api_url" harus URL lengkap yang berakhir /api/v1, mis. https://acme.zguard.id/api/v1.');
+      throw FormatException('"api_url" harus URL lengkap yang berakhir /api/v1, mis. https://acme.altera.id/api/v1.');
     }
 
     final primaryColor = (json['primary_color'] as String?)?.trim() ?? '#1F3A5F';

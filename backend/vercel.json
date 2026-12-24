@@ -1,0 +1,36 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "echo 'Dependensi PHP dipasang runtime vercel-php; aset panel sudah diterbitkan di GitHub Actions.'",
+  "buildCommand": "echo 'Tidak ada build frontend.'",
+  "outputDirectory": "public",
+  "regions": [
+    "sin1"
+  ],
+  "functions": {
+    "api/index.php": {
+      "runtime": "vercel-php@0.7.4",
+      "memory": 1024,
+      "maxDuration": 60,
+      "excludeFiles": "{tests/**,storage/**,node_modules/**,docker/**,cloudflared/**,database/*.sqlite,public/css/**,public/js/**,public/fonts/**,.env*,*.md,package.json,package-lock.json,vite.config.js}"
+    }
+  },
+  "routes": [
+    {
+      "src": "/index\\.php",
+      "dest": "/api/index.php"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/api/index.php"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/_cron/harian",
+      "schedule": "20 17 * * *"
+    }
+  ]
+}

@@ -18,11 +18,14 @@ class RequestAttachmentService
     public function __construct(private readonly EncryptedFiles $files) {}
 
     /**
-     * Aturan validasi bersama: foto atau PDF, maksimal 5 MB.
+     * Aturan validasi bersama: foto atau PDF, maksimal zguard.max_upload_kb (5 MB; 4 MB di Vercel).
      *
-     * @var list<string>
+     * @return list<string>
      */
-    public const RULES = ['file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'];
+    public static function rules(): array
+    {
+        return ['file', 'mimes:jpg,jpeg,png,pdf', 'max:'.config('zguard.max_upload_kb')];
+    }
 
     public function store(UploadedFile $file, RequestType $type): string
     {

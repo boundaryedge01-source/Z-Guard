@@ -25,9 +25,18 @@ return [
     | Pengelola layanan (penyewa server), ditampilkan di halaman /kebijakan-privasi.
     */
     'operator' => [
-        'name' => env('ZGUARD_OPERATOR_NAME', 'Pengelola Z-Guard'),
+        'name' => env('ZGUARD_OPERATOR_NAME', 'Pengelola ALTERA'),
         'email' => env('ZGUARD_OPERATOR_EMAIL'),
     ],
+
+    // Watermark selfie dan QR PNG butuh ekstensi GD (tidak ada di Vercel). Tanpa GD: selfie asli, QR SVG.
+    'image_processing' => (bool) env('ZGUARD_IMAGE_PROCESSING', extension_loaded('gd')),
+
+    // Batas ukuran lampiran dan file impor (KB). Vercel menolak request di atas 4,5 MB, jadi di sana 4096.
+    'max_upload_kb' => (int) env('ZGUARD_MAX_UPLOAD_KB', 5120),
+
+    // Rahasia untuk GET /_cron/harian (Vercel Cron). Kosong = route dimatikan.
+    'cron_secret' => env('CRON_SECRET'),
 
     'security' => [
         // Wajib 2FA (TOTP) untuk semua akun web admin dan panel pemilik.

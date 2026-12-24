@@ -26,7 +26,7 @@ class DatabaseSeeder extends Seeder
         $tenant = Tenant::query()->find('demo') ?? Tenant::create([
             'id' => 'demo',
             'name' => 'PT. Zeta Karya CIGS',
-            'brand_name' => 'Z-Guard',
+            'brand_name' => 'ALTERA',
         ]);
 
         // demo.localhost untuk browser; 10.0.2.2 = alamat komputer dari emulator Android (API_URL bawaan aplikasi).

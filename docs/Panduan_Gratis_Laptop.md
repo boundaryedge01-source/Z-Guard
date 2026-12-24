@@ -1,4 +1,4 @@
-# Panduan Pasang Z-Guard Gratis di Laptop (Rp0, tanpa kartu)
+# Panduan Pasang ALTERA Gratis di Laptop (Rp0, tanpa kartu)
 
 Panduan ini untuk Anda yang **belum punya modal**: tanpa VPS sewaan, tanpa beli domain, dan tanpa kartu kredit/debit.
 Semua langkah cukup salin-tempel. Waktu total sekitar 2–3 jam, sebagian besar menunggu.
@@ -117,7 +117,7 @@ Domain gratis ini perlu **diperpanjang (gratis)** dari dashboard DigitalPlat; ik
 
 **Tidak perlu membuat record DNS apa pun** di Cloudflare. Skrip pemasangan membuatnya otomatis.
 
-## D. Pasang Z-Guard (satu perintah)
+## D. Pasang ALTERA (satu perintah)
 
 Pastikan domain sudah **Active** di Cloudflare. Di **jendela Ubuntu**, tempel perintah ini, lalu Enter:
 
@@ -207,10 +207,10 @@ empat baris ini:
 $aksi = New-ScheduledTaskAction -Execute "powershell.exe" -Argument '-WindowStyle Hidden -Command "wsl.exe -d Ubuntu-24.04 -u root -e sleep infinity"'
 $pemicu = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 $atur = New-ScheduledTaskSettingsSet -ExecutionTimeLimit 0 -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-Register-ScheduledTask -TaskName "Z-Guard server" -Action $aksi -Trigger $pemicu -Settings $atur
+Register-ScheduledTask -TaskName "ALTERA server" -Action $aksi -Trigger $pemicu -Settings $atur
 ```
 
-Mulai sekarang, setiap kali laptop menyala dan Anda **login ke Windows**, server Z-Guard ikut menyala sendiri (tunggu
+Mulai sekarang, setiap kali laptop menyala dan Anda **login ke Windows**, server ALTERA ikut menyala sendiri (tunggu
 1–2 menit). Anda boleh menutup jendela Ubuntu.
 
 Setelah Windows Update me-restart laptop, cukup login ke Windows lagi.
@@ -227,7 +227,7 @@ mkdir -p /mnt/c/zguard-backup && sudo cp /var/backups/zguard/* /mnt/c/zguard-bac
 Lalu unggah isi folder `C:\zguard-backup` ke Google Drive. Simpan kunci enkripsi data (bagian D) **terpisah** dari
 backup.
 
-### G3. Memperbarui Z-Guard
+### G3. Memperbarui ALTERA
 
 Di jendela Ubuntu:
 

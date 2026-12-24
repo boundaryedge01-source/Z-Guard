@@ -1,18 +1,18 @@
-# Panduan Deploy Z-Guard ke VPS (White Label, Multi-Perusahaan)
+# Panduan Deploy ALTERA ke VPS (White Label, Multi-Perusahaan)
 
-Z-Guard dijalankan sebagai **satu server untuk semua perusahaan penyewa**. Setiap perusahaan punya:
+ALTERA dijalankan sebagai **satu server untuk semua perusahaan penyewa**. Setiap perusahaan punya:
 
 - **database MySQL sendiri** (`tenant_<kode>`) dan folder file sendiri (selfie, foto pegawai);
-- **subdomain sendiri**, misalnya `acme.zguard.id`, atau domain milik perusahaan itu (`hr.acme.co.id`);
+- **subdomain sendiri**, misalnya `acme.altera.id`, atau domain milik perusahaan itu (`hr.acme.co.id`);
 - **nama, warna, dan logo sendiri** di web admin, plus **APK sendiri** (lihat bagian 8).
 
-Pemilik layanan (Anda) mengelola semua perusahaan dari **panel pemilik** di domain pusat: `https://zguard.id/owner`.
+Pemilik layanan (Anda) mengelola semua perusahaan dari **panel pemilik** di domain pusat: `https://altera.id/owner`.
 
 > **Baru pertama kali?** Baca [`Panduan_Deploy_Pemula.md`](Panduan_Deploy_Pemula.md). Pemasangan cukup satu perintah
 > (`deploy/install.sh`) yang menjalankan langkah 3–7 di bawah secara otomatis, dan APK dibuat oleh GitHub Actions.
 > Dokumen ini adalah rujukan teknis untuk pemasangan manual.
 
-> **Kenapa tidak Vercel?** Vercel ditujukan untuk aplikasi frontend/serverless. Z-Guard butuh PHP yang berjalan
+> **Kenapa tidak Vercel?** Vercel ditujukan untuk aplikasi frontend/serverless. ALTERA butuh PHP yang berjalan
 > terus, database MySQL, penyimpanan file permanen untuk selfie, antrian (queue), dan penjadwal. Karena itu deploy
 > ke Vercel gagal. VPS dengan Docker memenuhi semuanya dengan biaya tetap.
 
@@ -23,11 +23,11 @@ Pemilik layanan (Anda) mengelola semua perusahaan dari **panel pemilik** di doma
 | Item | Rekomendasi awal |
 | --- | --- |
 | VPS | Ubuntu 24.04, 2 vCPU, 4 GB RAM, 60 GB SSD (cukup untuk ±10 perusahaan kecil–menengah). Penyedia lokal (Biznet Gio, IDCloudHost, dll.) atau DigitalOcean/Vultr region Singapura. |
-| Domain | Satu domain pusat, misalnya `zguard.id`. |
+| Domain | Satu domain pusat, misalnya `altera.id`. |
 | Akses | SSH ke VPS sebagai user dengan sudo. |
 | Port terbuka | 22 (SSH), 80 dan 443 (web). |
 
-Ganti `zguard.id` di panduan ini dengan domain Anda.
+Ganti `altera.id` di panduan ini dengan domain Anda.
 
 ## 2. Atur DNS
 
@@ -35,11 +35,11 @@ Di pengelola DNS domain, buat dua record yang mengarah ke IP VPS:
 
 | Tipe | Nama | Nilai |
 | --- | --- | --- |
-| A | `@` (zguard.id) | `IP_VPS` |
+| A | `@` (altera.id) | `IP_VPS` |
 | A | `*` (semua subdomain) | `IP_VPS` |
 
-Record `*` membuat setiap perusahaan baru langsung bisa diakses di `<kode>.zguard.id` tanpa mengubah DNS lagi.
-Tunggu sampai DNS aktif (cek: `ping acme.zguard.id` menjawab dari IP VPS).
+Record `*` membuat setiap perusahaan baru langsung bisa diakses di `<kode>.altera.id` tanpa mengubah DNS lagi.
+Tunggu sampai DNS aktif (cek: `ping acme.altera.id` menjawab dari IP VPS).
 
 ## 3. Siapkan VPS
 
@@ -54,7 +54,7 @@ sudo ufw allow OpenSSH && sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw en
 
 ```bash
 git clone https://github.com/boundaryedge01-source/Z-Guard.git
-cd Z-Guard/backend
+cd ALTERA/backend
 cp .env.production.example .env
 nano .env
 ```
@@ -63,9 +63,9 @@ Isi minimal di `.env`:
 
 | Variabel | Contoh | Keterangan |
 | --- | --- | --- |
-| `APP_URL` | `https://zguard.id` | Domain pusat |
-| `CENTRAL_DOMAINS` | `zguard.id` | Domain pusat (pisahkan koma bila lebih dari satu) |
-| `ACME_EMAIL` | `admin@zguard.id` | Email untuk sertifikat HTTPS Let's Encrypt |
+| `APP_URL` | `https://altera.id` | Domain pusat |
+| `CENTRAL_DOMAINS` | `altera.id` | Domain pusat (pisahkan koma bila lebih dari satu) |
+| `ACME_EMAIL` | `admin@altera.id` | Email untuk sertifikat HTTPS Let's Encrypt |
 | `DB_PASSWORD` | acak, panjang | Password database aplikasi |
 | `DB_ROOT_PASSWORD` | acak, panjang | Password root MySQL |
 
@@ -109,22 +109,22 @@ subdomain baru bisa butuh beberapa detik.
 ## 6. Buat akun pemilik
 
 ```bash
-docker compose -f compose.production.yaml exec app php artisan zguard:owner-create admin@zguard.id --name="Nama Anda"
+docker compose -f compose.production.yaml exec app php artisan zguard:owner-create admin@altera.id --name="Nama Anda"
 ```
 
-Password acak ditampilkan sekali; simpan. Login di `https://zguard.id/owner`.
+Password acak ditampilkan sekali; simpan. Login di `https://altera.id/owner`.
 
 ## 7. Daftarkan perusahaan penyewa
 
 **Lewat panel pemilik** (`/owner` → Perusahaan Penyewa → Daftarkan perusahaan), isi:
 
 - **Kode tenant**: huruf kecil/angka, misalnya `acme`. Tidak bisa diubah. Dipakai untuk nama database.
-- **Nama perusahaan**, **subdomain** (misalnya `acme` → `acme.zguard.id`), **sewa berakhir**, **kuota pegawai**.
+- **Nama perusahaan**, **subdomain** (misalnya `acme` → `acme.altera.id`), **sewa berakhir**, **kuota pegawai**.
 - **Branding**: nama aplikasi, warna utama, logo.
 - **Superadmin pertama**: email & password yang diserahkan ke HR perusahaan.
 
 Sistem otomatis membuat database perusahaan, mengisi role & master data awal, lalu akun superadminnya.
-Perusahaan login di `https://acme.zguard.id/admin`.
+Perusahaan login di `https://acme.altera.id/admin`.
 
 **Lewat terminal** (alternatif):
 
@@ -132,7 +132,7 @@ Perusahaan login di `https://acme.zguard.id/admin`.
 docker compose -f compose.production.yaml exec app php artisan zguard:tenant-create acme "PT Acme Security" --admin-email=hr@acme.co.id
 ```
 
-**Domain sendiri perusahaan** (opsional): minta perusahaan membuat record `CNAME hr.acme.co.id → acme.zguard.id`
+**Domain sendiri perusahaan** (opsional): minta perusahaan membuat record `CNAME hr.acme.co.id → acme.altera.id`
 (atau A ke IP VPS), lalu tambahkan `hr.acme.co.id` di form *Ubah* perusahaan, bagian Domain.
 
 **Menonaktifkan**: tombol *Nonaktifkan* di daftar perusahaan, atau isi *Sewa berakhir*. Web admin dan aplikasi
@@ -151,7 +151,7 @@ Flutter + Android SDK:
      "company_name": "PT Acme Security",
      "app_name": "Acme Guard",
      "application_id": "id.co.acme.guard",
-     "api_url": "https://acme.zguard.id/api/v1",
+     "api_url": "https://acme.altera.id/api/v1",
      "primary_color": "#B91C1C"
    }
    ```
@@ -193,7 +193,7 @@ jadi perubahan logo tidak perlu build ulang APK.
 ## 9. Pembaruan aplikasi
 
 ```bash
-cd Z-Guard && git pull
+cd ALTERA && git pull
 cd backend && docker compose -f compose.production.yaml up -d --build
 ```
 
@@ -206,7 +206,7 @@ Google Drive bila `ZGUARD_BACKUP_REMOTE` diisi); cara memulihkannya ada di `Pand
 Untuk pemasangan manual, jalankan harian (misalnya lewat `crontab -e`), lalu salin hasilnya ke luar VPS:
 
 ```bash
-cd ~/Z-Guard/backend
+cd ~/ALTERA/backend
 mkdir -p ~/backup
 # Database pusat dan semua perusahaan (tanpa skema sistem mysql, agar user database server baru tidak tertimpa)
 docker compose -f compose.production.yaml exec -T mysql sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --databases $(mysql -uroot -p"$MYSQL_ROOT_PASSWORD" -N -e "SHOW DATABASES" | grep -Ev "^(mysql|sys|information_schema|performance_schema)$")' | gzip > ~/backup/db-$(date +%F).sql.gz
@@ -264,13 +264,13 @@ mengirim push apa pun (tidak ada token tersimpan), dan tidak menimbulkan error.
 
 1. Buat **satu** proyek di [Firebase Console](https://console.firebase.google.com/) untuk semua perusahaan.
 2. Tambahkan aplikasi Android untuk **setiap** `application_id` perusahaan (`mobile/tenants/<kode>/tenant.json`),
-   misalnya `id.co.zguard.zguard` dan `id.co.acme.guard`. Unduh `google-services.json` (berisi semua aplikasi);
+   misalnya `id.co.altera.app` dan `id.co.acme.guard`. Unduh `google-services.json` (berisi semua aplikasi);
    file ini dipakai saat build APK.
 3. Project settings → Service accounts → **Generate new private key**. Simpan file JSON-nya, jangan dimasukkan ke Git.
 4. Salin ke VPS, lalu ke volume penyimpanan (dibaca bersama oleh `app`, `queue`, dan `scheduler`):
 
    ```bash
-   cd ~/Z-Guard/backend
+   cd ~/ALTERA/backend
    docker compose -f compose.production.yaml cp ~/firebase-service-account.json app:/app/storage/app/firebase.json
    ```
 

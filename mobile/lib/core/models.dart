@@ -1,4 +1,4 @@
-/// Model data dari API v1 Z-Guard.
+/// Model data dari API v1 ALTERA.
 library;
 
 DateTime? _date(Object? value) => value == null ? null : parseServerTime(value as String);

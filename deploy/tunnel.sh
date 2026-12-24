@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hubungkan Z-Guard ke internet lewat Cloudflare Tunnel, untuk server tanpa IP publik (laptop/PC di rumah,
+# Hubungkan ALTERA ke internet lewat Cloudflare Tunnel, untuk server tanpa IP publik (laptop/PC di rumah,
 # Ubuntu di WSL). Dipanggil otomatis oleh deploy/install.sh dalam mode tunnel; boleh juga dijalankan sendiri:
 #   sudo ZGUARD_DOMAIN=zetaguard.dpdns.org /opt/zguard/deploy/tunnel.sh
 #

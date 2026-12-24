@@ -162,7 +162,7 @@ class ApprovalTimeline extends StatelessWidget {
   }
 }
 
-/// Pilih lampiran: foto kamera, galeri, atau PDF (maksimal 5 MB, sama dengan aturan server).
+/// Pilih lampiran: foto kamera, galeri, atau PDF (maksimal 4 MB: muat di batas server VPS maupun Vercel).
 class AttachmentField extends StatelessWidget {
   const AttachmentField({
     super.key,
@@ -173,7 +173,7 @@ class AttachmentField extends StatelessWidget {
     this.errorText,
   });
 
-  static const maxBytes = 5 * 1024 * 1024;
+  static const maxBytes = 4 * 1024 * 1024;
 
   final PickedAttachment? value;
   final ValueChanged<PickedAttachment?> onChanged;
@@ -207,7 +207,7 @@ class AttachmentField extends StatelessWidget {
       return;
     }
     if (picked.bytes.length > maxBytes) {
-      messenger.showSnackBar(const SnackBar(content: Text('Ukuran lampiran maksimal 5 MB.')));
+      messenger.showSnackBar(const SnackBar(content: Text('Ukuran lampiran maksimal 4 MB.')));
       return;
     }
     onChanged(picked);

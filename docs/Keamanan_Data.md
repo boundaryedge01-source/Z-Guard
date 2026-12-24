@@ -1,6 +1,6 @@
-# Keamanan Data Z-Guard
+# Keamanan Data ALTERA
 
-Ringkasan teknis perlindungan data di Z-Guard: enkripsi data pribadi, password, 2FA, file privat, pembatasan
+Ringkasan teknis perlindungan data di ALTERA: enkripsi data pribadi, password, 2FA, file privat, pembatasan
 percobaan, dan log audit. Untuk langkah pemasangan lihat [`Deploy_VPS.md`](Deploy_VPS.md) atau
 [`Panduan_Deploy_Pemula.md`](Panduan_Deploy_Pemula.md).
 

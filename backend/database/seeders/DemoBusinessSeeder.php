@@ -93,10 +93,10 @@ class DemoBusinessSeeder extends Seeder
         };
 
         return [
-            'hr' => $make('H0101', 'Sinta Maharani', 'HRD', 'hr@zguard.demo', User::ROLE_ADMIN_HR),
-            'payroll' => $make('H0102', 'Dewi Lestari', 'HRD', 'payroll@zguard.demo', User::ROLE_ADMIN_PAYROLL),
-            'finance' => $make('F0101', 'Rina Kartika', 'Ass. Manager', 'keuangan@zguard.demo', User::ROLE_FINANCE),
-            'director' => $make('D0001', 'Hendra Wijaya', 'Direktur', 'direktur@zguard.demo', User::ROLE_SUPERVISOR),
+            'hr' => $make('H0101', 'Sinta Maharani', 'HRD', 'hr@zetakarya.co.id', User::ROLE_ADMIN_HR),
+            'payroll' => $make('H0102', 'Dewi Lestari', 'HRD', 'payroll@zetakarya.co.id', User::ROLE_ADMIN_PAYROLL),
+            'finance' => $make('F0101', 'Rina Kartika', 'Ass. Manager', 'keuangan@zetakarya.co.id', User::ROLE_FINANCE),
+            'director' => $make('D0001', 'Hendra Wijaya', 'Direktur', 'direktur@zetakarya.co.id', User::ROLE_SUPERVISOR),
         ];
     }
 
@@ -138,7 +138,7 @@ class DemoBusinessSeeder extends Seeder
         $ledger = app(LedgerService::class);
         $invoices = [
             [$lastMonth->addDays(9), 'Pembayaran jasa pengamanan Head Office', 186_000_000],
-            [$lastMonth->addDays(14), 'Pembayaran jasa pengamanan & CIT Klien Demo Bank', 142_500_000],
+            [$lastMonth->addDays(14), 'Pembayaran jasa pengamanan & CIT Bank Serambi Nusantara', 142_500_000],
         ];
         if ($today->day > 10) {
             $invoices[] = [$today->startOfMonth()->addDays(9), 'Pembayaran jasa pengamanan Head Office', 186_000_000];

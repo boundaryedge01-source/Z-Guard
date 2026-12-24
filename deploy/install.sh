@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pasang Z-Guard di VPS Ubuntu/Debian dengan satu perintah:
+# Pasang ALTERA di VPS Ubuntu/Debian dengan satu perintah:
 #
 #   curl -fsSL https://raw.githubusercontent.com/boundaryedge01-source/Z-Guard/main/deploy/install.sh | sudo bash
 #
@@ -9,7 +9,7 @@
 # Aman dijalankan ulang: konfigurasi, data, dan akun yang sudah ada tidak ditimpa.
 #
 # Semua pertanyaan bisa diisi lewat variabel lingkungan (untuk pemasangan otomatis), mis.
-#   ZGUARD_DOMAIN=zguard.id ZGUARD_EMAIL=saya@gmail.com ZGUARD_YES=1 bash install.sh
+#   ZGUARD_DOMAIN=altera.id ZGUARD_EMAIL=saya@gmail.com ZGUARD_YES=1 bash install.sh
 # Lihat bagian "Pengaturan" di bawah untuk daftar lengkapnya.
 set -euo pipefail
 
@@ -114,7 +114,7 @@ ensure_data_key() {
     (
         umask 077
         {
-            echo "Z-Guard — DATA_ENCRYPTION_KEY dibuat $(date '+%Y-%m-%d %H:%M')"
+            echo "ALTERA — DATA_ENCRYPTION_KEY dibuat $(date '+%Y-%m-%d %H:%M')"
             echo "Simpan baris di bawah di password manager / brankas terpisah dari backup."
             echo "Tanpa kunci ini, data pribadi pegawai dan foto di backup TIDAK BISA dibuka."
             echo "DATA_ENCRYPTION_KEY=$key"
@@ -128,7 +128,7 @@ ensure_data_key() {
 # ---------------------------------------------------------------------------
 # 1. Pemeriksaan awal
 # ---------------------------------------------------------------------------
-printf '%s\nZ-Guard — pemasangan server%s\n' "$BOLD" "$RESET"
+printf '%s\nALTERA — pemasangan server%s\n' "$BOLD" "$RESET"
 
 step "Memeriksa server"
 [ "$(id -u)" = "0" ] || fail "Jalankan sebagai root: tambahkan 'sudo' di depan perintah."
@@ -185,9 +185,9 @@ if [ -f "$EXISTING_ENV" ] && [ -z "$DOMAIN" ]; then
 fi
 
 step "Data pemasangan"
-ask DOMAIN "Domain utama (tanpa www/https, mis. zguard.id)"
+ask DOMAIN "Domain utama (tanpa www/https, mis. altera.id)"
 DOMAIN="$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]' | sed -e 's#^https\?://##' -e 's#/.*$##' -e 's/^www\.//')"
-valid_domain "$DOMAIN" || fail "Domain '$DOMAIN' tidak valid. Contoh yang benar: zguard.id"
+valid_domain "$DOMAIN" || fail "Domain '$DOMAIN' tidak valid. Contoh yang benar: altera.id"
 ask LE_EMAIL "Email Anda (untuk sertifikat HTTPS)"
 valid_email "$LE_EMAIL" || fail "Email '$LE_EMAIL' tidak valid."
 ask OWNER_NAME "Nama Anda (pemilik layanan)" "Pemilik"
@@ -273,7 +273,7 @@ fi
 # ---------------------------------------------------------------------------
 # 5. Kode aplikasi
 # ---------------------------------------------------------------------------
-step "Mengambil kode Z-Guard ke $INSTALL_DIR"
+step "Mengambil kode ALTERA ke $INSTALL_DIR"
 if [ -d "$INSTALL_DIR/.git" ]; then
     if [ "$SKIP_PULL" = "1" ]; then
         warn "git pull dilewati (ZGUARD_SKIP_PULL=1)"
@@ -416,7 +416,7 @@ fi
 if [ -n "$created" ]; then
     umask 077
     {
-        echo "Z-Guard — akun dibuat $(date '+%Y-%m-%d %H:%M')"
+        echo "ALTERA — akun dibuat $(date '+%Y-%m-%d %H:%M')"
         echo "Simpan file ini baik-baik, lalu ganti password setelah login pertama."
         printf '%s' "$created"
         echo
@@ -430,7 +430,7 @@ fi
 if [ "$SKIP_CRON" != "1" ] && [ -d /etc/cron.daily ]; then
     cat >/etc/cron.daily/zguard-backup <<EOF
 #!/bin/sh
-# Backup harian Z-Guard (database + file). Dibuat oleh deploy/install.sh.
+# Backup harian ALTERA (database + file). Dibuat oleh deploy/install.sh.
 exec "$INSTALL_DIR/deploy/backup.sh" >>/var/log/zguard-backup.log 2>&1
 EOF
     chmod 755 /etc/cron.daily/zguard-backup
@@ -440,7 +440,7 @@ fi
 # ---------------------------------------------------------------------------
 # Selesai
 # ---------------------------------------------------------------------------
-printf '\n%s%sZ-Guard sudah terpasang.%s\n' "$GREEN" "$BOLD" "$RESET"
+printf '\n%s%sALTERA sudah terpasang.%s\n' "$GREEN" "$BOLD" "$RESET"
 if [ -n "$created" ]; then
     printf '%s' "$created"
     printf '\n%sData login di atas juga disimpan di %s%s\n' "$BOLD" "$ACCOUNT_FILE" "$RESET"

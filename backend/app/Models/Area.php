@@ -61,7 +61,7 @@ class Area extends Model
     }
 
     /**
-     * Label "Klien - Area" seperti di tabel Z-Guard.
+     * Label "Klien - Area" seperti di tabel ALTERA.
      */
     public function getFullNameAttribute(): string
     {

@@ -8,7 +8,7 @@ plugins {
 
 /**
  * White label: `tool/build_tenant.dart` menulis android/tenant.properties untuk perusahaan yang dibangun
- * (applicationId, nama aplikasi, folder ikon, file kunci rilis). Tanpa file itu, build memakai identitas Z-Guard.
+ * (applicationId, nama aplikasi, folder ikon, file kunci rilis). Tanpa file itu, build memakai identitas ALTERA.
  */
 val tenantProperties = Properties().apply {
     val file = rootProject.file("tenant.properties")
@@ -36,8 +36,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = tenantProperties.getProperty("applicationId", "id.co.zguard.zguard")
-        resValue("string", "app_name", tenantProperties.getProperty("appName", "Z-Guard"))
+        applicationId = tenantProperties.getProperty("applicationId", "id.co.altera.app")
+        resValue("string", "app_name", tenantProperties.getProperty("appName", "ALTERA"))
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // Android 8.0+: deteksi lokasi palsu (isMocked) dan kamera yang stabil.

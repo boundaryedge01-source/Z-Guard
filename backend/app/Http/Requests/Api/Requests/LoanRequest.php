@@ -16,7 +16,7 @@ class LoanRequest extends FormRequest
             'amount' => ['required', 'integer', 'min:1'],
             'tenor_months' => ['required', 'integer', 'min:1'],
             'reason' => ['required', 'string', 'max:2000'],
-            'attachment' => ['nullable', ...RequestAttachmentService::RULES],
+            'attachment' => ['nullable', ...RequestAttachmentService::rules()],
         ];
     }
 

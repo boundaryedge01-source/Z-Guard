@@ -14,7 +14,7 @@
 >   BPJS & Pajak, Tabel TER PPh 21; Pengajuan → **Kasbon**.
 > - Aplikasi: menu **Slip Gaji** (rincian + unduh PDF) dan **Kasbon** (sisa, jadwal cicilan, formulir).
 > - Belum ada slip Januari–November di sistem → slip Desember diberi peringatan karena PPh 21 setahun hanya dihitung
->   dari bulan yang tercatat. Fitur saldo awal tahun (bruto & PPh 21 yang sudah dipotong sebelum memakai Z-Guard)
+>   dari bulan yang tercatat. Fitur saldo awal tahun (bruto & PPh 21 yang sudah dipotong sebelum memakai ALTERA)
 >   bisa ditambahkan bila dibutuhkan.
 
 > Keputusan untuk 3C/3D: dikerjakan sekaligus; alur pengeluaran bawaan (bisa diubah di Alur Approval) OPEX ≤ Rp5 jt
@@ -59,7 +59,7 @@ Setiap sub-fase selesai dengan test hijau, migrasi aman untuk data yang ada, dan
 **Konsekuensi enkripsi nominal (trade-off yang disengaja)**
 - Database tidak bisa `SUM`, `ORDER BY`, atau memfilter nominal. Total dihitung di aplikasi setelah dekripsi.
 - Estimasi beban: 2.000 pegawai × ±25 komponen = 50 ribu dekripsi per periode, sekitar 1–2 detik. Aman untuk
-  skala Z-Guard; perhitungan berjalan sebagai job antrean dengan progres di layar.
+  skala ALTERA; perhitungan berjalan sebagai job antrean dengan progres di layar.
 - Ringkasan per periode disimpan terenkripsi agar dashboard cepat: `payroll_period_totals` dan
   `account_period_balances`. Dihitung ulang setiap kali data periode itu berubah.
 - Laporan Excel/PDF dibangun secara streaming (chunk 500 baris) agar memori stabil.

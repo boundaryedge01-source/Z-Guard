@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Nyalakan demo Z-Guard di GitHub Codespaces: server lengkap + data contoh + link publik https untuk presentasi.
+# Nyalakan demo ALTERA di GitHub Codespaces: server lengkap + data contoh + link publik https untuk presentasi.
 # Dijalankan otomatis setiap codespace menyala (.devcontainer/devcontainer.json); boleh juga manual:
 #   bash deploy/codespaces-demo.sh
 # Aman dijalankan ulang: konfigurasi, akun, dan data yang sudah ada tidak ditimpa.
@@ -35,7 +35,7 @@ FORWARDING_DOMAIN="${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
 TENANT_HOST="$CODESPACE_NAME-8080.$FORWARDING_DOMAIN"
 CENTRAL_HOST="$CODESPACE_NAME-8081.$FORWARDING_DOMAIN"
 
-printf '%s\nZ-Guard — menyalakan demo (pertama kali 10–15 menit, berikutnya ±1 menit)%s\n' "$BOLD" "$RESET"
+printf '%s\nALTERA — menyalakan demo (pertama kali 10–15 menit, berikutnya ±1 menit)%s\n' "$BOLD" "$RESET"
 echo "    Jangan tutup jendela ini sampai muncul tulisan DEMO Z-GUARD SIAP."
 
 step "Menunggu Docker"
@@ -57,10 +57,10 @@ else
         -e "s|^REQUIRE_MFA=.*|REQUIRE_MFA=false|" \
         -e "s|^APP_URL=.*|APP_URL=https://$CENTRAL_HOST|" \
         -e "s|^CENTRAL_DOMAINS=.*|CENTRAL_DOMAINS=$CENTRAL_HOST|" \
-        -e "s|^ACME_EMAIL=.*|ACME_EMAIL=demo@zguard.demo|" \
+        -e "s|^ACME_EMAIL=.*|ACME_EMAIL=demo@altera.id|" \
         -e "s|^DB_PASSWORD=.*|DB_PASSWORD=$(random_password 32)|" \
         -e "s|^DB_ROOT_PASSWORD=.*|DB_ROOT_PASSWORD=$(random_password 32)|" \
-        -e "s|^MAIL_FROM_ADDRESS=.*|MAIL_FROM_ADDRESS=\"no-reply@zguard.demo\"|" \
+        -e "s|^MAIL_FROM_ADDRESS=.*|MAIL_FROM_ADDRESS=\"no-reply@altera.id\"|" \
         "$BACKEND/.env.production.example" >"$ENV_FILE"
     chmod 600 "$ENV_FILE"
     grep -Eq '^[^#]*<[a-z-]+>' "$ENV_FILE" && fail "Masih ada nilai <...> yang belum terisi di $ENV_FILE."
@@ -91,10 +91,10 @@ if artisan tenants:list 2>>"$LOG_FILE" | grep -qw "$TENANT"; then
 else
     owner_password="$(random_password 12)"
     admin_password="$(random_password 12)"
-    artisan zguard:owner-create pemilik@zguard.demo --name="Pemilik Z-Guard" --password="$owner_password" >>"$LOG_FILE" 2>&1 \
+    artisan zguard:owner-create pemilik@altera.id --name="Pemilik ALTERA" --password="$owner_password" >>"$LOG_FILE" 2>&1 \
         || fail "Gagal membuat akun pemilik. Log: $LOG_FILE"
     artisan zguard:tenant-create "$TENANT" "$COMPANY" --domain="$TENANT_HOST" \
-        --admin-email=admin@zguard.demo --admin-name="Admin HR" --admin-password="$admin_password" >>"$LOG_FILE" 2>&1 \
+        --admin-email=admin@zetakarya.co.id --admin-name="Admin HR" --admin-password="$admin_password" >>"$LOG_FILE" 2>&1 \
         || fail "Gagal membuat perusahaan demo. Log: $LOG_FILE"
     artisan zguard:demo-data "$TENANT" >>"$LOG_FILE" 2>&1 || fail "Gagal mengisi data contoh. Log: $LOG_FILE"
     umask 077
@@ -104,12 +104,12 @@ Link hanya hidup selama codespace ini menyala. Data di sini contoh, bukan data s
 
 WEB ADMIN $COMPANY (HR, absensi, penggajian, keuangan, aset)
   Link     : https://$TENANT_HOST/admin
-  Email    : admin@zguard.demo
+  Email    : admin@zetakarya.co.id
   Password : $admin_password
 
 PANEL PEMILIK (mengelola perusahaan penyewa, masa sewa, kuota)
   Link     : https://$CENTRAL_HOST/owner
-  Email    : pemilik@zguard.demo
+  Email    : pemilik@altera.id
   Password : $owner_password
 
 APLIKASI ANDROID

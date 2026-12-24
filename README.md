@@ -1,11 +1,12 @@
-# Z-Guard — Sistem Manajemen Perusahaan
+# ALTERA — Sistem Manajemen Perusahaan
 
 HRIS untuk perusahaan BUJP & outsourcing: web admin + aplikasi Android pegawai. Dibangun untuk
 **PT. Zeta Karya CIGS** dan disewakan ke perusahaan lain sebagai **white label**: satu server, database dan
 subdomain terpisah per perusahaan, nama/logo/warna dan APK masing-masing.
 
 - **Cara deploy untuk pemula (Windows, langkah demi langkah): [`docs/Panduan_Deploy_Pemula.md`](docs/Panduan_Deploy_Pemula.md)**
-- **Demo untuk presentasi ke client (gratis, cukup browser, data contoh lengkap): [`docs/Demo_Codespaces.md`](docs/Demo_Codespaces.md)**
+- **Pasang di Vercel untuk presentasi ke client (gratis, tanpa kartu, cukup browser): [`docs/Panduan_Vercel.md`](docs/Panduan_Vercel.md)**
+- Alternatif sementara lewat GitHub Codespaces: [`docs/Demo_Codespaces.md`](docs/Demo_Codespaces.md)
 - **Belum punya modal? Pasang gratis di laptop Windows (Rp0, tanpa kartu; domain gratis + Cloudflare Tunnel): [`docs/Panduan_Gratis_Laptop.md`](docs/Panduan_Gratis_Laptop.md)**
 - Rancangan sistem: [`docs/Rancangan_Sistem_ZGuard.md`](docs/Rancangan_Sistem_ZGuard.md)
 - Deploy ke VPS & menambah perusahaan penyewa: [`docs/Deploy_VPS.md`](docs/Deploy_VPS.md)

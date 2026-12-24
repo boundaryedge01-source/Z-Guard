@@ -44,7 +44,7 @@ void main() {
   testWidgets('shows the login screen when no session is stored', (tester) async {
     await pumpApp(tester);
 
-    expect(find.text('Masuk ke Z-Guard dengan NIP dan password dari HRD.'), findsOneWidget);
+    expect(find.text('Masuk ke ALTERA dengan NIP dan password dari HRD.'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
   });
 

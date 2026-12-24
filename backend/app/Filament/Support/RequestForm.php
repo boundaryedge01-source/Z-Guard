@@ -49,7 +49,8 @@ class RequestForm
     }
 
     /**
-     * Lampiran di disk privat tenant, foto atau PDF maksimal 5 MB (sama dengan aturan API).
+     * Lampiran di disk privat tenant, foto atau PDF maksimal zguard.max_upload_kb (sama dengan aturan API).
+     * Teks "maksimal 5 MB" di helperText disesuaikan dengan batas yang berlaku.
      */
     public static function attachment(RequestType $type, string $helperText = 'Foto atau PDF, maksimal 5 MB.'): FileUpload
     {
@@ -59,9 +60,16 @@ class RequestForm
             ->directory(fn (): string => "requests/{$type->value}/".now()->format('Y/m'))
             ->visibility('private')
             ->acceptedFileTypes(['image/jpeg', 'image/png', 'application/pdf'])
-            ->maxSize(5120)
+            ->maxSize(config('zguard.max_upload_kb'))
             ->previewable(false)
-            ->helperText($helperText)
+            ->helperText(str_replace('maksimal 5 MB', 'maksimal '.self::maxUploadLabel(), $helperText))
             ->columnSpanFull();
+    }
+
+    public static function maxUploadLabel(): string
+    {
+        $kb = (int) config('zguard.max_upload_kb');
+
+        return $kb % 1024 === 0 ? intdiv($kb, 1024).' MB' : $kb.' KB';
     }
 }

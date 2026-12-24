@@ -1,6 +1,6 @@
-# Demo Z-Guard untuk Presentasi (gratis, cukup browser)
+# Demo ALTERA untuk Presentasi (gratis, cukup browser)
 
-Demo ini menyalakan Z-Guard lengkap di **GitHub Codespaces**, yaitu komputer gratis milik GitHub yang dibuka lewat browser.
+Demo ini menyalakan ALTERA lengkap di **GitHub Codespaces**, yaitu komputer gratis milik GitHub yang dibuka lewat browser.
 Anda **tidak memasang apa pun** di laptop dan tidak perlu kartu kredit.
 
 Hasilnya **link https** yang bisa dibuka client dari laptop atau HP mana pun. Isinya data contoh lengkap: pegawai,
@@ -28,7 +28,7 @@ Codespace mati sendiri bila editornya tidak disentuh selama 30 menit. Perpanjang
    menampilkan jendela hitam (**terminal**) berisi tulisan seperti:
 
    ```text
-   Z-Guard — menyalakan demo (pertama kali 10–15 menit, berikutnya ±1 menit)
+   ALTERA — menyalakan demo (pertama kali 10–15 menit, berikutnya ±1 menit)
    ==> Menunggu Docker
    ==> Menyalakan server
    ```
@@ -104,7 +104,7 @@ penyimpanan. Lebih dari cukup untuk beberapa presentasi. Codespace yang tidak di
 | | Demo (sekarang, gratis) | Produksi (dibayar client) |
 | --- | --- | --- |
 | Server | GitHub Codespaces, hanya menyala saat presentasi | VPS sendiri 2 vCPU / 4 GB, menyala 24 jam (±Rp150–300 rb/bulan) |
-| Alamat | `https://nama-acak-8080.app.github.dev` | Domain perusahaan, mis. `https://zeta.zguard.id` (±Rp150–300 rb/tahun) |
+| Alamat | `https://nama-acak-8080.app.github.dev` | Domain perusahaan, mis. `https://zeta.altera.id` (±Rp150–300 rb/tahun) |
 | Data | Contoh, boleh diacak-acak | Data asli pegawai, terenkripsi, backup harian otomatis |
 | Login web admin | Tanpa 2FA (agar cepat) | Wajib 2FA (aplikasi authenticator) |
 | Aplikasi HP | APK uji coba | APK resmi dengan logo dan nama perusahaan; bisa ke Play Store |

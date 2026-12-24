@@ -1,4 +1,4 @@
-# Z-Guard — Aplikasi Pegawai (Flutter)
+# ALTERA — Aplikasi Pegawai (Flutter)
 
 Cara menjalankan dan build APK ada di [README utama](../README.md).
 

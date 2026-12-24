@@ -37,7 +37,7 @@ it('fills a fresh company with complete, balanced demo data', function () {
         ->and(AssetAssignment::query()->whereNull('returned_at')->whereNull('confirmed_at')->count())->toBe(1);
 
     // Approval berlapis diputuskan staf yang berhak, bukan superadmin.
-    expect(User::query()->where('email', 'direktur@zguard.demo')->exists())->toBeTrue();
+    expect(User::query()->where('email', 'direktur@zetakarya.co.id')->exists())->toBeTrue();
 });
 
 it('refuses to fill an unknown company', function () {

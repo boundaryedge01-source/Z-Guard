@@ -1,23 +1,23 @@
-# Panduan Deploy Z-Guard untuk Pemula (Windows)
+# Panduan Deploy ALTERA untuk Pemula (Windows)
 
-Panduan ini membawa Z-Guard dari GitHub ke internet sampai bisa dipakai pegawai, **tanpa perlu paham pemrograman**.
+Panduan ini membawa ALTERA dari GitHub ke internet sampai bisa dipakai pegawai, **tanpa perlu paham pemrograman**.
 Anda hanya perlu menyalin-tempel beberapa perintah. Waktu total sekitar 1–2 jam (kebanyakan menunggu).
 
 Hasil akhirnya:
 
-| Yang didapat | Alamat (contoh, domain `zguard.id`) |
+| Yang didapat | Alamat (contoh, domain `altera.id`) |
 | --- | --- |
-| Panel pemilik (Anda, mengelola semua perusahaan penyewa) | `https://zguard.id/owner` |
-| Web admin PT. Zeta Karya CIGS (HR, payroll, supervisor) | `https://zeta.zguard.id/admin` |
-| Aplikasi Android pegawai | file APK, server `https://zeta.zguard.id/api/v1` |
+| Panel pemilik (Anda, mengelola semua perusahaan penyewa) | `https://altera.id/owner` |
+| Web admin PT. Zeta Karya CIGS (HR, payroll, supervisor) | `https://zeta.altera.id/admin` |
+| Aplikasi Android pegawai | file APK, server `https://zeta.altera.id/api/v1` |
 
-Di seluruh panduan, ganti `zguard.id` dengan domain Anda dan `IP_VPS` dengan alamat IP server Anda.
+Di seluruh panduan, ganti `altera.id` dengan domain Anda dan `IP_VPS` dengan alamat IP server Anda.
 
 ---
 
 ## Langkah 1. Sewa VPS dan beli domain
 
-**VPS** adalah komputer sewaan di pusat data yang menyala 24 jam. Z-Guard berjalan di sana.
+**VPS** adalah komputer sewaan di pusat data yang menyala 24 jam. ALTERA berjalan di sana.
 
 > **Belum punya modal atau kartu kredit/debit?** Pakai [Panduan Pasang Gratis di Laptop](Panduan_Gratis_Laptop.md):
 > laptop Windows Anda menjadi server, dengan domain gratis dan Cloudflare Tunnel (Rp0).
@@ -39,7 +39,7 @@ Perkiraan biaya Rp150–300 ribu per bulan.
 
 Setelah VPS jadi, penyedia mengirim **alamat IP** (mis. `103.150.10.20`) dan **password root**. Catat keduanya.
 
-**Domain** adalah nama alamat web, mis. `zguard.id` atau `zetaguard.com`. Beli di penyedia domain (Niagahoster,
+**Domain** adalah nama alamat web, mis. `altera.id` atau `zetaguard.com`. Beli di penyedia domain (Niagahoster,
 Rumahweb, IDCloudHost, Domainesia, Cloudflare, dll.). Perkiraan Rp150–300 ribu per tahun. Domain `.id` / `.co.id`
 butuh dokumen (KTP/akta); `.com` paling mudah.
 
@@ -52,8 +52,8 @@ Masuk ke panel penyedia domain, cari menu **DNS** / **DNS Management** / **Kelol
 | A | `@` | `IP_VPS` | bawaan / 300 |
 | A | `*` | `IP_VPS` | bawaan / 300 |
 
-- `@` artinya domain itu sendiri (`zguard.id`).
-- `*` artinya semua subdomain (`zeta.zguard.id`, `acme.zguard.id`, dst.), jadi perusahaan penyewa baru langsung
+- `@` artinya domain itu sendiri (`altera.id`).
+- `*` artinya semua subdomain (`zeta.altera.id`, `acme.altera.id`, dst.), jadi perusahaan penyewa baru langsung
   punya alamat tanpa mengatur DNS lagi.
 - Hapus record A lama untuk `@` bila ada (biasanya mengarah ke "parkir" penyedia domain).
 - Memakai **Cloudflare**? Matikan awan oranye (pilih **DNS only** / awan abu-abu) untuk kedua record.
@@ -61,7 +61,7 @@ Masuk ke panel penyedia domain, cari menu **DNS** / **DNS Management** / **Kelol
 Cek apakah sudah aktif. Di Windows, klik Start, ketik **PowerShell**, buka, lalu ketik:
 
 ```powershell
-nslookup zeta.zguard.id
+nslookup zeta.altera.id
 ```
 
 Sudah benar bila bagian *Address* menampilkan `IP_VPS`. Biasanya aktif dalam 5–30 menit, paling lama 24 jam.
@@ -85,7 +85,7 @@ Tips: untuk menempel (paste) di PowerShell, **klik kanan** di jendela.
 > Penyedia memberi user selain `root` (mis. `ubuntu`)? Pakai `ssh ubuntu@IP_VPS`. Perintah di langkah 4 sudah
 > memakai `sudo`, jadi tetap berjalan.
 
-## Langkah 4. Pasang Z-Guard (satu perintah)
+## Langkah 4. Pasang ALTERA (satu perintah)
 
 Salin perintah ini, tempel di jendela server, lalu Enter:
 
@@ -97,11 +97,11 @@ Skrip akan bertanya beberapa hal. Tekan Enter untuk memakai jawaban dalam `[kuru
 
 | Pertanyaan | Contoh jawaban |
 | --- | --- |
-| Domain utama | `zguard.id` |
+| Domain utama | `altera.id` |
 | Email Anda (untuk sertifikat HTTPS) | email aktif Anda |
 | Nama Anda | `Sudes` |
 | Email login panel pemilik | Enter (sama dengan email di atas) |
-| Kode perusahaan pertama | Enter → `zeta` (alamatnya jadi `zeta.zguard.id`) |
+| Kode perusahaan pertama | Enter → `zeta` (alamatnya jadi `zeta.altera.id`) |
 | Nama perusahaan pertama | Enter → `PT. Zeta Karya CIGS` |
 | Email login HR/superadmin perusahaan | email HR, atau Enter |
 
@@ -137,12 +137,12 @@ sudah ada tidak akan ditimpa.
 
 1. Pasang aplikasi authenticator di HP (Google Authenticator, Microsoft Authenticator, atau sejenisnya).
    Login web admin dan panel pemilik **wajib 2FA**.
-2. Buka `https://zguard.id/owner` di browser, login dengan akun **panel pemilik**. Saat pertama login muncul
+2. Buka `https://altera.id/owner` di browser, login dengan akun **panel pemilik**. Saat pertama login muncul
    halaman **Aktifkan autentikasi dua faktor** → **Aktifkan** → pindai kode QR dengan aplikasi authenticator → isi
    kode 6 digit dan password → **Selanjutnya**. Simpan **kode pemulihan** yang tampil (klik *unduh*), lalu
    **Aktifkan aplikasi authenticator**. Login berikutnya selalu meminta kode 6 digit dari HP.
    Di panel ini Anda mendaftarkan perusahaan penyewa berikutnya, mengatur masa sewa, kuota pegawai, dan logo.
-3. Buka `https://zeta.zguard.id/admin`, login dengan akun **web admin**, pasang 2FA dengan cara yang sama.
+3. Buka `https://zeta.altera.id/admin`, login dengan akun **web admin**, pasang 2FA dengan cara yang sama.
 4. **Ganti password**: klik inisial nama di pojok kanan atas → **Profil** → isi password baru → Simpan.
    Lakukan di kedua panel.
 5. Isi data awal di web admin, berurutan: **Master Data** (cabang, departemen, jabatan, klien, area + titik GPS,
@@ -190,7 +190,7 @@ scp -r root@IP_VPS:/root/zguard-android $HOME\Documents\zguard-android
 1. Di halaman repository GitHub, buka tab **Actions** → di kiri pilih **Build APK** → tombol **Run workflow**.
 2. Isi:
    - **Kode perusahaan**: `zeta`
-   - **Domain utama server**: `zguard.id` (domain Anda)
+   - **Domain utama server**: `altera.id` (domain Anda)
    - **format**: `apk`
 3. Klik **Run workflow** hijau. Tunggu ±10–20 menit sampai tanda centang hijau.
 4. Klik nama build itu → bagian **Artifacts** di bawah → unduh `zeta-apk-...`. Hasilnya file `.zip`; ekstrak, di
@@ -209,7 +209,7 @@ Mengganti nama aplikasi, warna, atau ikon: ubah `mobile/tenants/zeta/tenant.json
 → **Commit changes**), lalu jalankan build lagi. **Jangan ubah `application_id`** setelah APK dibagikan.
 Logo di layar login mengikuti logo yang diunggah di panel pemilik, tanpa build ulang.
 
-## Langkah 7. Memperbarui Z-Guard
+## Langkah 7. Memperbarui ALTERA
 
 Bila ada versi baru di GitHub, masuk ke server (langkah 3) lalu:
 
@@ -260,7 +260,7 @@ itu, setiap backup harian langsung dikirim ke sana dan disimpan 30 hari.
 
    Browser terbuka. Masuk dengan akun Google Anda dan izinkan. PowerShell lalu menampilkan kode panjang. Salin kode
    itu ke server pada pertanyaan *config_token*, lalu jawab `n` (bukan Shared Drive), `y` (simpan), dan `q` (keluar).
-4. Hubungkan backup Z-Guard ke Google Drive dan coba sekali:
+4. Hubungkan backup ALTERA ke Google Drive dan coba sekali:
 
    ```bash
    echo 'ZGUARD_BACKUP_REMOTE=gdrive:zguard-backup' | sudo tee -a /opt/zguard/backend/.env
@@ -280,7 +280,7 @@ scp -r root@IP_VPS:/var/backups/zguard $HOME\Documents\zguard-backup
 Lakukan ini bila server rusak dan Anda memasang ulang di VPS baru, atau sekali sebagai uji coba **sebelum ada data
 klien** (pemulihan menimpa semua data yang ada).
 
-1. Pasang Z-Guard seperti langkah 4. Saat skrip selesai, ganti kunci di `/opt/zguard/backend/.env` dengan kunci lama
+1. Pasang ALTERA seperti langkah 4. Saat skrip selesai, ganti kunci di `/opt/zguard/backend/.env` dengan kunci lama
    dari pengelola password: baris `APP_KEY=` dan `DATA_ENCRYPTION_KEY=`.
 2. Taruh dua file backup di `/var/backups/zguard` (dari Google Drive atau laptop), lalu jalankan, dengan
    `TANGGAL` diganti bagian nama file, misalnya `2027-01-15_0625`:
@@ -311,10 +311,10 @@ Server boleh dipasang kapan saja. Sebelum pegawai klien memasukkan data sungguha
 - [ ] **Kunci enkripsi data** tersimpan di dua tempat terpisah (misalnya pengelola password dan kertas di brankas).
 - [ ] **Kebijakan privasi**: isi `ZGUARD_OPERATOR_NAME` dan `ZGUARD_OPERATOR_EMAIL` di `/opt/zguard/backend/.env`
   dengan nama usaha dan email Anda, lalu `cd /opt/zguard/backend && sudo docker compose up -d --force-recreate`. Cek
-  `https://zguard.id/kebijakan-privasi`.
+  `https://altera.id/kebijakan-privasi`.
 - [ ] **Perjanjian layanan** dengan klien ditandatangani. Contohnya ada di
   [`Template_Perjanjian_Layanan.md`](Template_Perjanjian_Layanan.md); minta notaris atau konsultan hukum meninjaunya.
-- [ ] **Uji paralel 1–2 minggu**: absensi lama tetap jalan berdampingan dengan Z-Guard, lalu hasilnya dicocokkan
+- [ ] **Uji paralel 1–2 minggu**: absensi lama tetap jalan berdampingan dengan ALTERA, lalu hasilnya dicocokkan
   sebelum penggajian pertama.
 
 Boleh menyusul: notifikasi *push* ke HP (Firebase, lihat `Deploy_VPS.md` bagian FCM) dan email keluar (SMTP).
@@ -340,8 +340,8 @@ Setiap bulan:
    mendapat notifikasi dan bisa membuka slip di aplikasi.
 5. Setelah gaji dibayar dan laporan BPJS/PPh 21 diambil, tekan **Kunci periode**.
 
-Bila mulai memakai Z-Guard di tengah tahun, slip Desember akan memberi peringatan karena PPh 21 setahun hanya
-dihitung dari bulan yang tercatat di Z-Guard. Cocokkan dengan bagian pajak sebelum dirilis.
+Bila mulai memakai ALTERA di tengah tahun, slip Desember akan memberi peringatan karena PPh 21 setahun hanya
+dihitung dari bulan yang tercatat di ALTERA. Cocokkan dengan bagian pajak sebelum dirilis.
 
 ## Memulai pembukuan
 
@@ -382,9 +382,9 @@ Setiap bulan:
 | HP hilang / ganti HP, kode 2FA tidak ada | Pakai salah satu **kode pemulihan** di kolom kode saat login. Tidak punya? Di server: `cd /opt/zguard/backend && sudo docker compose exec app php artisan zguard:mfa-reset zeta EMAIL_HR` (panel pemilik: `... zguard:mfa-reset owner EMAIL_ANDA`), lalu login dan pasang 2FA lagi. |
 | Login aplikasi: "Terlalu banyak percobaan" | Salah password berulang. Tunggu 1 menit (atau 1 jam bila sudah 20 kali salah), atau reset password pegawai dari web admin. |
 | Pegawai lupa password aplikasi | Web admin → **Data Pegawai** → pada baris pegawai pilih **Reset password**. |
-| Aplikasi: "tidak dapat terhubung ke server" | Domain saat build APK salah, atau web admin perusahaan belum bisa dibuka di browser. Pastikan `https://zeta.zguard.id/admin` terbuka di HP, lalu build ulang dengan domain yang benar. |
+| Aplikasi: "tidak dapat terhubung ke server" | Domain saat build APK salah, atau web admin perusahaan belum bisa dibuka di browser. Pastikan `https://zeta.altera.id/admin` terbuka di HP, lalu build ulang dengan domain yang benar. |
 | Build APK gagal (tanda silang merah) | Klik build itu untuk melihat pesannya. Yang paling sering: kode perusahaan salah, atau secret salah salin (ulangi 6b, salin utuh). |
-| Server lambat / error setelah ramai | Naikkan paket VPS (RAM 8 GB), lalu `sudo reboot`; Z-Guard menyala sendiri setelah restart. |
+| Server lambat / error setelah ramai | Naikkan paket VPS (RAM 8 GB), lalu `sudo reboot`; ALTERA menyala sendiri setelah restart. |
 
 Butuh detail teknis (domain sendiri per perusahaan, push notification, perintah lain)? Lihat
 [`Deploy_VPS.md`](Deploy_VPS.md).

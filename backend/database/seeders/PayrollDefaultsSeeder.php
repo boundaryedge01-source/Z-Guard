@@ -87,7 +87,7 @@ class PayrollDefaultsSeeder extends Seeder
 
         PayrollRateSet::query()->firstOrCreate(
             ['effective_from' => '2026-01-01'],
-            ['rates' => PayrollRateSet::DEFAULT_RATES, 'note' => 'Tarif bawaan Z-Guard'],
+            ['rates' => PayrollRateSet::DEFAULT_RATES, 'note' => 'Tarif bawaan ALTERA'],
         );
 
         if (! TerRate::query()->exists()) {

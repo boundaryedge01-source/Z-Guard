@@ -30,7 +30,24 @@ return [
 
     'disks' => [
 
-        'local' => [
+        /*
+        | ZGUARD_STORAGE=supabase (mis. di Vercel): disk "local" dan "public" disimpan di penyimpanan S3-compatible
+        | (Supabase Storage). Driver "supabase" adalah driver s3 biasa dengan nama lain, agar Livewire mengunggah lewat
+        | server (bukan langsung dari browser ke S3, yang butuh CORS). File privat tetap dienkripsi sebelum dikirim.
+        */
+        'local' => env('ZGUARD_STORAGE', 'local') === 'supabase' ? [
+            'driver' => 'supabase',
+            'key' => env('SUPABASE_S3_KEY'),
+            'secret' => env('SUPABASE_S3_SECRET'),
+            'region' => env('SUPABASE_S3_REGION', 'ap-southeast-1'),
+            'bucket' => env('SUPABASE_PRIVATE_BUCKET', 'altera-privat'),
+            'endpoint' => env('SUPABASE_S3_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'retain_visibility' => false,
+            'root' => 'app',
+            'throw' => false,
+            'report' => false,
+        ] : [
             'driver' => 'local',
             'root' => storage_path('app/private'),
             // Isi file privat terenkripsi; disajikan hanya lewat controller yang memeriksa izin
@@ -40,7 +57,21 @@ return [
             'report' => false,
         ],
 
-        'public' => [
+        'public' => env('ZGUARD_STORAGE', 'local') === 'supabase' ? [
+            'driver' => 'supabase',
+            'key' => env('SUPABASE_S3_KEY'),
+            'secret' => env('SUPABASE_S3_SECRET'),
+            'region' => env('SUPABASE_S3_REGION', 'ap-southeast-1'),
+            'bucket' => env('SUPABASE_PUBLIC_BUCKET', 'altera-publik'),
+            'endpoint' => env('SUPABASE_S3_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'retain_visibility' => false,
+            // Alamat publik: https://<ref>.supabase.co/storage/v1/object/public/<bucket>
+            'url' => env('SUPABASE_PUBLIC_URL'),
+            'visibility' => 'public',
+            'throw' => false,
+            'report' => false,
+        ] : [
             'driver' => 'local',
             'root' => storage_path('app/public'),
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',

@@ -7,7 +7,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Kebijakan privasi Z-Guard</title>
+    <title>Kebijakan privasi ALTERA</title>
     <link rel="stylesheet" href="{{ asset('fonts/plex/plex.css') }}">
     <style>
         * { box-sizing: border-box; }
@@ -37,18 +37,18 @@
     </style>
 </head>
 <body>
-<header>Z-Guard</header>
+<header>ALTERA</header>
 <main>
     <h1>Kebijakan privasi</h1>
-    <p class="meta">Berlaku untuk aplikasi Android dan web admin Z-Guard. Versi 1.0, Desember 2026.</p>
+    <p class="meta">Berlaku untuk aplikasi Android dan web admin ALTERA. Versi 1.0, Desember 2026.</p>
 
-    <p>Z-Guard adalah sistem kepegawaian yang dipakai perusahaan tempat Anda bekerja untuk mencatat absensi, pengajuan,
+    <p>ALTERA adalah sistem kepegawaian yang dipakai perusahaan tempat Anda bekerja untuk mencatat absensi, pengajuan,
         dan penggajian. Halaman ini menjelaskan data apa yang disimpan, untuk apa, bagaimana dijaga, dan apa hak Anda.</p>
 
     <h2>Siapa yang bertanggung jawab</h2>
     <p>Perusahaan tempat Anda bekerja menentukan data apa yang dicatat dan untuk apa. Dalam istilah UU Nomor 27 Tahun 2022
         tentang Pelindungan Data Pribadi, perusahaan itu adalah <strong>pengendali data</strong>.</p>
-    <p>{{ $operator }} menjalankan server Z-Guard atas nama perusahaan tersebut dan berperan sebagai <strong>prosesor
+    <p>{{ $operator }} menjalankan server ALTERA atas nama perusahaan tersebut dan berperan sebagai <strong>prosesor
         data</strong>. Pengelola hanya memproses data sesuai perjanjian dengan perusahaan dan tidak memakainya untuk
         keperluan lain.</p>
 
@@ -84,9 +84,9 @@
         direksi, sesuai perannya. Data tidak dijual dan tidak dibagikan ke pihak lain, kecuali diwajibkan oleh hukum.</p>
 
     <h2>Berapa lama data disimpan</h2>
-    <p>Data disimpan selama perusahaan Anda memakai Z-Guard, mengikuti kebijakan arsip kepegawaian perusahaan.
+    <p>Data disimpan selama perusahaan Anda memakai ALTERA, mengikuti kebijakan arsip kepegawaian perusahaan.
         Salinan cadangan dibuat setiap hari dan dihapus otomatis setelah masa simpannya habis. Bila perusahaan berhenti
-        memakai Z-Guard, data diserahkan kembali ke perusahaan lalu dihapus dari server sesuai perjanjian.</p>
+        memakai ALTERA, data diserahkan kembali ke perusahaan lalu dihapus dari server sesuai perjanjian.</p>
 
     <h2>Hak Anda</h2>
     <p>Anda berhak meminta salinan data Anda, meminta data yang salah diperbaiki, dan meminta data dihapus bila tidak

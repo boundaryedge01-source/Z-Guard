@@ -28,7 +28,7 @@ else
         -keystore /out/zguard-release.jks -storetype PKCS12 -alias "$ALIAS" \
         -keyalg RSA -keysize 2048 -validity 10000 \
         -storepass "$password" -keypass "$password" \
-        -dname "CN=Z-Guard, O=Z-Guard, C=ID" >"$KEY_DIR/keytool.log" 2>&1; then
+        -dname "CN=ALTERA, O=ALTERA, C=ID" >"$KEY_DIR/keytool.log" 2>&1; then
         cat "$KEY_DIR/keytool.log" >&2
         rm -f "$KEYSTORE"
         echo "GAGAL membuat kunci. Periksa koneksi internet server lalu jalankan lagi." >&2

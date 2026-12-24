@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup Z-Guard: semua database (pusat + tiap perusahaan) dan file (selfie, foto, lampiran, logo).
+# Backup ALTERA: semua database (pusat + tiap perusahaan) dan file (selfie, foto, lampiran, logo).
 # Dijalankan otomatis tiap hari oleh /etc/cron.daily/zguard-backup (dipasang deploy/install.sh),
 # atau manual: sudo /opt/zguard/deploy/backup.sh
 #

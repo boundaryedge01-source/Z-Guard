@@ -1,4 +1,4 @@
-# Template perjanjian layanan dan pemrosesan data Z-Guard
+# Template perjanjian layanan dan pemrosesan data ALTERA
 
 > **Ini template, bukan nasihat hukum.** Minta notaris atau konsultan hukum meninjau dan menyesuaikannya sebelum
 > ditandatangani. Isi semua bagian bertanda `[...]`. Pasal 6 sampai 9 menyangkut UU Nomor 27 Tahun 2022 tentang
@@ -20,7 +20,7 @@ Para pihak sepakat mengikatkan diri dalam perjanjian ini dengan ketentuan beriku
 
 ## Pasal 1. Layanan
 
-1. Pengelola menyediakan sistem Z-Guard untuk Klien, yang terdiri dari web admin, aplikasi Android untuk pegawai, dan
+1. Pengelola menyediakan sistem ALTERA untuk Klien, yang terdiri dari web admin, aplikasi Android untuk pegawai, dan
    server tempat keduanya berjalan.
 2. Modul yang termasuk: absensi dengan selfie dan GPS, pengajuan izin, cuti, lembur, koreksi absensi, dan resign,
    penggajian dan slip gaji, kasbon, pembukuan, pengeluaran, serta aset. `[Coret modul yang tidak termasuk.]`
@@ -57,7 +57,7 @@ Para pihak sepakat mengikatkan diri dalam perjanjian ini dengan ketentuan beriku
 
 1. Seluruh data yang dimasukkan Klien dan pegawainya adalah **milik Klien**.
 2. Pengelola tidak menjual, membagikan, atau memakai data Klien untuk keperluan lain di luar perjanjian ini.
-3. Hak cipta perangkat lunak Z-Guard tetap milik `[Pengelola / pemilik hak cipta]`. Klien mendapat hak pakai selama
+3. Hak cipta perangkat lunak ALTERA tetap milik `[Pengelola / pemilik hak cipta]`. Klien mendapat hak pakai selama
    perjanjian berlaku.
 
 ## Pasal 6. Pemrosesan data pribadi
@@ -81,7 +81,7 @@ Pengelola menjaga langkah pengamanan berikut selama perjanjian berlaku:
 6. log audit yang tidak bisa diubah diam-diam;
 7. backup harian, dengan salinan di luar server.
 
-Z-Guard belum memiliki sertifikasi keamanan pihak ketiga (misalnya ISO 27001). Klien boleh meminta penjelasan teknis
+ALTERA belum memiliki sertifikasi keamanan pihak ketiga (misalnya ISO 27001). Klien boleh meminta penjelasan teknis
 pengamanan kapan saja.
 
 ## Pasal 8. Kegagalan pelindungan data

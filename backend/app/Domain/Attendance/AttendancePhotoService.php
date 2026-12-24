@@ -29,6 +29,16 @@ class AttendancePhotoService
      */
     public function store(UploadedFile $photo, Employee $employee, CarbonImmutable $takenAt, float $lat, float $lng, string $type): string
     {
+        $path = sprintf('attendance/%s/%s-%s.jpg', $takenAt->format('Y/m'), $type, Str::uuid());
+
+        // Tanpa ekstensi GD (mis. Vercel): selfie disimpan apa adanya, tetap terenkripsi. Waktu dan koordinat
+        // tetap tercatat di data absensi dan tampil di web admin.
+        if (! config('zguard.image_processing')) {
+            $this->files->put($path, (string) file_get_contents($photo->getRealPath()), self::DISK);
+
+            return $path;
+        }
+
         $image = ImageManager::usingDriver(Driver::class)
             ->decodePath($photo->getRealPath())
             ->scaleDown(self::MAX_SIZE, self::MAX_SIZE);
@@ -57,7 +67,6 @@ class AttendancePhotoService
             });
         }
 
-        $path = sprintf('attendance/%s/%s-%s.jpg', $takenAt->format('Y/m'), $type, Str::uuid());
         $this->files->put($path, (string) $image->encodeUsingMediaType('image/jpeg', quality: self::JPEG_QUALITY), self::DISK);
 
         return $path;

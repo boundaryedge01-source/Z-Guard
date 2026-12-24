@@ -7,6 +7,7 @@ use App\Models\Setting;
 use App\Models\Tenant;
 use Barryvdh\DomPDF\Facade\Pdf;
 use chillerlan\QRCode\Output\QRGdImagePNG;
+use chillerlan\QRCode\Output\QRMarkupSVG;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 use Illuminate\Support\Collection;
@@ -40,19 +41,24 @@ class AssetLabelPdf
     }
 
     /**
-     * Gambar QR (data URI PNG) atau null bila pustaka QR/GD tidak tersedia.
+     * Gambar QR (data URI PNG, atau SVG tanpa GD) atau null bila pustaka QR tidak tersedia.
      */
     public static function qr(string $content): ?string
     {
-        if (! class_exists(QRCode::class) || ! extension_loaded('gd')) {
+        if (! class_exists(QRCode::class)) {
             return null;
         }
 
         try {
-            return (new QRCode(new QROptions([
+            // PNG butuh GD; tanpa GD (mis. Vercel) QR dibuat sebagai SVG, yang juga dirender dompdf.
+            return (new QRCode(new QROptions(config('zguard.image_processing') ? [
                 'outputInterface' => QRGdImagePNG::class,
                 'outputBase64' => true,
                 'scale' => 6,
+            ] : [
+                'outputInterface' => QRMarkupSVG::class,
+                'outputBase64' => true,
+                'svgAddXmlHeader' => true,
             ])))->render($content);
         } catch (Throwable) {
             return null;

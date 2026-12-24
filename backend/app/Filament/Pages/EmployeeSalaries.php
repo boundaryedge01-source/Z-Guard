@@ -178,7 +178,7 @@ class EmployeeSalaries extends Page implements HasTable
                                 'application/vnd.ms-excel',
                                 'text/csv',
                             ])
-                            ->maxSize(5120)
+                            ->maxSize(config('zguard.max_upload_kb'))
                             ->required(),
                     ])
                     ->action(function (array $data): void {

@@ -33,3 +33,6 @@ Thumbs.db
 /database/testing_tenant_*
 /storage/tenant_*
 /cloudflared/
+
+# Hasil build dan tautan Vercel CLI (berisi variabel server)
+/.vercel

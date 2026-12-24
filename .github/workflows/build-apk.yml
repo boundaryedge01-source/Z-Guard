@@ -17,11 +17,11 @@ on:
         required: true
         default: zeta
       domain:
-        description: "Domain utama server, mis. zguard.id (kosong = pakai api_url di tenant.json)"
+        description: "Domain utama server, mis. altera.id (kosong = pakai api_url di tenant.json)"
         required: false
         default: ""
       api_url:
-        description: "Alamat server lengkap, mis. link demo Codespaces https://...-8080.app.github.dev/api/v1 (mengalahkan domain)"
+        description: "Alamat server lengkap, mis. https://altera-hris-zeta.vercel.app/api/v1 (mengalahkan domain)"
         required: false
         default: ""
       format:
@@ -57,7 +57,7 @@ jobs:
           if [ -n "$DOMAIN" ]; then
             DOMAIN="$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]' | sed -e 's#^https\?://##' -e 's#/.*$##')"
             if ! [[ "$DOMAIN" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$ ]]; then
-              echo "::error::Domain '$DOMAIN' tidak valid. Contoh: zguard.id"
+              echo "::error::Domain '$DOMAIN' tidak valid. Contoh: altera.id"
               exit 1
             fi
             api_url="https://$TENANT.$DOMAIN/api/v1"

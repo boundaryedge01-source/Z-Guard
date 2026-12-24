@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Perbarui Z-Guard ke versi terbaru di GitHub: sudo /opt/zguard/deploy/update.sh
+# Perbarui ALTERA ke versi terbaru di GitHub: sudo /opt/zguard/deploy/update.sh
 # Migrasi database pusat dan semua perusahaan berjalan otomatis saat server menyala lagi.
 set -euo pipefail
 
@@ -29,7 +29,7 @@ if ! grep -Eq '^DATA_ENCRYPTION_KEY=.+' "$ENV_FILE"; then
     else
         printf '\n# Kunci enkripsi data pribadi (AES-256), terpisah dari APP_KEY.\nDATA_ENCRYPTION_KEY=%s\n' "$key" >>"$ENV_FILE"
     fi
-    (umask 077; printf 'Z-Guard — DATA_ENCRYPTION_KEY dibuat %s\nDATA_ENCRYPTION_KEY=%s\n\n' "$(date '+%Y-%m-%d %H:%M')" "$key" >>"$DATA_KEY_FILE")
+    (umask 077; printf 'ALTERA — DATA_ENCRYPTION_KEY dibuat %s\nDATA_ENCRYPTION_KEY=%s\n\n' "$(date '+%Y-%m-%d %H:%M')" "$key" >>"$DATA_KEY_FILE")
     echo "==> Kunci enkripsi data baru dibuat. SALIN $DATA_KEY_FILE ke password manager, lalu hapus filenya."
 fi
 
@@ -54,4 +54,4 @@ done
 [ "$code" != "000" ] || { compose logs --tail 60 app >&2; echo "GAGAL: server tidak menyala lagi." >&2; exit 1; }
 
 docker image prune -f >/dev/null 2>&1 || true
-echo "==> Selesai. Z-Guard sudah versi terbaru ($after)."
+echo "==> Selesai. ALTERA sudah versi terbaru ($after)."
