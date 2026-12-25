@@ -27,7 +27,7 @@ Hasil akhirnya (contoh dengan nama `altera-hris`):
 > - Tugas otomatis (resign yang jatuh tempo, cek audit, penyusutan aset tanggal 1) berjalan **sekali sehari**, pukul
 >   00.20 WIB.
 > - Koneksi ke database Supabase terenkripsi (TLS). Sertifikat Supabase tidak diverifikasi karena bukan sertifikat
->   publik; Vercel dan Supabase sama-sama berjalan di Amazon Web Services Singapura.
+>   publik; Vercel dan Supabase sama-sama berjalan di Amazon Web Services Eropa Barat (Irlandia).
 > - Sistem berisi data contoh perusahaan (pegawai, absensi, pengajuan, gaji, keuangan, aset) supaya alur kerjanya
 >   langsung terlihat.
 
@@ -42,7 +42,7 @@ yang dibagikan, karena isinya password.
 2. Klik **New project**:
    - **Name**: `altera`
    - **Database Password**: klik **Generate a password**, lalu **salin ke Notepad**. Password ini dipakai ALTERA.
-   - **Region**: **Southeast Asia (Singapore)**
+   - **Region**: **West EU (Ireland)**. Server web Vercel juga di Dublin, jadi database harus di wilayah yang sama.
    - Klik **Create new project**, tunggu 1–2 menit.
 3. Ambil **Project ID**: menu kiri **Project Settings** (ikon roda gigi) → **General** → salin **Project ID**
    (20 huruf kecil, mis. `abcdefghijklmnopqrst`).

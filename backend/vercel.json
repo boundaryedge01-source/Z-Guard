@@ -3,9 +3,7 @@
   "installCommand": "echo 'Dependensi PHP dipasang runtime vercel-php; aset panel sudah diterbitkan di GitHub Actions.'",
   "buildCommand": "echo 'Tidak ada build frontend.'",
   "outputDirectory": "public",
-  "regions": [
-    "sin1"
-  ],
+  "regions": ["dub1"],
   "functions": {
     "api/index.php": {
       "runtime": "vercel-php@0.7.4",
