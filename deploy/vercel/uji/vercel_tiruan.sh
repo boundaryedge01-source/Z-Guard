@@ -20,6 +20,8 @@ case "$1" in
             > .vercel/project.json
         ;;
     deploy)
+        # Vercel menolak unggahan lebih dari 15.000 file; backend ini sekitar 18.000 file.
+        case " $* " in *" --archive=tgz "*) ;; *) echo "deploy tanpa --archive=tgz" >&2; exit 1 ;; esac
         echo "https://altera-uji-tiruan.vercel.app"
         ;;
     *)

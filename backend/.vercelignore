@@ -1,7 +1,7 @@
 # Tidak dikirim ke Vercel. Rahasia ada di pengaturan Environment Variables Vercel, bukan file.
 .env
 .env.*
-tests
+/tests
 storage/logs
 storage/framework/views/*
 storage/app/private

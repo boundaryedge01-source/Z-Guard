@@ -33,7 +33,7 @@ if [ "${VERCEL_BUILD_IN_DOCKER:-1}" = 1 ]; then
 else
     "$VERCEL" build --prod --yes --token "$VERCEL_TOKEN"
 fi
-url="$("$VERCEL" deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN")"
+url="$("$VERCEL" deploy --prebuilt --prod --yes --archive=tgz --token "$VERCEL_TOKEN")"
 rm -f .vercel/.env.production.local
 
 echo "Terpasang: https://$PUSAT (panel pemilik) dan https://$ZETA (PT. Zeta Karya CIGS)"
