@@ -5,13 +5,18 @@ use App\Enums\PayrollPeriodStatus;
 use App\Enums\RequestStatus;
 use App\Models\Asset;
 use App\Models\AssetAssignment;
+use App\Models\Budget;
 use App\Models\Expenditure;
+use App\Models\Holiday;
 use App\Models\Journal;
+use App\Models\Loan;
 use App\Models\PayrollPeriod;
 use App\Models\Payslip;
+use App\Models\Resignation;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoBusinessSeeder;
+use Database\Seeders\DemoExtrasSeeder;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\TenantDatabaseSeeder;
 
@@ -38,6 +43,21 @@ it('fills a fresh company with complete, balanced demo data', function () {
 
     // Approval berlapis diputuskan staf yang berhak, bukan superadmin.
     expect(User::query()->where('email', 'direktur@zetakarya.co.id')->exists())->toBeTrue();
+
+    // Pelengkap: tidak ada menu yang kosong, dan aman dijalankan ulang tanpa data ganda.
+    (new DemoExtrasSeeder)->run();
+    (new DemoExtrasSeeder)->run();
+    $approvedLoan = Loan::query()->where('status', RequestStatus::Approved->value)->first();
+    expect(Holiday::query()->count())->toBe(count(DemoExtrasSeeder::HOLIDAYS_2026))
+        ->and(Budget::query()->where('year', 2026)->count())->toBe(6)
+        ->and(Loan::query()->count())->toBe(2)
+        ->and($approvedLoan?->installments()->count())->toBe(3)
+        ->and(Resignation::query()->where('status', RequestStatus::Pending->value)->count())->toBe(1)
+        ->and(User::query()->where('email', 'like', '%zguard%')->exists())->toBeFalse();
+});
+
+it('only completes companies that hold the demo accounts', function () {
+    $this->artisan('zguard:demo-data', ['tenant' => 'tidakada', '--lengkapi' => true])->assertFailed();
 });
 
 it('refuses to fill an unknown company', function () {

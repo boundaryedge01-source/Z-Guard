@@ -67,7 +67,7 @@ class DemoSeeder extends Seeder
         $positions = Position::query()->pluck('id', 'name');
 
         $supervisor = $this->employee('A0100', 'Budi Santoso', 'Budi', $departments['SS'], $positions['Danru'], $jakarta->id, $headOffice->id, null, 'tetap');
-        $this->panelUser($supervisor, 'danru@zguard.local', User::ROLE_SUPERVISOR);
+        $this->panelUser($supervisor, 'danru@zetakarya.co.id', User::ROLE_SUPERVISOR);
 
         $this->employee('A0225', 'Sarifudin', 'Udin', $departments['SS'], $positions['Anggota'], $jakarta->id, $headOffice->id, $supervisor->id);
         $this->employee('A0226', 'Rahmat Hidayat', 'Rahmat', $departments['SS'], $positions['Anggota'], $jakarta->id, $headOffice->id, $supervisor->id);

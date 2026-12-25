@@ -49,6 +49,9 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(fn (): ?string => self::currentTenant()?->logoUrl())
             ->brandLogoHeight('2.25rem')
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
+            // Tema ALTERA hanya dirancang terang (lihat docs/DESIGN.md); tanpa ini panel ikut mode gelap
+            // perangkat dan warnanya kacau (kartu navy, teks menu pudar, tabel laporan tak terbaca).
+            ->darkMode(false)
             ->font('IBM Plex Sans', url: asset('fonts/plex/plex.css'), provider: LocalFontProvider::class)
             ->assets([Css::make('zguard-panel', resource_path('css/zguard-panel.css'))])
             ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): string => view('filament.privacy-link')->render())

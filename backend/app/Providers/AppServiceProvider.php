@@ -55,6 +55,8 @@ use App\Support\Crypto\BlindIndex;
 use App\Support\Crypto\DataEncrypter;
 use App\Support\Crypto\KeyRing;
 use App\Support\Storage\SupabaseDisk;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Table;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -92,6 +94,9 @@ class AppServiceProvider extends ServiceProvider
 
             return new SupabaseDisk($s3->getDriver(), $s3->getAdapter(), $s3->getConfig(), $s3->getClient());
         });
+
+        // Tabel kosong memakai ikon kotak masuk, bukan tanda silang bawaan yang terbaca seperti pesan error.
+        Table::configureUsing(fn (Table $table): Table => $table->emptyStateIcon(Heroicon::OutlinedInbox));
 
         // Cast "encrypted" Eloquent memakai kunci data per perusahaan (bukan APP_KEY).
         Model::encryptUsing($this->app->make(DataEncrypter::class));

@@ -2,8 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Domain\Approvals\Approvable;
-use App\Domain\Approvals\ApprovalService;
 use App\Domain\Assets\AssetService;
 use App\Domain\Assets\DepreciationService;
 use App\Domain\Assets\ExpenditureService;
@@ -11,7 +9,6 @@ use App\Domain\Ledger\JournalEntry;
 use App\Domain\Ledger\LedgerService;
 use App\Domain\Payroll\PayrollRunner;
 use App\Domain\Payroll\PayrollService;
-use App\Enums\ApprovalStepStatus;
 use App\Enums\ExpenditureKind;
 use App\Enums\PaymentMethod;
 use App\Enums\PtkpStatus;
@@ -27,7 +24,7 @@ use App\Models\Position;
 use App\Models\SalaryComponent;
 use App\Models\User;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Model;
+use Database\Seeders\Concerns\ApprovesDemoRequests;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Notification;
 
@@ -39,6 +36,8 @@ use Illuminate\Support\Facades\Notification;
  */
 class DemoBusinessSeeder extends Seeder
 {
+    use ApprovesDemoRequests;
+
     private User $admin;
 
     public function run(): void
@@ -164,7 +163,7 @@ class DemoBusinessSeeder extends Seeder
         }
         app(PayrollRunner::class)->run($period, $payroll);
         $run = app(PayrollService::class)->submit($period, $payroll, 'Gaji '.$period->label());
-        $this->approveAll($run);
+        $this->approveAll($run, $this->admin);
         app(PayrollService::class)->release($period->refresh(), $payroll);
     }
 
@@ -184,7 +183,7 @@ class DemoBusinessSeeder extends Seeder
             ],
             'reason' => 'Seragam personel baru pos Cilandak',
         ], null, $rahmat);
-        $this->approveAll($uniform);
+        $this->approveAll($uniform, $this->admin);
         $service->realize($uniform->refresh(), 2_900_000, PaymentMethod::Paid, Account::system(Account::BANK), $today->subDays(3), $finance);
 
         // CAPEX yang masih menunggu atasan (Danru) — muncul di menu Approval aplikasi dan web admin.
@@ -224,19 +223,6 @@ class DemoBusinessSeeder extends Seeder
         // Diserahkan ke anggota; konfirmasi terima dilakukan pegawai lewat aplikasi (menu Aset saya).
         $udin = Employee::query()->where('nip', 'A0225')->firstOrFail();
         $service->assign($radio->refresh(), $udin, 'Untuk pos gerbang utama', $this->admin);
-    }
-
-    /**
-     * Setujui semua langkah yang tersisa oleh orang yang berhak (cadangan: superadmin).
-     */
-    private function approveAll(Model&Approvable $request): void
-    {
-        $approvals = app(ApprovalService::class);
-        while ($step = $request->approvalSteps()->where('status', ApprovalStepStatus::Pending->value)->first()) {
-            $approver = $approvals->approversFor($step)->first(fn (User $user): bool => ! $user->hasRole(User::ROLE_SUPERADMIN)) ?? $this->admin;
-            $approvals->approve($request, $approver, 'Disetujui');
-            $request->refresh();
-        }
     }
 
     private function category(ExpenditureKind $kind, string $nameContains): ExpenditureCategory

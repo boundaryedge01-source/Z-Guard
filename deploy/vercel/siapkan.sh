@@ -161,6 +161,7 @@ tenant_exists="$(php artisan tinker --execute 'echo App\Models\Tenant::query()->
 if [ "$tenant_exists" = "ya" ]; then
     echo "Perusahaan PT. Zeta Karya CIGS sudah ada: memperbarui tabelnya."
     php artisan tenants:migrate --force --no-interaction >/dev/null
+    php artisan zguard:demo-data zeta --lengkapi >/dev/null || echo "Data peragaan tidak dilengkapi (bukan perusahaan peragaan atau ada galat)."
 else
     php artisan zguard:tenant-create zeta "PT. Zeta Karya CIGS" --domain="$ZETA" \
         --admin-name="Administrator HR" --admin-email="${ISI[ALTERA_ADMIN_EMAIL]}" \

@@ -3,6 +3,8 @@
 namespace App\Filament\Support;
 
 use App\Domain\Audit\AuditChainVerifier;
+use App\Enums\RequestStatus;
+use App\Enums\RequestType;
 use App\Models\AuditLog;
 use App\Models\Owner;
 use App\Models\User;
@@ -75,11 +77,11 @@ class AuditLogTable
                     ->description(fn (AuditLog $record): string => $record->channel),
                 TextColumn::make('subject_type')
                     ->label('Objek')
-                    ->state(fn (AuditLog $record): ?string => $record->subject_type ? class_basename($record->subject_type)." #{$record->subject_id}" : null)
+                    ->state(fn (AuditLog $record): ?string => $record->subject_type ? self::subjectLabel($record->subject_type)." #{$record->subject_id}" : null)
                     ->placeholder('-'),
                 TextColumn::make('context')
                     ->label('Rincian')
-                    ->state(fn (AuditLog $record): ?string => $record->context ? Str::limit(json_encode($record->context, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 120) : null)
+                    ->state(fn (AuditLog $record): ?string => $record->context ? Str::limit(self::describeContext($record->context), 140) : null)
                     ->placeholder('-')
                     ->wrap(),
                 TextColumn::make('hash')
@@ -124,6 +126,90 @@ class AuditLogTable
         $actionLabel = ['created' => 'dibuat', 'updated' => 'diubah', 'deleted' => 'dihapus', 'restored' => 'dipulihkan'][$action] ?? $action;
 
         return Str::of($subject)->replace('_', ' ')->ucfirst().' '.$actionLabel;
+    }
+
+    /** @var array<string, string> */
+    private const CONTEXT_KEYS = [
+        'guard' => 'Panel',
+        'remember' => 'Ingat saya',
+        'fields' => 'Kolom',
+        'by' => 'Oleh',
+        'reason' => 'Alasan',
+        'number' => 'Nomor',
+        'source' => 'Sumber',
+        'lines' => 'Baris',
+        'code' => 'Kode',
+        'employee_id' => 'Pegawai #',
+        'roles' => 'Role',
+        'type' => 'Jenis',
+        'note' => 'Catatan',
+        'ip' => 'IP',
+        'status' => 'Status',
+        'step' => 'Tahap',
+        'override' => 'Diambil alih',
+        'final' => 'Tahap akhir',
+        'period' => 'Periode',
+        'amount' => 'Nominal',
+    ];
+
+    /** @var array<string, string> */
+    private const CONTEXT_VALUES = [
+        'web' => 'admin',
+        'owner' => 'pemilik',
+        'api' => 'aplikasi',
+        'console' => 'server',
+        'demo' => 'data peragaan',
+        'depreciation' => 'penyusutan',
+        'payroll' => 'penggajian',
+        'expenditure' => 'pengeluaran',
+    ];
+
+    /**
+     * Rincian kejadian dalam bahasa biasa, misalnya "Panel: admin · Ingat saya: tidak" (bukan JSON mentah).
+     *
+     * @param  array<string, mixed>  $context
+     */
+    public static function describeContext(array $context): string
+    {
+        $parts = [];
+        foreach ($context as $key => $value) {
+            $label = self::CONTEXT_KEYS[$key] ?? Str::of((string) $key)->replace('_', ' ')->ucfirst()->toString();
+            $parts[] = str_ends_with($label, '#') ? $label.self::describeValue($value) : $label.': '.self::describeValue($value);
+        }
+
+        return implode(' · ', $parts);
+    }
+
+    private static function describeValue(mixed $value): string
+    {
+        return match (true) {
+            is_bool($value) => $value ? 'ya' : 'tidak',
+            $value === null => '-',
+            is_array($value) => array_is_list($value)
+                ? implode(', ', array_map(self::describeValue(...), $value))
+                : '('.self::describeContext($value).')',
+            default => self::wordFor((string) $value),
+        };
+    }
+
+    private static function wordFor(string $value): string
+    {
+        if (isset(self::CONTEXT_VALUES[$value])) {
+            return self::CONTEXT_VALUES[$value];
+        }
+        if ($status = RequestStatus::tryFrom($value)) {
+            return strtolower($status->label());
+        }
+
+        return RequestType::tryFrom($value)?->label() ?? $value;
+    }
+
+    /**
+     * Nama objek yang mudah dibaca: "Kasbon #2" untuk pengajuan, "Asset #1" tetap untuk model lain.
+     */
+    private static function subjectLabel(string $type): string
+    {
+        return RequestType::tryFrom($type)?->label() ?? class_basename($type);
     }
 
     private static function actorName(AuditLog $record): string
