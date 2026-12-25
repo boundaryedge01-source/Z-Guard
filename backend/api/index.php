@@ -46,4 +46,11 @@ foreach ($paths as $name => $value) {
 $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/index.php';
 $_SERVER['SCRIPT_FILENAME'] = realpath(__DIR__.'/../public/index.php');
 
+// Vercel selalu melayani lewat HTTPS, tetapi tanda itu tidak sampai ke PHP. Tanpa ini Laravel membuat alamat http://
+// (font panel diblokir browser sebagai mixed content) dan cookie tidak ditandai aman.
+if (getenv('VERCEL') === '1' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') {
+    $_SERVER['HTTPS'] = 'on';
+    $_SERVER['SERVER_PORT'] = '443';
+}
+
 require __DIR__.'/../public/index.php';
