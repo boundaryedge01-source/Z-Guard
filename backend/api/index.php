@@ -25,7 +25,7 @@ $paths = [
     'APP_EVENTS_CACHE' => "$tmp/bootstrap/events.php",
 ];
 
-// TiDB Cloud wajib TLS. Pakai bundel CA sistem bila ada; bila tidak, bundel Mozilla di resources/certs.
+// Bila database MySQL dengan TLS dipakai: bundel CA sistem bila ada; bila tidak, bundel Mozilla di resources/certs.
 $ca = getenv('MYSQL_ATTR_SSL_CA') ?: '';
 if ($ca === '' || ! is_file($ca)) {
     foreach (['/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/certs/ca-certificates.crt', __DIR__.'/../resources/certs/cacert.pem'] as $candidate) {
@@ -40,5 +40,10 @@ foreach ($paths as $name => $value) {
     $_ENV[$name] = $_SERVER[$name] = $value;
     putenv("$name=$value");
 }
+
+// Vercel menjalankan file ini sebagai /api/index.php. Tanpa koreksi, Laravel menganggap /api sebagai folder dasar
+// sehingga alamat /api/v1/... terbaca v1/... dan API aplikasi pegawai selalu 404.
+$_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/index.php';
+$_SERVER['SCRIPT_FILENAME'] = realpath(__DIR__.'/../public/index.php');
 
 require __DIR__.'/../public/index.php';
