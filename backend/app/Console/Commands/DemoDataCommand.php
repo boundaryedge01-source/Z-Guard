@@ -37,7 +37,7 @@ class DemoDataCommand extends Command
         });
 
         $this->components->info("Data contoh terisi di perusahaan '{$tenant->id}'.");
-        $this->components->twoColumnDetail('Login aplikasi pegawai', 'NIP A0225 (anggota) atau A0100 (Danru/atasan), password: password');
+        $this->components->twoColumnDetail('Login aplikasi pegawai', 'NIP A0225 (anggota) atau A0100 (Danru/atasan), password: password (ganti: php artisan zguard:demo-password)');
 
         return self::SUCCESS;
     }

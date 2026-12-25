@@ -25,6 +25,11 @@ use Illuminate\Database\Seeder;
 class DemoSeeder extends Seeder
 {
     /**
+     * NIP akun pegawai contoh yang bisa login (password awal "password"; ganti dengan zguard:demo-password).
+     */
+    public const ACCOUNT_NIPS = ['A0100', 'A0225', 'A0226', 'A1516', 'BA214'];
+
+    /**
      * Data contoh untuk uji coba (bukan untuk production).
      */
     public function run(): void

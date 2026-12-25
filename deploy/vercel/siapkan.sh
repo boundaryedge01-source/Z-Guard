@@ -11,6 +11,9 @@ for key in ZGUARD_OPERATOR_NAME ZGUARD_OPERATOR_EMAIL ALTERA_OWNER_PASSWORD ALTE
     SUPABASE_PROJECT_REF SUPABASE_DB_HOST SUPABASE_DB_PASSWORD SUPABASE_S3_REGION SUPABASE_S3_KEY SUPABASE_S3_SECRET; do
     [ -n "${ISI[$key]:-}" ] || fail "$key di ALTERA_ENV masih kosong."
 done
+if [ -n "${ISI[ALTERA_PEGAWAI_PASSWORD]:-}" ] && [ "${#ISI[ALTERA_PEGAWAI_PASSWORD]}" -lt 12 ]; then
+    fail "ALTERA_PEGAWAI_PASSWORD minimal 12 karakter."
+fi
 for key in ALTERA_OWNER_PASSWORD ALTERA_ADMIN_PASSWORD; do
     [ "${#ISI[$key]}" -ge 12 ] || fail "$key minimal 12 karakter."
 done
@@ -166,6 +169,11 @@ else
     php artisan zguard:demo-data zeta >/dev/null
     echo "Data contoh terisi (pegawai, absensi, pengajuan, gaji, keuangan, aset)."
 fi
+# Pegawai contoh tidak memakai password bawaan "password" di internet. Kosong = sama dengan password admin.
+pegawai_password="${ISI[ALTERA_PEGAWAI_PASSWORD]:-${ISI[ALTERA_ADMIN_PASSWORD]}}"
+hasil="$(php artisan zguard:demo-password zeta --password="$pegawai_password")" \
+    || fail "Gagal mengganti password pegawai contoh."
+echo "Password pegawai contoh: $(grep -o '[0-9]* akun diganti' <<< "$hasil")."
 php artisan zguard:owner-create "${ISI[ZGUARD_OPERATOR_EMAIL]}" --name="${ISI[ZGUARD_OPERATOR_NAME]}" \
     --password="${ISI[ALTERA_OWNER_PASSWORD]}" >/dev/null
 echo "Akun pemilik siap."
@@ -178,7 +186,7 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
 | --- | --- | --- |
 | Panel pemilik | https://$PUSAT/owner | ZGUARD_OPERATOR_EMAIL dan ALTERA_OWNER_PASSWORD di isian |
 | Web admin PT. Zeta Karya CIGS | https://$ZETA/admin | ALTERA_ADMIN_EMAIL dan ALTERA_ADMIN_PASSWORD di isian |
-| Aplikasi Android | Build APK dengan api_url \`https://$ZETA/api/v1\` | NIP pegawai contoh, lihat docs/Panduan_Vercel.md |
+| Aplikasi Android | Build APK dengan api_url \`https://$ZETA/api/v1\` | NIP pegawai contoh (lihat docs/Panduan_Vercel.md) dengan ALTERA_PEGAWAI_PASSWORD, atau ALTERA_ADMIN_PASSWORD bila kosong |
 
 Login web pertama meminta pemasangan 2FA (Google Authenticator). Repo ini publik: ringkasan ini tidak memuat email maupun password.
 

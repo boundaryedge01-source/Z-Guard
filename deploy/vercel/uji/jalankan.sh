@@ -158,7 +158,9 @@ cek "runtime tanpa GD" bash -c "! docker exec altera-uji-php sh -c 'LD_LIBRARY_P
 cek "panel pemilik terbuka di alamat pusat" test "$(curl -s -o /dev/null -w '%{http_code}' "${pusat[@]}" "$P/owner/login")" = 200
 cek "web admin terbuka di alamat perusahaan" test "$(curl -s -o /dev/null -w '%{http_code}' "${zeta[@]}" "$Z/admin/login")" = 200
 cek "CSS panel dilayani" test "$(curl -s -o /dev/null -w '%{http_code}' "${zeta[@]}" "$Z/css/filament/filament/app.css")" = 200
-token="$(curl -s "${zeta[@]}" -H 'Accept: application/json' -d nip=A0225 -d password=password -d device_name=uji "$Z/api/v1/auth/login" | val token)"
+# ALTERA_PEGAWAI_PASSWORD kosong di isian uji: pegawai contoh memakai password admin, bukan "password".
+cek "password bawaan pegawai contoh ditolak" test "$(curl -s -o /dev/null -w '%{http_code}' "${zeta[@]}" -H 'Accept: application/json' -d nip=A0225 -d password=password -d device_name=uji "$Z/api/v1/auth/login")" = 422
+token="$(curl -s "${zeta[@]}" -H 'Accept: application/json' -d nip=A0225 --data-urlencode 'password=Rahasia$Admin123' -d device_name=uji "$Z/api/v1/auth/login" | val token)"
 cek "login aplikasi pegawai" test -n "$token"
 python3 -c "import base64,sys; sys.stdout.buffer.write(base64.b64decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA='))" > "$WORK/foto.jpg"
 cek "unggah foto profil ke S3" test "$(curl -s -o /dev/null -w '%{http_code}' "${zeta[@]}" -H 'Accept: application/json' -H "Authorization: Bearer $token" -F photo=@"$WORK/foto.jpg" "$Z/api/v1/me/photo")" = 200

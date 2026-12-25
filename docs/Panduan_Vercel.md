@@ -96,6 +96,7 @@ dan tidak pernah tampil di log workflow.
    | `ALTERA_OWNER_PASSWORD` | Password panel pemilik, minimal 12 karakter |
    | `ALTERA_ADMIN_EMAIL` | Email superadmin PT. Zeta Karya CIGS (boleh dibiarkan) |
    | `ALTERA_ADMIN_PASSWORD` | Password web admin, minimal 12 karakter |
+   | `ALTERA_PEGAWAI_PASSWORD` | Password aplikasi pegawai contoh, minimal 12 karakter (boleh kosong: sama dengan password admin) |
    | `SUPABASE_PROJECT_REF` | Project ID (langkah 1.3) |
    | `SUPABASE_DB_HOST` | Host Session pooler (langkah 1.4) |
    | `SUPABASE_DB_PASSWORD` | Database Password (langkah 1.2) |
@@ -132,7 +133,7 @@ Setelah ini, setiap perubahan kode backend yang masuk ke `main` otomatis dipasan
 | --- | --- | --- |
 | Pemilik | `https://<nama>.vercel.app/owner` | `ZGUARD_OPERATOR_EMAIL` + `ALTERA_OWNER_PASSWORD` |
 | Superadmin perusahaan | `https://<nama>-zeta.vercel.app/admin` | `ALTERA_ADMIN_EMAIL` + `ALTERA_ADMIN_PASSWORD` |
-| Pegawai (aplikasi Android) | APK dari langkah 6 | NIP `A0225` (pegawai) atau `A0100` (Danru, punya menu Approval), password `password` |
+| Pegawai (aplikasi Android) | APK dari langkah 6 | NIP `A0225` (pegawai) atau `A0100` (Danru, punya menu Approval), password `ALTERA_PEGAWAI_PASSWORD` di isian (bila kosong: sama dengan `ALTERA_ADMIN_PASSWORD`) |
 
 Panel pemilik dan web admin **wajib verifikasi 2 langkah**. Saat login pertama akan muncul kode QR:
 
@@ -140,8 +141,9 @@ Panel pemilik dan web admin **wajib verifikasi 2 langkah**. Saat login pertama a
 2. Di aplikasi itu, ketuk **+** → **Pindai kode QR**, arahkan ke layar.
 3. Ketik 6 angka yang muncul di aplikasi ke kolom kode, lalu simpan **kode pemulihan** yang ditampilkan.
 
-Password `password` milik pegawai contoh sengaja sederhana untuk presentasi. Ganti dari web admin (menu **Pegawai**)
-bila sistem mulai dipakai orang lain.
+Web ini terbuka di internet, jadi pegawai contoh tidak memakai password bawaan. Untuk mengganti password mereka, ubah
+`ALTERA_PEGAWAI_PASSWORD` di secret `ALTERA_ENV` lalu jalankan ulang workflow **Deploy Vercel**. Akun yang passwordnya
+berubah harus login ulang di aplikasi.
 
 ## 6. APK Android
 
