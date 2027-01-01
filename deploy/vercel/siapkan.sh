@@ -50,6 +50,20 @@ OUT[CENTRAL_DOMAINS]="$PUSAT"
 OUT[SUPABASE_S3_ENDPOINT]="${SUPABASE_S3_ENDPOINT_OVERRIDE:-$SUPABASE_URL/storage/v1/s3}"
 OUT[SUPABASE_PUBLIC_URL]="$SUPABASE_URL/storage/v1/object/public/${OUT[SUPABASE_PUBLIC_BUCKET]}"
 
+# Notifikasi dari server lewat Firebase (opsional). Secret FCM_SERVICE_ACCOUNT berisi seluruh isi file
+# kunci service account (Firebase console: Project settings, Service accounts, Generate new private key).
+if [ -n "${FCM_SERVICE_ACCOUNT:-}" ]; then
+    fcm_json="$(printf '%s' "$FCM_SERVICE_ACCOUNT" | jq -ce 'select(.type == "service_account"
+        and (.project_id | type == "string") and (.client_email | type == "string") and (.private_key | type == "string"))' 2>/dev/null)" \
+        || fail "Secret FCM_SERVICE_ACCOUNT bukan kunci service account Firebase yang utuh. Salin ulang seluruh isi file JSON-nya."
+    mask "$fcm_json"
+    OUT[FCM_CREDENTIALS]="$fcm_json"
+    OUT[FCM_PROJECT_ID]="$(printf '%s' "$fcm_json" | jq -r .project_id)"
+    echo "Notifikasi Firebase: aktif (proyek ${OUT[FCM_PROJECT_ID]})"
+else
+    echo "Notifikasi Firebase: belum aktif (secret FCM_SERVICE_ACCOUNT kosong)"
+fi
+
 # ---------------------------------------------------------------------------------------------
 # 2. Proyek Vercel.
 # ---------------------------------------------------------------------------------------------

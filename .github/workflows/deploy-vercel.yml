@@ -26,6 +26,7 @@ jobs:
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       ALTERA_ENV: ${{ secrets.ALTERA_ENV }}
+      FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
       VERCEL_TELEMETRY_DISABLED: "1"
     steps:
       - name: Periksa secret
