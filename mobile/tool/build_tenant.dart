@@ -183,8 +183,15 @@ class FirebaseDefines {
       return android['package_name'] == applicationId;
     }).firstOrNull;
     if (client == null) {
+      final found = clients
+          .map((c) => ((c['client_info'] as Map<String, dynamic>?)?['android_client_info'] as Map<String, dynamic>?)?['package_name'])
+          .whereType<String>()
+          .map((name) => '"$name"')
+          .join(', ');
       throw FormatException(
-        'tidak ada aplikasi Android "$applicationId" di file ini. Tambahkan aplikasi dengan package name itu di Firebase console.',
+        'tidak ada aplikasi Android "$applicationId" di file ini (yang ada: ${found.isEmpty ? 'tidak ada' : found}). '
+        'Tambahkan aplikasi Android dengan package name "$applicationId" di Firebase console, unduh ulang '
+        'google-services.json, lalu perbarui secret GOOGLE_SERVICES_JSON.',
       );
     }
     final apiKeys = (client['api_key'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
