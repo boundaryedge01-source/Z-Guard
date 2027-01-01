@@ -5,6 +5,7 @@ namespace App\Domain\Patrol;
 use App\Domain\Attendance\AttendancePhotoService;
 use App\Domain\Attendance\GeoService;
 use App\Domain\Attendance\OpenAttendance;
+use App\Domain\Reports\PostReportService;
 use App\Models\Employee;
 use App\Models\PatrolCheckpoint;
 use App\Models\PatrolRound;
@@ -22,6 +23,7 @@ class PatrolScanAction
     public function __construct(
         private readonly PatrolPlanner $planner,
         private readonly AttendancePhotoService $photos,
+        private readonly PostReportService $reports,
     ) {}
 
     /**
@@ -101,6 +103,11 @@ class PatrolScanAction
             ]);
 
             $round->refreshStatus($now);
+
+            // Kejanggalan langsung menjadi temuan untuk atasan.
+            if ($isAnomaly) {
+                $this->reports->createFromScan($scan);
+            }
 
             return $scan->setRelation('round', $round)->setRelation('checkpoint', $checkpoint);
         });

@@ -6,6 +6,7 @@ use App\Domain\Approvals\Approvable;
 use App\Domain\Approvals\ApprovalService;
 use App\Domain\Assets\ExpenditureService;
 use App\Domain\Overtime\OvertimeCalculator;
+use App\Domain\Reports\SupplyRequestService;
 use App\Models\ApprovalStep;
 use App\Models\AttendanceCorrection;
 use App\Models\Expenditure;
@@ -15,6 +16,7 @@ use App\Models\LoanInstallment;
 use App\Models\OvertimeRequest;
 use App\Models\Resignation;
 use App\Models\Setting;
+use App\Models\SupplyRequest;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -53,7 +55,7 @@ class RequestResource extends JsonResource
                 'position' => $model->employee?->position?->name,
                 'department' => $model->employee?->department?->name,
             ],
-            'details' => $this->details($model),
+            'details' => $this->details($model, $request),
             'attachment_url' => $model->attachment_path
                 ? route('api.v1.requests.attachment', [$type->value, $model->getKey()])
                 : null,
@@ -79,7 +81,7 @@ class RequestResource extends JsonResource
     /**
      * @return array<string, mixed>
      */
-    private function details(Model $model): array
+    private function details(Model $model, Request $request): array
     {
         return match (true) {
             $model instanceof LeaveRequest => [
@@ -149,6 +151,21 @@ class RequestResource extends JsonResource
                 'realized' => $model->isRealized(),
                 'realized_on' => $model->realized_on?->toDateString(),
                 'actual_amount' => $model->actual_amount !== null ? (int) $model->actual_amount : null,
+            ],
+            $model instanceof SupplyRequest => [
+                'item_name' => $model->item_name,
+                'quantity' => $model->quantity,
+                'unit' => $model->unit,
+                'area' => $model->area?->name,
+                'delivery_status' => $model->deliveryStatus(),
+                'delivery_label' => $model->deliveryLabel(),
+                'shipped_at' => $model->shipped_at?->toIso8601String(),
+                'shipped_by' => $model->shipper?->name,
+                'shipping_note' => $model->shipping_note,
+                'received_at' => $model->received_at?->toIso8601String(),
+                'can_mark_shipped' => $request->user() !== null && $model->deliveryStatus() === 'to_ship'
+                    && app(SupplyRequestService::class)->canShip($request->user(), $model),
+                'can_mark_received' => $request->user()?->employee_id === $model->employee_id && $model->deliveryStatus() === 'shipped',
             ],
             default => [],
         };

@@ -21,6 +21,7 @@ class NotificationController extends Controller
                 'body' => $notification->data['body'] ?? '',
                 'request_type' => $notification->data['request_type'] ?? null,
                 'request_id' => $notification->data['request_id'] ?? null,
+                'report_id' => $notification->data['report_id'] ?? null,
                 'read_at' => $notification->read_at?->toIso8601String(),
                 'created_at' => $notification->created_at->toIso8601String(),
             ]),

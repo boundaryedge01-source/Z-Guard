@@ -9,6 +9,7 @@ use App\Domain\Ledger\ApplyApprovedJournal;
 use App\Domain\Overtime\ApplyApprovedOvertime;
 use App\Domain\Payroll\ApplyApprovedLoan;
 use App\Domain\Payroll\ApplyApprovedPayrollRun;
+use App\Domain\Reports\ApplyApprovedSupplyRequest;
 use App\Domain\Requests\ApplyApprovedCorrection;
 use App\Domain\Requests\ApplyApprovedResignation;
 use App\Models\AttendanceCorrection;
@@ -19,6 +20,7 @@ use App\Models\Loan;
 use App\Models\OvertimeRequest;
 use App\Models\PayrollRun;
 use App\Models\Resignation;
+use App\Models\SupplyRequest;
 use App\Models\User;
 use Filament\Support\Contracts\HasLabel;
 use Illuminate\Database\Eloquent\Model;
@@ -34,6 +36,7 @@ enum RequestType: string implements HasLabel
     case PayrollRun = 'payroll_run';
     case Expenditure = 'expenditure';
     case Journal = 'journal';
+    case SupplyRequest = 'supply_request';
 
     public function label(): string
     {
@@ -46,6 +49,7 @@ enum RequestType: string implements HasLabel
             self::PayrollRun => 'Penggajian',
             self::Expenditure => 'Pengeluaran',
             self::Journal => 'Jurnal Manual',
+            self::SupplyRequest => 'Permintaan Barang',
         };
     }
 
@@ -68,6 +72,7 @@ enum RequestType: string implements HasLabel
             self::PayrollRun => PayrollRun::class,
             self::Expenditure => Expenditure::class,
             self::Journal => Journal::class,
+            self::SupplyRequest => SupplyRequest::class,
         };
     }
 
@@ -87,6 +92,7 @@ enum RequestType: string implements HasLabel
             self::PayrollRun => ApplyApprovedPayrollRun::class,
             self::Expenditure => ApplyApprovedExpenditure::class,
             self::Journal => ApplyApprovedJournal::class,
+            self::SupplyRequest => ApplyApprovedSupplyRequest::class,
         };
     }
 
@@ -106,6 +112,7 @@ enum RequestType: string implements HasLabel
             self::PayrollRun => ['employee', 'submitter', 'period', 'approvalSteps.actor'],
             self::Expenditure => [...$relations, 'category', 'costCenter', 'journal'],
             self::Journal => ['employee', 'submitter', 'lines.account', 'lines.costCenter', 'approvalSteps.actor'],
+            self::SupplyRequest => [...$relations, 'area', 'shipper'],
             default => $relations,
         };
     }
@@ -124,6 +131,7 @@ enum RequestType: string implements HasLabel
             self::PayrollRun => 'payroll-runs',
             self::Expenditure => 'expenditures',
             self::Journal => 'journals',
+            self::SupplyRequest => 'supply-requests',
         };
     }
 

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\LeaveController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PatrolController;
 use App\Http\Controllers\Api\V1\PayslipController;
+use App\Http\Controllers\Api\V1\PostReportController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\Requests\AttendanceCorrectionController;
 use App\Http\Controllers\Api\V1\Requests\ExpenditureController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Api\V1\Requests\LeaveRequestController;
 use App\Http\Controllers\Api\V1\Requests\LoanController;
 use App\Http\Controllers\Api\V1\Requests\OvertimeRequestController;
 use App\Http\Controllers\Api\V1\Requests\ResignationController;
+use App\Http\Controllers\Api\V1\Requests\SupplyRequestController;
 use App\Http\Controllers\Api\V1\ShiftController;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain;
@@ -65,6 +67,18 @@ Route::prefix('v1')->name('api.v1.')->middleware([
         Route::get('patrol/rounds/{id}', [PatrolController::class, 'round'])->whereNumber('id')->name('patrol.rounds.show');
         Route::get('patrol/scans/{id}/photo', [PatrolController::class, 'photo'])->whereNumber('id')->name('patrol.scans.photo');
 
+        Route::get('reports', [PostReportController::class, 'index'])->name('reports.index');
+        Route::post('reports', [PostReportController::class, 'store'])->middleware('throttle:requests')->name('reports.store');
+        Route::get('reports/{id}', [PostReportController::class, 'show'])->whereNumber('id')->name('reports.show');
+        Route::post('reports/{id}/replies', [PostReportController::class, 'reply'])->whereNumber('id')->middleware('throttle:requests')->name('reports.reply');
+        Route::post('reports/{id}/close', [PostReportController::class, 'close'])->whereNumber('id')->name('reports.close');
+        Route::get('reports/{id}/photo', [PostReportController::class, 'photo'])->whereNumber('id')->name('reports.photo');
+        Route::get('reports/{id}/replies/{replyId}/photo', [PostReportController::class, 'replyPhoto'])
+            ->whereNumber(['id', 'replyId'])->name('reports.replies.photo');
+
+        Route::post('supply-requests/{id}/shipped', [SupplyRequestController::class, 'shipped'])->whereNumber('id')->name('supply-requests.shipped');
+        Route::post('supply-requests/{id}/received', [SupplyRequestController::class, 'received'])->whereNumber('id')->name('supply-requests.received');
+
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::post('notifications/read', [NotificationController::class, 'markRead'])->name('notifications.read');
 
@@ -80,6 +94,7 @@ Route::prefix('v1')->name('api.v1.')->middleware([
             'attendance-corrections' => [AttendanceCorrectionController::class, null],
             'loan-requests' => [LoanController::class, 'payroll'],
             'expenditure-requests' => [ExpenditureController::class, 'assets'],
+            'supply-requests' => [SupplyRequestController::class, null],
         ];
         foreach ($requestControllers as $uri => [$controller, $module]) {
             Route::middleware($module ? ["module:{$module}"] : [])->group(function () use ($uri, $controller): void {

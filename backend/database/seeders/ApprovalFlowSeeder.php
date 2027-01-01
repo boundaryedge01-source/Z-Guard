@@ -31,6 +31,7 @@ class ApprovalFlowSeeder extends Seeder
             [RequestType::AttendanceCorrection, 'Koreksi absensi: atasan lalu HRD', [$supervisor, $hr]],
             [RequestType::Loan, 'Kasbon: atasan lalu HRD', [$supervisor, $hr]],
             [RequestType::PayrollRun, 'Penggajian: HRD lalu direktur', [$hr, $directorStep]],
+            [RequestType::SupplyRequest, 'Permintaan barang pos: atasan langsung', [$supervisor]],
         ];
 
         foreach ($flows as [$type, $name, $steps]) {
