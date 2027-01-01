@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Expenditures;
 
 use App\Enums\ExpenditureKind;
+use App\Enums\Module;
 use App\Enums\RequestType;
 use App\Filament\Resources\Expenditures\Pages\CreateExpenditure;
 use App\Filament\Resources\Expenditures\Pages\EditExpenditure;
@@ -25,6 +26,14 @@ use UnitEnum;
 
 class ExpenditureResource extends BaseRequestResource
 {
+    /**
+     * Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+     */
+    public static function canAccess(): bool
+    {
+        return Module::Assets->enabled() && parent::canAccess();
+    }
+
     protected static ?string $model = Expenditure::class;
 
     protected static string|UnitEnum|null $navigationGroup = 'Aset';

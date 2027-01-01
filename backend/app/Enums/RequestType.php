@@ -164,13 +164,45 @@ enum RequestType: string implements HasLabel
     }
 
     /**
+     * Modul opsional tempat jenis pengajuan ini berada (null = selalu aktif).
+     */
+    public function module(): ?Module
+    {
+        return match ($this) {
+            self::Loan, self::PayrollRun => Module::Payroll,
+            self::Journal => Module::Finance,
+            self::Expenditure => Module::Assets,
+            self::Resignation => Module::Resignation,
+            default => null,
+        };
+    }
+
+    public function isEnabled(): bool
+    {
+        return $this->module()?->enabled() ?? true;
+    }
+
+    /**
+     * Jenis pengajuan yang modulnya aktif di perusahaan ini.
+     *
+     * @return list<string>
+     */
+    public static function enabledValues(): array
+    {
+        return array_values(array_map(
+            fn (self $type): string => $type->value,
+            array_filter(self::cases(), fn (self $type): bool => $type->isEnabled()),
+        ));
+    }
+
+    /**
      * @return list<string>
      */
     public static function employeeRequestValues(): array
     {
         return array_values(array_map(
             fn (self $type): string => $type->value,
-            array_filter(self::cases(), fn (self $type): bool => $type->isEmployeeRequest()),
+            array_filter(self::cases(), fn (self $type): bool => $type->isEmployeeRequest() && $type->isEnabled()),
         ));
     }
 
@@ -195,7 +227,7 @@ enum RequestType: string implements HasLabel
     public static function options(): array
     {
         $options = [];
-        foreach (self::cases() as $case) {
+        foreach (array_filter(self::cases(), fn (self $case): bool => $case->isEnabled()) as $case) {
             $options[$case->value] = $case->label();
         }
 

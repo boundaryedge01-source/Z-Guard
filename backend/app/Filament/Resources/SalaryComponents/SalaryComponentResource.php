@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\SalaryComponents;
 
+use App\Enums\Module;
 use App\Enums\SalaryComponentMethod;
 use App\Enums\SalaryComponentType;
 use App\Filament\Resources\SalaryComponents\Pages\ManageSalaryComponents;
@@ -22,6 +23,14 @@ use UnitEnum;
 
 class SalaryComponentResource extends Resource
 {
+    /**
+     * Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+     */
+    public static function canAccess(): bool
+    {
+        return Module::Payroll->enabled() && parent::canAccess();
+    }
+
     protected static ?string $model = SalaryComponent::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSquares2x2;

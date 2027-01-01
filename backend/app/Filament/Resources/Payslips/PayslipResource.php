@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Payslips;
 
+use App\Enums\Module;
 use App\Filament\Resources\Payslips\Pages\ViewPayslip;
 use App\Models\Payslip;
 use Filament\Resources\Resource;
@@ -12,6 +13,14 @@ use Illuminate\Database\Eloquent\Model;
  */
 class PayslipResource extends Resource
 {
+    /**
+     * Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+     */
+    public static function canAccess(): bool
+    {
+        return Module::Payroll->enabled() && parent::canAccess();
+    }
+
     protected static ?string $model = Payslip::class;
 
     protected static bool $shouldRegisterNavigation = false;

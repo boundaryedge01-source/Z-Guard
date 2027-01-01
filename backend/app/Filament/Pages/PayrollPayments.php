@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Domain\Ledger\LedgerException;
 use App\Domain\Ledger\Postings\PayrollPosting;
 use App\Enums\AccountType;
+use App\Enums\Module;
 use App\Enums\PayrollPeriodStatus;
 use App\Enums\RequestStatus;
 use App\Filament\Resources\FiscalPeriods\FiscalPeriodResource;
@@ -55,6 +56,11 @@ class PayrollPayments extends Page implements HasTable
 
     public static function canAccess(): bool
     {
+        // Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+        if (! Module::Payroll->enabled() || ! Module::Finance->enabled()) {
+            return false;
+        }
+
         /** @var User|null $user */
         $user = auth()->user();
 

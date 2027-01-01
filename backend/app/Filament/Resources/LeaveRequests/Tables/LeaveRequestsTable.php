@@ -41,7 +41,7 @@ class LeaveRequestsTable
                 ])
                 ->query(fn (Builder $query, array $data): Builder => $query->when(
                     $data['on'] ?? null,
-                    fn (Builder $query, string $date): Builder => $query->whereDate('start_date', '<=', $date)->whereDate('end_date', '>=', $date),
+                    fn (Builder $query, string $date): Builder => $query->whereDate('start_date', '<=', substr($date, 0, 10))->whereDate('end_date', '>=', substr($date, 0, 10)),
                 )),
         ]);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Module;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Stancl\Tenancy\Contracts\TenantWithDatabase;
@@ -13,7 +14,7 @@ use Stancl\Tenancy\Database\Models\Tenant as BaseTenant;
  * Perusahaan penyewa (white label). Setiap tenant punya database dan subdomain sendiri.
  *
  * Kolom tetap: id (slug), name, is_active, subscription_ends_at, max_employees.
- * Atribut virtual (kolom data JSON): brand_name, primary_color, logo_path.
+ * Atribut virtual (kolom data JSON): brand_name, primary_color, logo_path, modules.
  *
  * @property string $id
  * @property string $name
@@ -60,6 +61,14 @@ class Tenant extends BaseTenant implements TenantWithDatabase
         }
 
         return $this->subscription_ends_at === null || $this->subscription_ends_at->endOfDay()->isFuture();
+    }
+
+    /**
+     * Modul opsional yang aktif. Null (perusahaan lama) berarti semua aktif; perusahaan baru dimulai tanpa modul opsional.
+     */
+    public function hasModule(Module $module): bool
+    {
+        return $this->modules === null || in_array($module->value, (array) $this->modules, true);
     }
 
     public function brandName(): string

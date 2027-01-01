@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\Module;
 use App\Models\Employee;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -41,6 +42,8 @@ class EmployeeProfileResource extends JsonResource
                 'name' => $this->supervisor->name,
                 'phone' => $this->supervisor->phone,
             ] : null,
+            // Modul opsional yang aktif; aplikasi menyembunyikan menu modul lain (gaji, kasbon, aset, resign).
+            'modules' => Module::enabledValues(),
         ];
     }
 }

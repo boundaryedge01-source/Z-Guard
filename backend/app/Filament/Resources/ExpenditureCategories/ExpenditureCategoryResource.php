@@ -4,6 +4,7 @@ namespace App\Filament\Resources\ExpenditureCategories;
 
 use App\Enums\AccountType;
 use App\Enums\ExpenditureKind;
+use App\Enums\Module;
 use App\Filament\Resources\ExpenditureCategories\Pages\ManageExpenditureCategories;
 use App\Models\Account;
 use App\Models\AssetCategory;
@@ -25,6 +26,14 @@ use UnitEnum;
 
 class ExpenditureCategoryResource extends Resource
 {
+    /**
+     * Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+     */
+    public static function canAccess(): bool
+    {
+        return Module::Assets->enabled() && parent::canAccess();
+    }
+
     protected static ?string $model = ExpenditureCategory::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSwatch;

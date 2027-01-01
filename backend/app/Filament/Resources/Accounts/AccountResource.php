@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Accounts;
 
 use App\Enums\AccountType;
+use App\Enums\Module;
 use App\Filament\Resources\Accounts\Pages\ManageAccounts;
 use App\Models\Account;
 use BackedEnum;
@@ -24,6 +25,14 @@ use UnitEnum;
 
 class AccountResource extends Resource
 {
+    /**
+     * Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+     */
+    public static function canAccess(): bool
+    {
+        return Module::Finance->enabled() && parent::canAccess();
+    }
+
     protected static ?string $model = Account::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedListBullet;

@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Domain\Audit\AuditedExport;
 use App\Domain\Ledger\ReportBuilder;
+use App\Enums\Module;
 use App\Exports\ArrayReportExport;
 use App\Filament\Support\MoneyColumn;
 use App\Models\Account;
@@ -55,6 +56,11 @@ class FinancialReports extends Page
 
     public static function canAccess(): bool
     {
+        // Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+        if (! Module::Finance->enabled()) {
+            return false;
+        }
+
         /** @var User|null $user */
         $user = auth()->user();
 

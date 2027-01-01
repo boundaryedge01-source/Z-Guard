@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Journals;
 
 use App\Domain\Approvals\ApprovalService;
 use App\Enums\JournalState;
+use App\Enums\Module;
 use App\Enums\RequestType;
 use App\Filament\Resources\Journals\Pages\CreateJournal;
 use App\Filament\Resources\Journals\Pages\ListJournals;
@@ -69,6 +70,11 @@ class JournalResource extends Resource
      */
     public static function canAccess(): bool
     {
+        // Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+        if (! Module::Finance->enabled()) {
+            return false;
+        }
+
         if (static::canViewAny()) {
             return true;
         }
@@ -85,6 +91,11 @@ class JournalResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
+        // Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+        if (! Module::Finance->enabled()) {
+            return false;
+        }
+
         return static::canViewAny();
     }
 
@@ -220,8 +231,8 @@ class JournalResource extends Resource
                         DatePicker::make('until')->label('Sampai tanggal')->native(false),
                     ])
                     ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['from'] ?? null, fn (Builder $query, string $date) => $query->whereDate('date', '>=', $date))
-                        ->when($data['until'] ?? null, fn (Builder $query, string $date) => $query->whereDate('date', '<=', $date))),
+                        ->when($data['from'] ?? null, fn (Builder $query, string $date) => $query->whereDate('date', '>=', substr($date, 0, 10)))
+                        ->when($data['until'] ?? null, fn (Builder $query, string $date) => $query->whereDate('date', '<=', substr($date, 0, 10)))),
             ])
             ->recordActions([ViewAction::make()]);
     }

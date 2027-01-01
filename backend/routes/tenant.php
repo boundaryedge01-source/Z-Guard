@@ -35,12 +35,12 @@ Route::middleware([
         ->name('secure-files.show');
 
     Route::get('admin/payslips/{payslip}/pdf', PayslipDocumentController::class)
-        ->middleware(['tenant.accessible', 'auth', 'throttle:downloads'])
+        ->middleware(['tenant.accessible', 'auth', 'module:payroll', 'throttle:downloads'])
         ->whereNumber('payslip')
         ->name('payslips.pdf');
 
     Route::get('admin/asset-labels', AssetLabelController::class)
-        ->middleware(['tenant.accessible', 'auth', 'throttle:downloads'])
+        ->middleware(['tenant.accessible', 'auth', 'module:assets', 'throttle:downloads'])
         ->name('assets.labels');
 
     // Lampiran dan formulir cetak pengajuan untuk web admin.

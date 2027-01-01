@@ -93,7 +93,7 @@ class ApprovalController extends Controller
     private function viewableOrFail(Request $request, string $type, int $id): Model&Approvable
     {
         $requestType = RequestType::from($type);
-        abort_unless($requestType->isEmployeeRequest(), 404);
+        abort_unless($requestType->isEmployeeRequest() && $requestType->isEnabled(), 404);
 
         /** @var Model&Approvable $model */
         $model = $requestType->modelClass()::query()->with($requestType->detailRelations())->findOrFail($id);

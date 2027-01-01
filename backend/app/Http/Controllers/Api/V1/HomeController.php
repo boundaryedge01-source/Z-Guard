@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Approvals\ApprovalService;
 use App\Domain\Attendance\OpenAttendance;
 use App\Enums\AttendanceStatus;
+use App\Enums\Module;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AttendanceResource;
 use App\Models\ApprovalStep;
@@ -70,6 +71,7 @@ class HomeController extends Controller
             'pending_approvals' => $this->approvals->pendingFor($request->user(), employeeRequestsOnly: true)->count(),
             'is_approver' => $this->isApprover($request),
             'unread_notifications' => $request->user()->unreadNotifications()->count(),
+            'modules' => Module::enabledValues(),
         ]);
     }
 

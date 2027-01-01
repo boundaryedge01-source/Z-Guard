@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Budgets;
 
 use App\Domain\Assets\ExpenditureService;
 use App\Enums\ExpenditureKind;
+use App\Enums\Module;
 use App\Filament\Resources\Budgets\Pages\ManageBudgets;
 use App\Filament\Support\MoneyColumn;
 use App\Models\Budget;
@@ -22,6 +23,14 @@ use UnitEnum;
 
 class BudgetResource extends Resource
 {
+    /**
+     * Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+     */
+    public static function canAccess(): bool
+    {
+        return Module::Assets->enabled() && parent::canAccess();
+    }
+
     protected static ?string $model = Budget::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalculator;

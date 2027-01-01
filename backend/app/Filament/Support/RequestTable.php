@@ -68,8 +68,8 @@ class RequestTable
                         DatePicker::make('until')->label('Sampai')->native(false)->displayFormat('d M Y'),
                     ])
                     ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('created_at', '>=', $date))
-                        ->when($data['until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('created_at', '<=', $date))),
+                        ->when($data['from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('created_at', '>=', substr($date, 0, 10)))
+                        ->when($data['until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('created_at', '<=', substr($date, 0, 10)))),
             ])
             ->recordActions([
                 ViewAction::make(),

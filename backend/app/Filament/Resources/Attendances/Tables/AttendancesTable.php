@@ -85,8 +85,8 @@ class AttendancesTable
                             ->default(now()),
                     ])
                     ->query(fn (Builder $query, array $data): Builder => $query
-                        ->when($data['from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('work_date', '>=', $date))
-                        ->when($data['until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('work_date', '<=', $date)))
+                        ->when($data['from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('work_date', '>=', substr($date, 0, 10)))
+                        ->when($data['until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('work_date', '<=', substr($date, 0, 10))))
                     ->indicateUsing(function (array $data): array {
                         $indicators = [];
                         if ($data['from'] ?? null) {

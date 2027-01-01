@@ -229,7 +229,8 @@ class ApprovalService
      */
     public function pendingFor(User $user, bool $employeeRequestsOnly = false): Builder
     {
-        $query = ApprovalStep::query()->where('status', ApprovalStepStatus::Pending->value);
+        $query = ApprovalStep::query()->where('status', ApprovalStepStatus::Pending->value)
+            ->whereIn('approvable_type', RequestType::enabledValues());
 
         if ($employeeRequestsOnly) {
             $query->whereIn('approvable_type', RequestType::employeeRequestValues());

@@ -22,13 +22,14 @@ class TenantProvisioner
     public const DOMAIN_PATTERN = '/^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/';
 
     /**
-     * @param  array{id: string, name: string, is_active?: bool, subscription_ends_at?: mixed, max_employees?: int|null, brand_name?: string|null, primary_color?: string|null, logo_path?: string|null}  $attributes
+     * @param  array{id: string, name: string, is_active?: bool, subscription_ends_at?: mixed, max_employees?: int|null, brand_name?: string|null, primary_color?: string|null, logo_path?: string|null, modules?: list<string>}  $attributes
      * @param  list<string>  $domains
      * @param  array{name: string, email: string, password: string}  $admin
      */
     public function create(array $attributes, array $domains, array $admin): Tenant
     {
-        $tenant = Tenant::create($attributes);
+        // Perusahaan baru dimulai fokus: absensi, patroli, dan laporan pos; modul opsional dinyalakan dari panel pemilik.
+        $tenant = Tenant::create($attributes + ['modules' => []]);
 
         try {
             foreach ($domains as $domain) {

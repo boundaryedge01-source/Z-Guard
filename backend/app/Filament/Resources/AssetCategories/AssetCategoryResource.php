@@ -4,6 +4,7 @@ namespace App\Filament\Resources\AssetCategories;
 
 use App\Enums\AccountType;
 use App\Enums\DepreciationMethod;
+use App\Enums\Module;
 use App\Filament\Resources\AssetCategories\Pages\ManageAssetCategories;
 use App\Models\Account;
 use App\Models\AssetCategory;
@@ -22,6 +23,14 @@ use UnitEnum;
 
 class AssetCategoryResource extends Resource
 {
+    /**
+     * Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+     */
+    public static function canAccess(): bool
+    {
+        return Module::Assets->enabled() && parent::canAccess();
+    }
+
     protected static ?string $model = AssetCategory::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTag;

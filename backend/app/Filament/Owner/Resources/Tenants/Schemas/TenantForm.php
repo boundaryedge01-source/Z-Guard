@@ -3,7 +3,9 @@
 namespace App\Filament\Owner\Resources\Tenants\Schemas;
 
 use App\Domain\Tenancy\TenantProvisioner;
+use App\Enums\Module;
 use App\Models\Tenant;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\ColorPicker;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
@@ -99,6 +101,22 @@ class TenantForm
                             ->visibility('public')
                             ->maxSize(1024)
                             ->columnSpanFull(),
+                    ]),
+                Section::make('Modul aktif')
+                    ->description('Absensi, patroli, laporan pos, izin/cuti, lembur, dan koreksi absensi selalu aktif. Modul di bawah ini bisa dinyalakan bila perusahaan membutuhkannya; data lama tidak hilang saat dimatikan.')
+                    ->columnSpanFull()
+                    ->schema([
+                        CheckboxList::make('modules')
+                            ->hiddenLabel()
+                            ->options(Module::options())
+                            // Perusahaan lama (belum pernah diatur) = semua modul aktif.
+                            ->afterStateHydrated(function (CheckboxList $component, ?Tenant $record): void {
+                                if ($record !== null && $record->modules === null) {
+                                    $component->state(array_keys(Module::options()));
+                                }
+                            })
+                            ->default([])
+                            ->columns(2),
                     ]),
                 Section::make('Superadmin pertama')
                     ->description('Akun ini dipakai perusahaan untuk login ke web admin dan membuat akun lain.')

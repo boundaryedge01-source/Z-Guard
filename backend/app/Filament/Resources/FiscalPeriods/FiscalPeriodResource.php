@@ -5,6 +5,7 @@ namespace App\Filament\Resources\FiscalPeriods;
 use App\Domain\Ledger\LedgerException;
 use App\Domain\Ledger\LedgerService;
 use App\Enums\FiscalPeriodStatus;
+use App\Enums\Module;
 use App\Filament\Resources\FiscalPeriods\Pages\ManageFiscalPeriods;
 use App\Models\FiscalPeriod;
 use App\Models\User;
@@ -21,6 +22,14 @@ use UnitEnum;
 
 class FiscalPeriodResource extends Resource
 {
+    /**
+     * Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+     */
+    public static function canAccess(): bool
+    {
+        return Module::Finance->enabled() && parent::canAccess();
+    }
+
     protected static ?string $model = FiscalPeriod::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;

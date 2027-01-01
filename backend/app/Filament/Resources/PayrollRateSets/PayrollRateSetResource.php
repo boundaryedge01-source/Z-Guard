@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\PayrollRateSets;
 
+use App\Enums\Module;
 use App\Filament\Resources\PayrollRateSets\Pages\ManagePayrollRateSets;
 use App\Models\PayrollRateSet;
 use App\Support\Money;
@@ -21,6 +22,14 @@ use UnitEnum;
 
 class PayrollRateSetResource extends Resource
 {
+    /**
+     * Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+     */
+    public static function canAccess(): bool
+    {
+        return Module::Payroll->enabled() && parent::canAccess();
+    }
+
     protected static ?string $model = PayrollRateSet::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;

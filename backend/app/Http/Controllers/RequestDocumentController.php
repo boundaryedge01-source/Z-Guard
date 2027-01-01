@@ -55,6 +55,7 @@ class RequestDocumentController extends Controller
     private function viewableOrFail(Request $request, string $type, int $id): Model&Approvable
     {
         $requestType = RequestType::from($type);
+        abort_unless($requestType->isEnabled(), 404);
 
         /** @var Model&Approvable $model */
         $model = $requestType->modelClass()::query()

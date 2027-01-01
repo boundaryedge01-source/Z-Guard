@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Resignations;
 
+use App\Enums\Module;
 use App\Enums\RequestType;
 use App\Filament\Resources\Resignations\Pages\CreateResignation;
 use App\Filament\Resources\Resignations\Pages\EditResignation;
@@ -19,6 +20,14 @@ use Filament\Tables\Table;
 
 class ResignationResource extends BaseRequestResource
 {
+    /**
+     * Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+     */
+    public static function canAccess(): bool
+    {
+        return Module::Resignation->enabled() && parent::canAccess();
+    }
+
     protected static ?string $model = Resignation::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowRightStartOnRectangle;

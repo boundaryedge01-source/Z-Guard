@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Domain\Audit\AuditedExport;
 use App\Domain\Audit\AuditLogger;
 use App\Domain\Payroll\SalaryStructure;
+use App\Enums\Module;
 use App\Enums\PtkpStatus;
 use App\Exports\SalariesExport;
 use App\Filament\Support\SalaryItemsRepeater;
@@ -59,6 +60,11 @@ class EmployeeSalaries extends Page implements HasTable
 
     public static function canAccess(): bool
     {
+        // Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+        if (! Module::Payroll->enabled()) {
+            return false;
+        }
+
         return self::user()?->is_active && self::user()->can('payroll.view');
     }
 

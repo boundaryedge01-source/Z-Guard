@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Assets;
 
 use App\Enums\AccountType;
 use App\Enums\AssetStatus;
+use App\Enums\Module;
 use App\Filament\Resources\Assets\Pages\CreateAsset;
 use App\Filament\Resources\Assets\Pages\EditAsset;
 use App\Filament\Resources\Assets\Pages\ListAssets;
@@ -38,6 +39,14 @@ use UnitEnum;
 
 class AssetResource extends Resource
 {
+    /**
+     * Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+     */
+    public static function canAccess(): bool
+    {
+        return Module::Assets->enabled() && parent::canAccess();
+    }
+
     protected static ?string $model = Asset::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCube;

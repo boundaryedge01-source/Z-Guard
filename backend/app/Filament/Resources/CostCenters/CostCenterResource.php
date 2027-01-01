@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\CostCenters;
 
 use App\Enums\CostCenterType;
+use App\Enums\Module;
 use App\Filament\Resources\CostCenters\Pages\ManageCostCenters;
 use App\Models\CostCenter;
 use BackedEnum;
@@ -20,6 +21,14 @@ use UnitEnum;
 
 class CostCenterResource extends Resource
 {
+    /**
+     * Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+     */
+    public static function canAccess(): bool
+    {
+        return Module::Finance->enabled() && parent::canAccess();
+    }
+
     protected static ?string $model = CostCenter::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice;

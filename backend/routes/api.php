@@ -65,33 +65,39 @@ Route::prefix('v1')->name('api.v1.')->middleware([
         Route::get('leave-balance', [LeaveController::class, 'balance'])->name('leave-balance');
 
         // Pengajuan milik pegawai. Ubah dengan file: kirim POST + _method=PUT (multipart).
+        // Nilai ketiga: modul opsional yang harus aktif (null = selalu aktif).
         $requestControllers = [
-            'leave-requests' => LeaveRequestController::class,
-            'overtime-requests' => OvertimeRequestController::class,
-            'resignations' => ResignationController::class,
-            'attendance-corrections' => AttendanceCorrectionController::class,
-            'loan-requests' => LoanController::class,
-            'expenditure-requests' => ExpenditureController::class,
+            'leave-requests' => [LeaveRequestController::class, null],
+            'overtime-requests' => [OvertimeRequestController::class, null],
+            'resignations' => [ResignationController::class, 'resignation'],
+            'attendance-corrections' => [AttendanceCorrectionController::class, null],
+            'loan-requests' => [LoanController::class, 'payroll'],
+            'expenditure-requests' => [ExpenditureController::class, 'assets'],
         ];
-        foreach ($requestControllers as $uri => $controller) {
-            Route::get($uri, [$controller, 'index'])->name("{$uri}.index");
-            Route::post($uri, [$controller, 'store'])->middleware('throttle:requests')->name("{$uri}.store");
-            Route::get("{$uri}/{id}", [$controller, 'show'])->whereNumber('id')->name("{$uri}.show");
-            Route::put("{$uri}/{id}", [$controller, 'update'])->whereNumber('id')->middleware('throttle:requests')->name("{$uri}.update");
-            Route::post("{$uri}/{id}/cancel", [$controller, 'cancel'])->whereNumber('id')->name("{$uri}.cancel");
+        foreach ($requestControllers as $uri => [$controller, $module]) {
+            Route::middleware($module ? ["module:{$module}"] : [])->group(function () use ($uri, $controller): void {
+                Route::get($uri, [$controller, 'index'])->name("{$uri}.index");
+                Route::post($uri, [$controller, 'store'])->middleware('throttle:requests')->name("{$uri}.store");
+                Route::get("{$uri}/{id}", [$controller, 'show'])->whereNumber('id')->name("{$uri}.show");
+                Route::put("{$uri}/{id}", [$controller, 'update'])->whereNumber('id')->middleware('throttle:requests')->name("{$uri}.update");
+                Route::post("{$uri}/{id}/cancel", [$controller, 'cancel'])->whereNumber('id')->name("{$uri}.cancel");
+            });
         }
 
-        Route::get('loans/summary', [LoanController::class, 'summary'])->name('loans.summary');
-        Route::get('expenditure-categories', [ExpenditureController::class, 'categories'])->name('expenditure-categories.index');
+        Route::middleware('module:payroll')->group(function (): void {
+            Route::get('loans/summary', [LoanController::class, 'summary'])->name('loans.summary');
+            Route::get('payslips', [PayslipController::class, 'index'])->name('payslips.index');
+            Route::get('payslips/{id}', [PayslipController::class, 'show'])->whereNumber('id')->name('payslips.show');
+            Route::get('payslips/{id}/pdf', [PayslipController::class, 'pdf'])
+                ->whereNumber('id')->middleware('throttle:downloads')->name('payslips.pdf');
+        });
 
-        Route::get('assets/mine', [AssetController::class, 'mine'])->name('assets.mine');
-        Route::post('assets/assignments/{id}/confirm', [AssetController::class, 'confirm'])
-            ->whereNumber('id')->middleware('throttle:requests')->name('assets.confirm');
-
-        Route::get('payslips', [PayslipController::class, 'index'])->name('payslips.index');
-        Route::get('payslips/{id}', [PayslipController::class, 'show'])->whereNumber('id')->name('payslips.show');
-        Route::get('payslips/{id}/pdf', [PayslipController::class, 'pdf'])
-            ->whereNumber('id')->middleware('throttle:downloads')->name('payslips.pdf');
+        Route::middleware('module:assets')->group(function (): void {
+            Route::get('expenditure-categories', [ExpenditureController::class, 'categories'])->name('expenditure-categories.index');
+            Route::get('assets/mine', [AssetController::class, 'mine'])->name('assets.mine');
+            Route::post('assets/assignments/{id}/confirm', [AssetController::class, 'confirm'])
+                ->whereNumber('id')->middleware('throttle:requests')->name('assets.confirm');
+        });
 
         $requestTypes = RequestType::employeeRequestValues();
         Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');

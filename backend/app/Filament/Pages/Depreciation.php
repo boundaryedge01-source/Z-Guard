@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Domain\Assets\DepreciationService;
 use App\Domain\Ledger\LedgerException;
+use App\Enums\Module;
 use App\Filament\Resources\FiscalPeriods\FiscalPeriodResource;
 use App\Filament\Resources\Journals\JournalResource;
 use App\Models\Journal;
@@ -46,6 +47,11 @@ class Depreciation extends Page implements HasTable
 
     public static function canAccess(): bool
     {
+        // Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+        if (! Module::Assets->enabled()) {
+            return false;
+        }
+
         /** @var User|null $user */
         $user = auth()->user();
 

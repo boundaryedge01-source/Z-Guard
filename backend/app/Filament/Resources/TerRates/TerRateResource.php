@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TerRates;
 
+use App\Enums\Module;
 use App\Filament\Resources\TerRates\Pages\ManageTerRates;
 use App\Models\TerRate;
 use App\Support\Money;
@@ -20,6 +21,14 @@ use UnitEnum;
 
 class TerRateResource extends Resource
 {
+    /**
+     * Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+     */
+    public static function canAccess(): bool
+    {
+        return Module::Payroll->enabled() && parent::canAccess();
+    }
+
     protected static ?string $model = TerRate::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTableCells;

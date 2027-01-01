@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\OpeningBalances;
 
+use App\Enums\Module;
 use App\Filament\Resources\OpeningBalances\Pages\ManageOpeningBalances;
 use App\Filament\Support\MoneyColumn;
 use App\Models\Account;
@@ -23,6 +24,14 @@ use UnitEnum;
 
 class OpeningBalanceResource extends Resource
 {
+    /**
+     * Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+     */
+    public static function canAccess(): bool
+    {
+        return Module::Finance->enabled() && parent::canAccess();
+    }
+
     protected static ?string $model = OpeningBalance::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFlag;

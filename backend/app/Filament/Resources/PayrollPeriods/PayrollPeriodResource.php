@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\PayrollPeriods;
 
 use App\Domain\Approvals\ApprovalService;
+use App\Enums\Module;
 use App\Enums\PayrollPeriodStatus;
 use App\Filament\Resources\PayrollPeriods\Pages\ListPayrollPeriods;
 use App\Filament\Resources\PayrollPeriods\Pages\ViewPayrollPeriod;
@@ -42,6 +43,11 @@ class PayrollPeriodResource extends Resource
      */
     public static function canAccess(): bool
     {
+        // Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+        if (! Module::Payroll->enabled()) {
+            return false;
+        }
+
         if (static::canViewAny()) {
             return true;
         }
@@ -53,6 +59,11 @@ class PayrollPeriodResource extends Resource
 
     public static function shouldRegisterNavigation(): bool
     {
+        // Modul opsional yang dimatikan untuk perusahaan ini: menu dan halamannya hilang.
+        if (! Module::Payroll->enabled()) {
+            return false;
+        }
+
         return static::canViewAny();
     }
 
