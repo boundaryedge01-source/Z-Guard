@@ -23,7 +23,8 @@ val keyProperties = Properties().apply {
 
 android {
     namespace = "id.co.zguard.zguard"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications dan androidx.core 1.19 butuh compileSdk 37 (tidak mengubah HP yang didukung).
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     buildFeatures {
