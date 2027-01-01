@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DailyCronController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\TlsDomainCheckController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,5 +20,12 @@ Route::view('/kebijakan-privasi', 'legal.privacy')->name('privacy');
 foreach (config('tenancy.central_domains') as $centralDomain) {
     Route::domain($centralDomain)->group(function (): void {
         Route::redirect('/', '/owner');
+
+        // "Lanjutkan dengan Google" untuk panel pemilik.
+        Route::middleware('throttle:30,1')->prefix('auth/google')->group(function (): void {
+            Route::get('redirect', [GoogleAuthController::class, 'redirect']);
+            Route::get('link', [GoogleAuthController::class, 'link'])->middleware('auth:owner');
+            Route::get('callback', [GoogleAuthController::class, 'callback']);
+        });
     });
 }

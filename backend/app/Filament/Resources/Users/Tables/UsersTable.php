@@ -4,8 +4,12 @@ namespace App\Filament\Resources\Users\Tables;
 
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Notifications\Notification;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -70,6 +74,34 @@ class UsersTable
             ])
             ->recordActions([
                 EditAction::make(),
+                ActionGroup::make([
+                    Action::make('unlinkGoogle')
+                        ->label('Lepas akun Google')
+                        ->icon(Heroicon::OutlinedLinkSlash)
+                        ->requiresConfirmation()
+                        ->modalHeading('Lepas akun Google?')
+                        ->modalDescription('Pengguna tidak bisa lagi masuk dengan tombol Lanjutkan dengan Google sampai menyambungkannya lagi dari Profil.')
+                        ->modalSubmitActionLabel('Lepas')
+                        ->visible(fn (User $record): bool => $record->hasGoogleLinked())
+                        ->action(function (User $record): void {
+                            $record->unlinkGoogle();
+                            Notification::make()->success()->title('Akun Google dilepas.')->send();
+                        }),
+                    Action::make('resetTwoFactor')
+                        ->label('Reset 2FA')
+                        ->icon(Heroicon::OutlinedKey)
+                        ->color('danger')
+                        ->requiresConfirmation()
+                        ->modalHeading('Reset 2FA pengguna ini?')
+                        ->modalDescription('Pakai bila HP pengguna hilang atau diganti. Saat masuk berikutnya, pengguna memasang 2FA lagi.')
+                        ->modalSubmitActionLabel('Reset 2FA')
+                        ->visible(fn (User $record): bool => $record->hasTwoFactorEnabled() && ! $record->is(auth()->user()))
+                        ->action(function (User $record): void {
+                            $record->resetTwoFactor();
+                            $record->tokens()->delete();
+                            Notification::make()->success()->title('2FA direset. Pengguna perlu masuk ulang di aplikasi.')->send();
+                        }),
+                ])->label('Keamanan')->icon(Heroicon::OutlinedShieldCheck),
                 DeleteAction::make()
                     ->hidden(fn (User $record): bool => $record->is(auth()->user())),
             ]);

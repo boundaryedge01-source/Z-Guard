@@ -38,6 +38,15 @@ return [
         'credentials' => env('FCM_CREDENTIALS'),
     ],
 
+    /*
+    | "Lanjutkan dengan Google" (OAuth klien Web dari Google Cloud console). Kosongkan untuk menyembunyikan
+    | tombolnya. Redirect URI yang didaftarkan: https://<domain>/auth/google/callback untuk tiap domain.
+    */
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

@@ -7,6 +7,7 @@ subdomain terpisah per perusahaan, nama/logo/warna dan APK masing-masing.
 - **Cara deploy untuk pemula (Windows, langkah demi langkah): [`docs/Panduan_Deploy_Pemula.md`](docs/Panduan_Deploy_Pemula.md)**
 - **Pasang di Vercel untuk presentasi ke client (gratis, tanpa kartu, cukup browser): [`docs/Panduan_Vercel.md`](docs/Panduan_Vercel.md)**
 - **Uji coba absensi, patroli QR, dan laporan pos (termasuk pengaturan notifikasi Firebase): [`docs/Panduan_Uji_Patroli.md`](docs/Panduan_Uji_Patroli.md)**
+- **Login "Lanjutkan dengan Google" dan 2FA di aplikasi HP (pengaturan Google Cloud, 10 menit): [`docs/Panduan_Login_Google.md`](docs/Panduan_Login_Google.md)**
 - Alternatif sementara lewat GitHub Codespaces: [`docs/Demo_Codespaces.md`](docs/Demo_Codespaces.md)
 - **Belum punya modal? Pasang gratis di laptop Windows (Rp0, tanpa kartu; domain gratis + Cloudflare Tunnel): [`docs/Panduan_Gratis_Laptop.md`](docs/Panduan_Gratis_Laptop.md)**
 - Rancangan sistem: [`docs/Rancangan_Sistem_ZGuard.md`](docs/Rancangan_Sistem_ZGuard.md)

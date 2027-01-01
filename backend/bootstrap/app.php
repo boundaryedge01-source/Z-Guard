@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureActiveEmployee;
+use App\Http\Middleware\EnsureAppMfaIsSetUp;
 use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\EnsureTenantIsAccessible;
 use Illuminate\Foundation\Application;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'employee' => EnsureActiveEmployee::class,
             'tenant.accessible' => EnsureTenantIsAccessible::class,
             'module' => EnsureModuleEnabled::class,
+            'app.mfa' => EnsureAppMfaIsSetUp::class,
         ]);
 
         // API tidak punya halaman login: tamu mendapat 401 JSON, web diarahkan ke login panel admin.

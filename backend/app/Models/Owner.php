@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasGoogleAccount;
 use App\Models\Concerns\HasTwoFactorAuthentication;
 use Database\Factories\OwnerFactory;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
@@ -22,7 +23,7 @@ use Stancl\Tenancy\Database\Concerns\CentralConnection;
 class Owner extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
     /** @use HasFactory<OwnerFactory> */
-    use CentralConnection, HasFactory, HasTwoFactorAuthentication;
+    use CentralConnection, HasFactory, HasGoogleAccount, HasTwoFactorAuthentication;
 
     /**
      * @var array<string, mixed>

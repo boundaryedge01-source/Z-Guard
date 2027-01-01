@@ -11,6 +11,8 @@ import '../../core/widgets/common.dart';
 import '../attendance/camera_page.dart';
 import '../auth/auth_controller.dart';
 import '../auth/auth_repository.dart';
+import '../security/security_repository.dart';
+import '../security/security_section.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -75,7 +77,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               onRetry: () => ref.read(authControllerProvider.notifier).refreshProfile(),
             )
           : RefreshIndicator(
-              onRefresh: () => ref.read(authControllerProvider.notifier).refreshProfile(),
+              onRefresh: () async {
+                ref.invalidate(securityStateProvider);
+                await ref.read(authControllerProvider.notifier).refreshProfile();
+              },
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 children: [
@@ -106,6 +111,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   ),
                   const SizedBox(height: 20),
                   _InfoCard(profile: profile),
+                  const SizedBox(height: 16),
+                  const SecuritySection(),
                   const SizedBox(height: 16),
                   Card(
                     child: Column(

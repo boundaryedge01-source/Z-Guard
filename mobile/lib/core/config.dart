@@ -14,6 +14,16 @@ class AppConfig {
 
   /// Warna utama dalam format hex `#RRGGBB`.
   static const String primaryColor = String.fromEnvironment('PRIMARY_COLOR', defaultValue: '#1F3A5F');
+
+  /// applicationId Android; juga menjadi alamat balik login Google (lihat AndroidManifest, CallbackActivity).
+  static const String applicationId = String.fromEnvironment('APP_ID', defaultValue: 'id.co.altera.app');
+
+  /// Skema tautan balik login Google: applicationId huruf kecil, garis bawah diganti tanda hubung
+  /// (skema URL tidak boleh memuat garis bawah). Harus sama dengan `authScheme` di build.gradle.kts.
+  static String get authScheme => applicationId.toLowerCase().replaceAll('_', '-');
+
+  /// Alamat web server perusahaan (tanpa /api/v1), untuk halaman yang dibuka di browser.
+  static String get webUrl => Uri.parse(apiUrl).origin;
 }
 
 /// Firebase untuk notifikasi dari server (laporan, perintah, persetujuan). Diisi `tool/build_tenant.dart`

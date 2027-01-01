@@ -94,9 +94,12 @@ class _ZGuardAppState extends ConsumerState<ZGuardApp> {
   }
 }
 
-/// Override yang menyambungkan 401 dari API ke logout otomatis.
+/// Override yang menyambungkan 401 dari API ke logout otomatis, dan 403 "wajib 2FA" ke halaman Pasang 2FA.
 final appOverrides = [
   unauthorizedHandlerProvider.overrideWith(
     (ref) => () => ref.read(authControllerProvider.notifier).sessionExpired(),
+  ),
+  mfaSetupRequiredHandlerProvider.overrideWith(
+    (ref) => () => ref.read(authControllerProvider.notifier).requireMfaSetup(),
   ),
 ];

@@ -40,6 +40,8 @@ android {
 
     defaultConfig {
         applicationId = tenantProperties.getProperty("applicationId", "id.co.altera.app")
+        // Tautan balik login Google (flutter_web_auth_2); sama dengan AppConfig.authScheme di Dart.
+        manifestPlaceholders["authScheme"] = applicationId!!.lowercase().replace('_', '-')
         resValue("string", "app_name", tenantProperties.getProperty("appName", "ALTERA"))
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.

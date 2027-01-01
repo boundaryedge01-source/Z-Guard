@@ -90,7 +90,30 @@ dan serah terima aset tercatat di log audit.
   8 kode pemulihan. Login pertama setelah pembaruan langsung diarahkan ke halaman pemasangan 2FA.
 - HP hilang dan kode pemulihan tidak ada:
   `php artisan zguard:mfa-reset <kode-perusahaan> <email>` (atau `owner <email>` untuk panel pemilik).
-- Aplikasi pegawai (login NIP) tidak memakai 2FA; perlindungannya pembatasan percobaan di bawah.
+- **Aplikasi pegawai**: 2FA wajib untuk atasan (punya anak buah, atau punya peran panel: superadmin, admin HR,
+  admin payroll, supervisor, finance) dan pilihan untuk satpam. Atasan yang belum memasang hanya bisa membuka
+  halaman Pasang 2FA; API lain dibalas 403 `mfa_setup_required`. Rahasia 2FA sama dengan web, jadi kode dari
+  Google Authenticator berlaku di keduanya.
+- Kode 2FA di aplikasi diminta lewat tantangan sekali pakai yang berlaku 5 menit. Lima kode salah mengakhiri
+  tantangan, dan kode yang sudah dipakai tidak bisa dipakai ulang. Kode pemulihan juga diterima, masing-masing sekali.
+- Admin bisa **Reset 2FA** dan **Lepas akun Google** pegawai dari menu Admin & Akun (web admin). Reset 2FA juga mencabut
+  semua token login aplikasi pegawai itu.
+
+## 4a. Login dengan Google
+
+- Tersedia di web admin, panel pemilik, dan aplikasi HP setelah secret `GOOGLE_OAUTH_CLIENT_ID` dan
+  `GOOGLE_OAUTH_CLIENT_SECRET` diisi (lihat [Panduan_Login_Google.md](Panduan_Login_Google.md)).
+  Tanpa secret itu tombolnya tidak tampil.
+- Login Google **tidak melewati 2FA**: akun yang memakai 2FA tetap diminta kode setelah memilih akun Google.
+- Akun dikenali dari ID Google (`sub`). Akun web dengan email yang sama dan sudah diverifikasi Google tersambung
+  otomatis saat pertama kali masuk. Akun pegawai HP (login NIP) harus menyambungkan akun Google sendiri dari Profil.
+- Server memeriksa `state` acak sekali pakai (10 menit, terikat ke perusahaan), lalu `iss`, `aud`, `exp`, dan
+  `email_verified` pada `id_token` dari Google. Email Google disimpan terenkripsi, hanya untuk ditampilkan.
+- Aplikasi HP membuka browser, dan server mengembalikan kode sekali pakai (2 menit) ke aplikasi. Kode itu hanya
+  bisa ditukar dengan pasangan PKCE milik aplikasi yang memulai login, jadi aplikasi lain yang mencegatnya tidak
+  bisa memakainya.
+- Semua kejadian masuk audit log: `auth.google_login`, `auth.google_linked`, `auth.google_unlinked`,
+  `api.mfa_challenge_failed`.
 
 ## 5. Pembatasan percobaan (rate limit)
 

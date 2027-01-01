@@ -4,11 +4,39 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api_client.dart';
 import '../../core/models.dart';
 
-class LoginResult {
-  const LoginResult(this.token, this.profile);
+/// Hasil langkah login: langsung masuk ([LoginResult]) atau masih perlu kode 2FA ([MfaChallenge]).
+sealed class LoginOutcome {
+  const LoginOutcome();
+
+  static LoginOutcome fromJson(Map<String, dynamic> data) {
+    if (data['mfa_required'] == true) {
+      return MfaChallenge(data['challenge'] as String);
+    }
+
+    return LoginResult.fromJson(data);
+  }
+}
+
+class LoginResult extends LoginOutcome {
+  const LoginResult(this.token, this.profile, {this.mfaSetupRequired = false});
+
+  factory LoginResult.fromJson(Map<String, dynamic> data) => LoginResult(
+        data['token'] as String,
+        EmployeeProfile.fromJson(data['employee'] as Map<String, dynamic>),
+        mfaSetupRequired: data['mfa_setup_required'] == true,
+      );
 
   final String token;
   final EmployeeProfile profile;
+
+  /// Akun atasan yang belum memasang 2FA: aplikasi hanya membuka halaman Pasang 2FA.
+  final bool mfaSetupRequired;
+}
+
+class MfaChallenge extends LoginOutcome {
+  const MfaChallenge(this.challenge);
+
+  final String challenge;
 }
 
 class AuthRepository {
@@ -16,17 +44,33 @@ class AuthRepository {
 
   final Dio _dio;
 
-  Future<LoginResult> login(String nip, String password) => guardApi(() async {
+  Future<LoginOutcome> login(String nip, String password) => guardApi(() async {
         final response = await _dio.post<Map<String, dynamic>>(
           '/auth/login',
           data: {'nip': nip, 'password': password, 'device_name': 'android'},
         );
-        final data = response.data!;
 
-        return LoginResult(
-          data['token'] as String,
-          EmployeeProfile.fromJson(data['employee'] as Map<String, dynamic>),
+        return LoginOutcome.fromJson(response.data!);
+      });
+
+  /// Tukar kode dari tautan balik Google dengan token; [verifier] adalah pasangan PKCE milik HP ini.
+  Future<LoginOutcome> googleExchange(String code, String verifier) => guardApi(() async {
+        final response = await _dio.post<Map<String, dynamic>>(
+          '/auth/google/exchange',
+          data: {'code': code, 'code_verifier': verifier, 'device_name': 'android'},
         );
+
+        return LoginOutcome.fromJson(response.data!);
+      });
+
+  /// Langkah kedua login: kode 6 angka dari Google Authenticator atau kode pemulihan.
+  Future<LoginResult> verifyTwoFactor(String challenge, String code) => guardApi(() async {
+        final response = await _dio.post<Map<String, dynamic>>(
+          '/auth/2fa',
+          data: {'challenge': challenge, 'code': code},
+        );
+
+        return LoginResult.fromJson(response.data!);
       });
 
   Future<void> logout() => guardApi(() => _dio.post<void>('/auth/logout'));

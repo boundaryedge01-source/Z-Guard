@@ -8,6 +8,7 @@ import '../features/attendance/attendance_page.dart';
 import '../features/attendance/attendance_repository.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/login_page.dart';
+import '../features/auth/two_factor_page.dart';
 import '../features/history/history_page.dart';
 import '../features/home/home_page.dart';
 import '../features/notifications/notifications_page.dart';
@@ -22,6 +23,7 @@ import '../features/requests/request_detail_page.dart';
 import '../features/requests/request_form_page.dart';
 import '../features/requests/request_list_page.dart';
 import '../features/requests/request_models.dart';
+import '../features/security/two_factor_setup_page.dart';
 import '../features/shell/main_shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -39,11 +41,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (session.isLoading && !session.hasValue) {
         return location == '/splash' ? null : '/splash';
       }
-      final loggedIn = session.value != null;
-      if (!loggedIn) {
-        return location == '/login' ? null : '/login';
+      final current = session.value;
+      if (current == null) {
+        return location.startsWith('/login') ? null : '/login';
       }
-      if (location == '/login' || location == '/splash') {
+      // Atasan yang belum memasang 2FA hanya boleh membuka halaman Pasang 2FA.
+      if (current.mfaSetupRequired) {
+        return location == '/security/2fa' ? null : '/security/2fa';
+      }
+      if (location.startsWith('/login') || location == '/splash') {
         return '/home';
       }
 
@@ -51,7 +57,18 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const _SplashPage()),
-      GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
+      GoRoute(
+        path: '/login',
+        builder: (_, _) => const LoginPage(),
+        routes: [
+          GoRoute(
+            path: 'verify',
+            redirect: (_, state) => state.extra is String ? null : '/login',
+            builder: (_, state) => TwoFactorPage(challenge: state.extra! as String),
+          ),
+        ],
+      ),
+      GoRoute(path: '/security/2fa', builder: (_, _) => const TwoFactorSetupPage()),
       GoRoute(
         path: '/attendance/:type',
         builder: (_, state) => AttendancePage(

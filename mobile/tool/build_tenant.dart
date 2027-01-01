@@ -59,6 +59,7 @@ void main(List<String> args) async {
     appBundle ? 'appbundle' : 'apk',
     '--release',
     '--dart-define=API_URL=${config.apiUrl}',
+    '--dart-define=APP_ID=${config.applicationId}',
     '--dart-define=APP_NAME=${config.appName}',
     '--dart-define=COMPANY_NAME=${config.companyName}',
     '--dart-define=PRIMARY_COLOR=${config.primaryColor}',

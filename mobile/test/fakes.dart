@@ -13,6 +13,8 @@ import 'package:zguard/features/payslips/payslip_models.dart';
 import 'package:zguard/features/payslips/payslips_repository.dart';
 import 'package:zguard/features/requests/request_models.dart';
 import 'package:zguard/features/requests/requests_repository.dart';
+import 'package:zguard/features/auth/google_sign_in.dart';
+import 'package:zguard/features/security/security_repository.dart';
 
 class MemoryTokenStorage implements TokenStorage {
   MemoryTokenStorage([this.token]);
@@ -54,18 +56,47 @@ const profileJson = {
 };
 
 class FakeAuthRepository extends AuthRepository {
-  FakeAuthRepository() : super(Dio());
+  FakeAuthRepository({this.twoFactor = false, this.mfaSetupRequired = false}) : super(Dio());
+
+  /// Akun memakai 2FA: login membalas tantangan kode.
+  final bool twoFactor;
+
+  /// Akun atasan yang belum memasang 2FA.
+  final bool mfaSetupRequired;
 
   String? lastNip;
+  String? lastGoogleCode;
+  String? lastCode;
+
+  LoginOutcome _outcome() => twoFactor
+      ? const MfaChallenge('tantangan-1')
+      : LoginResult('1|token', EmployeeProfile.fromJson(profileJson), mfaSetupRequired: mfaSetupRequired);
 
   @override
-  Future<LoginResult> login(String nip, String password) async {
+  Future<LoginOutcome> login(String nip, String password) async {
     lastNip = nip;
     if (password != 'password') {
       throw const ApiException('NIP atau password salah.', statusCode: 422);
     }
 
-    return LoginResult('1|token', EmployeeProfile.fromJson(profileJson));
+    return _outcome();
+  }
+
+  @override
+  Future<LoginOutcome> googleExchange(String code, String verifier) async {
+    lastGoogleCode = code;
+
+    return _outcome();
+  }
+
+  @override
+  Future<LoginResult> verifyTwoFactor(String challenge, String code) async {
+    lastCode = code;
+    if (code != '123456') {
+      throw const ApiException('Kode salah atau sudah dipakai. Coba kode terbaru.', statusCode: 422);
+    }
+
+    return LoginResult('1|token', EmployeeProfile.fromJson(profileJson), mfaSetupRequired: mfaSetupRequired);
   }
 
   @override
@@ -227,5 +258,73 @@ class FakeAssetsRepository extends AssetsRepository {
     assets[index] = heldAssetJson(assignmentId: assignmentId, confirmed: true);
 
     return 'Serah terima aset dikonfirmasi.';
+  }
+}
+
+/// Tautan balik Google tanpa membuka browser.
+class FakeGoogleFlow extends GoogleBrowserFlow {
+  FakeGoogleFlow({this.code, this.linkCode, this.error});
+
+  final String? code;
+  final String? linkCode;
+  final String? error;
+  String? lastTicket;
+
+  @override
+  Future<GoogleCallback?> start({String? linkTicket}) async {
+    lastTicket = linkTicket;
+
+    return GoogleCallback(verifier: 'v' * 43, code: code, linkCode: linkCode, error: error);
+  }
+}
+
+class FakeSecurityRepository extends SecurityRepository {
+  FakeSecurityRepository({this.current = const SecurityState(
+    mfaEnabled: false,
+    mfaRequired: false,
+    recoveryCodesLeft: 0,
+    googleAvailable: true,
+    googleLinked: false,
+  )}) : super(Dio());
+
+  SecurityState current;
+  String? confirmedCode;
+
+  @override
+  Future<SecurityState> state() async => current;
+
+  @override
+  Future<TwoFactorSetup> startTwoFactor() async => const TwoFactorSetup(
+        secret: 'JBSWY3DPEHPK3PXP',
+        issuer: 'ALTERA',
+        qr: ['1110111', '1010101', '1110111', '0000000', '1110111', '1010101', '1110111'],
+      );
+
+  @override
+  Future<List<String>> confirmTwoFactor(String code) async {
+    confirmedCode = code;
+    if (code != '654321') {
+      throw const ApiException('Kode tidak cocok. Pastikan jam HP otomatis, lalu ketik kode terbaru.', statusCode: 422);
+    }
+    current = const SecurityState(mfaEnabled: true, mfaRequired: true, recoveryCodesLeft: 8, googleAvailable: true, googleLinked: false);
+
+    return List.generate(8, (index) => 'KODE${index + 1}-PULIH');
+  }
+
+  @override
+  Future<String> googleLinkTicket() async => 'tiket-1';
+
+  @override
+  Future<SecurityState> confirmGoogleLink(String code, String verifier) async {
+    current = const SecurityState(
+      mfaEnabled: false,
+      mfaRequired: false,
+      recoveryCodesLeft: 0,
+      googleAvailable: true,
+      googleLinked: true,
+      googleEmail: 'udin@gmail.com',
+    );
+
+    return current;
   }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasGoogleAccount;
 use App\Models\Concerns\HasTwoFactorAuthentication;
 use Database\Factories\UserFactory;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
@@ -22,7 +23,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasRoles, HasTwoFactorAuthentication, Notifiable;
+    use HasApiTokens, HasFactory, HasGoogleAccount, HasRoles, HasTwoFactorAuthentication, Notifiable;
 
     public const ROLE_SUPERADMIN = 'superadmin';
 
@@ -82,6 +83,19 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function canAccessPanel(Panel $panel): bool
     {
         return $panel->getId() === 'admin' && $this->is_active && $this->hasAnyRole(self::PANEL_ROLES);
+    }
+
+    /**
+     * Aplikasi HP: 2FA wajib untuk atasan (punya anak buah) dan akun berperan panel; satpam boleh memilih.
+     * Mengikuti saklar yang sama dengan panel web (REQUIRE_MFA).
+     */
+    public function requiresAppMfa(): bool
+    {
+        if (! config('zguard.security.require_mfa')) {
+            return false;
+        }
+
+        return $this->hasAnyRole(self::PANEL_ROLES) || ($this->employee?->subordinates()->exists() ?? false);
     }
 
     /**

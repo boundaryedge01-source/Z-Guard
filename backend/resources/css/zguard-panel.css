@@ -198,6 +198,59 @@
     color: var(--primary-700);
 }
 
+/* ---------- Login: Lanjutkan dengan Google ---------- */
+/* Tombol putih bergaris mengikuti pedoman merek Google; logo berwarna satu-satunya aksen di halaman login. */
+.zg-google-login {
+    display: grid;
+    gap: 1rem;
+}
+
+.zg-google-login__divider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--zg-muted);
+    font-size: 0.875rem;
+}
+
+.zg-google-login__divider::before,
+.zg-google-login__divider::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--zg-line);
+}
+
+.zg-google-login__button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    background: var(--zg-surface);
+    color: var(--zg-ink);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.zg-google-login__button:hover {
+    background: var(--zg-canvas);
+    border-color: #94a3b8;
+}
+
+.zg-google-login__button:active {
+    background: var(--zg-line);
+}
+
+.zg-google-login__button:focus-visible {
+    outline: 2px solid var(--primary-600);
+    outline-offset: 2px;
+}
+
 /* ---------- Patroli: kartu titik dengan foto ---------- */
 .zg-patrol-grid {
     display: grid;

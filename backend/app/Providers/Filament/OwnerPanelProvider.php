@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\EditProfile;
+use App\Filament\Auth\GoogleTwoFactorChallenge;
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
 use App\Http\Middleware\EnsureCentralDomain;
 use App\Http\Middleware\RequirePanelMultiFactorAuthentication;
@@ -24,6 +26,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 /**
@@ -37,13 +40,15 @@ class OwnerPanelProvider extends PanelProvider
             ->id('owner')
             ->path('owner')
             ->login()
-            ->profile(isSimple: false)
+            ->profile(EditProfile::class, isSimple: false)
+            ->routes(fn () => Route::get('google-2fa', GoogleTwoFactorChallenge::class)->name('auth.google-2fa'))
             // 2FA aplikasi autentikator (TOTP) wajib; dicek per permintaan oleh middleware sendiri.
             ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable(),
             ], isRequired: true)
             ->multiFactorAuthenticationRequiredMiddlewareName(RequirePanelMultiFactorAuthentication::class)
             ->authGuard('owner')
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): string => view('filament.google-login-button')->render())
             ->brandName(fn (): string => config('app.name').' · Pemilik')
             ->defaultAvatarProvider(InitialsAvatarProvider::class)
             // Tema ALTERA hanya dirancang terang (lihat docs/DESIGN.md); tanpa ini panel ikut mode gelap

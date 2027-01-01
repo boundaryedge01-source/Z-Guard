@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\Requests\LoanController;
 use App\Http\Controllers\Api\V1\Requests\OvertimeRequestController;
 use App\Http\Controllers\Api\V1\Requests\ResignationController;
 use App\Http\Controllers\Api\V1\Requests\SupplyRequestController;
+use App\Http\Controllers\Api\V1\SecurityController;
 use App\Http\Controllers\Api\V1\ShiftController;
 use Illuminate\Support\Facades\Route;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain;
@@ -41,8 +42,23 @@ Route::prefix('v1')->name('api.v1.')->middleware([
         ->middleware('throttle:login')
         ->name('auth.login');
 
-    Route::middleware(['auth:sanctum', 'employee', 'throttle:api'])->group(function (): void {
+    Route::middleware('throttle:login')->group(function (): void {
+        Route::post('auth/google/exchange', [AuthController::class, 'googleExchange'])->name('auth.google.exchange');
+        Route::post('auth/2fa', [AuthController::class, 'twoFactor'])->name('auth.2fa');
+    });
+
+    Route::middleware(['auth:sanctum', 'employee', 'app.mfa', 'throttle:api'])->group(function (): void {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('auth.logout');
+
+        Route::get('me/security', [SecurityController::class, 'show'])->name('me.security');
+        Route::middleware('throttle:login')->group(function (): void {
+            Route::post('me/2fa/setup', [SecurityController::class, 'startTwoFactor'])->name('me.2fa.setup');
+            Route::post('me/2fa/confirm', [SecurityController::class, 'confirmTwoFactor'])->name('me.2fa.confirm');
+            Route::post('me/2fa/disable', [SecurityController::class, 'disableTwoFactor'])->name('me.2fa.disable');
+            Route::post('me/google/link', [SecurityController::class, 'linkGoogle'])->name('me.google.link');
+            Route::post('me/google/link/confirm', [SecurityController::class, 'confirmGoogleLink'])->name('me.google.link.confirm');
+        });
+        Route::delete('me/google', [SecurityController::class, 'unlinkGoogle'])->name('me.google.unlink');
 
         Route::get('me', [ProfileController::class, 'show'])->name('me.show');
         Route::get('me/photo', [ProfileController::class, 'photo'])->name('me.photo.show');

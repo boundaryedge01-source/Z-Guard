@@ -4,15 +4,23 @@ import '../../core/api_client.dart';
 import '../../core/models.dart';
 import '../../core/token_storage.dart';
 import 'auth_repository.dart';
+import 'google_sign_in.dart';
 
 /// Sesi login. `profile` bisa null sesaat setelah aplikasi dibuka tanpa internet.
 class AuthSession {
-  const AuthSession({required this.token, this.profile});
+  const AuthSession({required this.token, this.profile, this.mfaSetupRequired = false});
 
   final String token;
   final EmployeeProfile? profile;
 
-  AuthSession copyWith({EmployeeProfile? profile}) => AuthSession(token: token, profile: profile ?? this.profile);
+  /// Akun atasan yang belum memasang 2FA: hanya halaman Pasang 2FA yang bisa dibuka.
+  final bool mfaSetupRequired;
+
+  AuthSession copyWith({EmployeeProfile? profile, bool? mfaSetupRequired}) => AuthSession(
+        token: token,
+        profile: profile ?? this.profile,
+        mfaSetupRequired: mfaSetupRequired ?? this.mfaSetupRequired,
+      );
 }
 
 class AuthController extends AsyncNotifier<AuthSession?> {
@@ -43,11 +51,63 @@ class AuthController extends AsyncNotifier<AuthSession?> {
   }
 
   /// Login dengan NIP. Melempar [ApiException] bila gagal agar form bisa menampilkan pesan.
-  Future<void> login(String nip, String password) async {
-    final result = await _repository.login(nip.trim(), password);
+  /// Balas [MfaChallenge] bila akun memakai 2FA: layar berikutnya meminta kodenya.
+  Future<MfaChallenge?> login(String nip, String password) async =>
+      _finish(await _repository.login(nip.trim(), password));
+
+  /// "Lanjutkan dengan Google". Null juga bila pengguna menutup browser (tanpa pesan galat).
+  Future<MfaChallenge?> loginWithGoogle() async {
+    final callback = await ref.read(googleBrowserFlowProvider).start();
+    if (callback == null) {
+      return null;
+    }
+    final error = callback.error;
+    final code = callback.code;
+    if (error != null || code == null) {
+      throw ApiException(googleErrorMessage(error ?? ''));
+    }
+
+    return _finish(await _repository.googleExchange(code, callback.verifier));
+  }
+
+  /// Langkah kedua: kode Google Authenticator atau kode pemulihan.
+  Future<void> verifyTwoFactor(String challenge, String code) async =>
+      _start(await _repository.verifyTwoFactor(challenge, code.trim()));
+
+  /// Server menolak karena akun atasan belum memasang 2FA.
+  void requireMfaSetup() {
+    final current = state.value;
+    if (current != null && !current.mfaSetupRequired) {
+      state = AsyncData(current.copyWith(mfaSetupRequired: true));
+    }
+  }
+
+  void markMfaSetUp() {
+    final current = state.value;
+    if (current != null) {
+      state = AsyncData(current.copyWith(mfaSetupRequired: false));
+    }
+  }
+
+  Future<MfaChallenge?> _finish(LoginOutcome outcome) async {
+    switch (outcome) {
+      case MfaChallenge():
+        return outcome;
+      case LoginResult():
+        await _start(outcome);
+
+        return null;
+    }
+  }
+
+  Future<void> _start(LoginResult result) async {
     await _storage.write(result.token);
     ref.read(authTokenProvider.notifier).set(result.token);
-    state = AsyncData(AuthSession(token: result.token, profile: result.profile));
+    state = AsyncData(AuthSession(
+      token: result.token,
+      profile: result.profile,
+      mfaSetupRequired: result.mfaSetupRequired,
+    ));
   }
 
   Future<void> logout() async {

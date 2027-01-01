@@ -80,6 +80,8 @@ void main() {
     await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text(menu), 200);
+    await tester.ensureVisible(find.text(menu));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(menu));
     await tester.pumpAndSettle();
   }

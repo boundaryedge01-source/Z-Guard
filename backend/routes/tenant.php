@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\RequestType;
 use App\Http\Controllers\AssetLabelController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\PatrolQrController;
 use App\Http\Controllers\PayslipDocumentController;
 use App\Http\Controllers\RequestDocumentController;
@@ -28,6 +29,14 @@ Route::middleware([
     PreventAccessFromCentralDomains::class,
 ])->group(function (): void {
     Route::redirect('/', '/admin')->name('tenant.home');
+
+    // "Lanjutkan dengan Google": panel admin perusahaan dan aplikasi HP (lihat GoogleAuthController).
+    Route::middleware(['tenant.accessible', 'throttle:30,1'])->prefix('auth/google')->group(function (): void {
+        Route::get('redirect', [GoogleAuthController::class, 'redirect'])->name('tenant.google.redirect');
+        Route::get('link', [GoogleAuthController::class, 'link'])->middleware('auth')->name('tenant.google.link');
+        Route::get('app', [GoogleAuthController::class, 'app'])->name('tenant.google.app');
+        Route::get('callback', [GoogleAuthController::class, 'callback'])->name('tenant.google.callback');
+    });
 
     // File privat terenkripsi (selfie, foto pegawai, lampiran) untuk tampilan web admin: tautan bertanda tangan.
     Route::get('admin/files/{path}', SecureFileController::class)

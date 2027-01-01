@@ -3,9 +3,10 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Audit\AuditLogger;
+use App\Domain\Auth\AppLogin;
+use App\Domain\Auth\GoogleAccounts;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\LoginRequest;
-use App\Http\Resources\EmployeeProfileResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ class AuthController extends Controller
     /**
      * Login pegawai dengan NIP dan password, balas token Sanctum.
      */
-    public function login(LoginRequest $request, AuditLogger $audit): JsonResponse
+    public function login(LoginRequest $request, AuditLogger $audit, AppLogin $login): JsonResponse
     {
         $user = User::query()->with('employee')->where('nip', $request->string('nip'))->first();
 
@@ -43,14 +44,46 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['nip' => 'Akun Anda tidak aktif. Hubungi admin.']);
         }
 
-        $user->forceFill(['last_login_at' => now()])->save();
-        $audit->record('api.login', context: ['device' => $request->input('device_name', 'mobile')], actor: $user);
-        $token = $user->createToken($request->input('device_name', 'mobile'))->plainTextToken;
+        if ($user->isDirty('password')) {
+            $user->save();
+        }
 
-        return response()->json([
-            'token' => $token,
-            'employee' => new EmployeeProfileResource($user->employee->load(['position', 'department', 'branch', 'area', 'supervisor'])),
+        return response()->json($login->complete($user, (string) $request->input('device_name', 'mobile'), 'password'));
+    }
+
+    /**
+     * Tukar kode sekali pakai dari tautan balik Google (PKCE: hanya aplikasi yang memulai yang tahu verifier-nya).
+     */
+    public function googleExchange(Request $request, GoogleAccounts $accounts, AppLogin $login): JsonResponse
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:100'],
+            'code_verifier' => ['required', 'string', 'min:43', 'max:128'],
+            'device_name' => ['nullable', 'string', 'max:100'],
         ]);
+
+        $user = $accounts->redeemAppCode($data['code'], $data['code_verifier']);
+        if ($user === null) {
+            throw ValidationException::withMessages(['code' => 'Login Google sudah kedaluwarsa. Coba lagi.']);
+        }
+        if (! AppLogin::canUseApp($user)) {
+            throw ValidationException::withMessages(['code' => 'Akun Anda tidak aktif. Hubungi admin.']);
+        }
+
+        return response()->json($login->complete($user, $data['device_name'] ?? 'mobile', 'google'));
+    }
+
+    /**
+     * Langkah kedua: kode Google Authenticator atau kode pemulihan.
+     */
+    public function twoFactor(Request $request, AppLogin $login): JsonResponse
+    {
+        $data = $request->validate([
+            'challenge' => ['required', 'string', 'max:100'],
+            'code' => ['required', 'string', 'max:40'],
+        ], ['code.required' => 'Kode wajib diisi.']);
+
+        return response()->json($login->verifyChallenge($data['challenge'], $data['code']));
     }
 
     private static function dummyHash(): string

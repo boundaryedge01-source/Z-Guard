@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
@@ -7,6 +8,8 @@ import '../../core/config.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import 'auth_controller.dart';
+import 'auth_repository.dart';
+import 'google_button.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -21,6 +24,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _password = TextEditingController();
   bool _obscure = true;
   bool _loading = false;
+  bool _googleLoading = false;
   String? _error;
 
   @override
@@ -40,7 +44,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       _error = null;
     });
     try {
-      await ref.read(authControllerProvider.notifier).login(_nip.text, _password.text);
+      _askCode(await ref.read(authControllerProvider.notifier).login(_nip.text, _password.text));
     } on ApiException catch (error) {
       if (mounted) {
         setState(() => _error = error.message);
@@ -49,6 +53,33 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       if (mounted) {
         setState(() => _loading = false);
       }
+    }
+  }
+
+  Future<void> _google() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _googleLoading = true;
+      _error = null;
+    });
+    try {
+      _askCode(await ref.read(authControllerProvider.notifier).loginWithGoogle());
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() => _error = error.message);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _googleLoading = false);
+      }
+    }
+  }
+
+  /// Akun memakai 2FA: lanjut ke layar kode.
+  void _askCode(MfaChallenge? challenge) {
+    if (challenge != null && mounted) {
+      _password.clear();
+      context.push('/login/verify', extra: challenge.challenge);
     }
   }
 
@@ -122,11 +153,26 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ],
                     const SizedBox(height: 24),
                     FilledButton(
-                      onPressed: _loading ? null : _submit,
+                      onPressed: _loading || _googleLoading ? null : _submit,
                       child: _loading
                           ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                           : const Text('Masuk'),
                     ),
+                    if (branding?.googleLogin ?? false) ...[
+                      const SizedBox(height: 16),
+                      const Row(
+                        children: [
+                          Expanded(child: Divider()),
+                          Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 12),
+                            child: Text('atau', style: TextStyle(color: ZColors.muted, fontSize: 13)),
+                          ),
+                          Expanded(child: Divider()),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      GoogleButton(onPressed: _loading ? null : _google, loading: _googleLoading),
+                    ],
                     const SizedBox(height: 16),
                     const Text(
                       'Lupa password? Minta admin HRD meresetnya.',

@@ -64,6 +64,23 @@ else
     echo "Notifikasi Firebase: belum aktif (secret FCM_SERVICE_ACCOUNT kosong)"
 fi
 
+# "Lanjutkan dengan Google" (opsional). Klien OAuth tipe Web application dari Google Cloud console
+# (Google Auth Platform, Clients). Keduanya harus diisi; tanpa itu tombol Google disembunyikan.
+if [ -n "${GOOGLE_OAUTH_CLIENT_ID:-}" ] || [ -n "${GOOGLE_OAUTH_CLIENT_SECRET:-}" ]; then
+    [ -n "${GOOGLE_OAUTH_CLIENT_ID:-}" ] && [ -n "${GOOGLE_OAUTH_CLIENT_SECRET:-}" ] \
+        || fail "Isi kedua secret GOOGLE_OAUTH_CLIENT_ID dan GOOGLE_OAUTH_CLIENT_SECRET, atau kosongkan keduanya."
+    google_id="$(printf '%s' "$GOOGLE_OAUTH_CLIENT_ID" | tr -d '[:space:]')"
+    google_secret="$(printf '%s' "$GOOGLE_OAUTH_CLIENT_SECRET" | tr -d '[:space:]')"
+    [[ "$google_id" == *.apps.googleusercontent.com ]] \
+        || fail "GOOGLE_OAUTH_CLIENT_ID harus berakhiran .apps.googleusercontent.com (salin Client ID, bukan nama klien)."
+    mask "$google_secret"
+    OUT[GOOGLE_CLIENT_ID]="$google_id"
+    OUT[GOOGLE_CLIENT_SECRET]="$google_secret"
+    echo "Login Google: aktif"
+else
+    echo "Login Google: belum aktif (secret GOOGLE_OAUTH_CLIENT_ID kosong)"
+fi
+
 # ---------------------------------------------------------------------------------------------
 # 2. Proyek Vercel.
 # ---------------------------------------------------------------------------------------------

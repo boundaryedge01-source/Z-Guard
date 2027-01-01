@@ -68,6 +68,9 @@ typedef UnauthorizedHandler = void Function();
 
 final unauthorizedHandlerProvider = Provider<UnauthorizedHandler>((ref) => () {});
 
+/// Dipanggil saat server membalas 403 `mfa_setup_required`: akun atasan wajib memasang 2FA dulu.
+final mfaSetupRequiredHandlerProvider = Provider<void Function()>((ref) => () {});
+
 final dioProvider = Provider<Dio>((ref) {
   final dio = Dio(
     BaseOptions(
@@ -92,6 +95,10 @@ final dioProvider = Provider<Dio>((ref) {
         final isLogin = error.requestOptions.path.endsWith('auth/login');
         if (error.response?.statusCode == 401 && !isLogin) {
           ref.read(unauthorizedHandlerProvider)();
+        }
+        final body = error.response?.data;
+        if (error.response?.statusCode == 403 && body is Map && body['reason'] == 'mfa_setup_required') {
+          ref.read(mfaSetupRequiredHandlerProvider)();
         }
         handler.next(error);
       },

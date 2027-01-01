@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\EditProfile;
+use App\Filament\Auth\GoogleTwoFactorChallenge;
 use App\Filament\AvatarProviders\InitialsAvatarProvider;
 use App\Http\Middleware\EnsureTenantIsAccessible;
 use App\Http\Middleware\RequirePanelMultiFactorAuthentication;
@@ -26,6 +28,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Stancl\Tenancy\Middleware\InitializeTenancyByDomainOrSubdomain;
 use Stancl\Tenancy\Middleware\PreventAccessFromCentralDomains;
@@ -39,7 +42,8 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->profile(isSimple: false)
+            ->profile(EditProfile::class, isSimple: false)
+            ->routes(fn () => Route::get('google-2fa', GoogleTwoFactorChallenge::class)->name('auth.google-2fa'))
             // 2FA aplikasi autentikator (TOTP) wajib; dicek per permintaan oleh middleware sendiri.
             ->multiFactorAuthentication([
                 AppAuthentication::make()->recoverable(),
@@ -54,7 +58,7 @@ class AdminPanelProvider extends PanelProvider
             ->darkMode(false)
             ->font('IBM Plex Sans', url: asset('fonts/plex/plex.css'), provider: LocalFontProvider::class)
             ->assets([Css::make('zguard-panel', resource_path('css/zguard-panel.css'))])
-            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): string => view('filament.privacy-link')->render())
+            ->renderHook(PanelsRenderHook::AUTH_LOGIN_FORM_AFTER, fn (): string => view('filament.google-login-button')->render().view('filament.privacy-link')->render())
             ->colors(fn (): array => [
                 'primary' => BrandPalette::from(self::currentTenant()?->primaryColor() ?? Tenant::DEFAULT_PRIMARY_COLOR),
                 'gray' => Color::Slate,
