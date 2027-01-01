@@ -31,6 +31,10 @@ class AuthRepository {
 
   Future<void> logout() => guardApi(() => _dio.post<void>('/auth/logout'));
 
+  /// Daftarkan (atau hapus, bila null) token Firebase HP ini untuk notifikasi dari server.
+  Future<void> registerDevice(String? token) =>
+      guardApi(() => _dio.put<void>('/me/device-token', data: {'token': token}));
+
   Future<EmployeeProfile> me() => guardApi(() async {
         final response = await _dio.get<Map<String, dynamic>>('/me');
 

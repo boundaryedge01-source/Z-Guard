@@ -63,6 +63,7 @@ Route::prefix('v1')->name('api.v1.')->middleware([
 
         Route::get('patrol/today', [PatrolController::class, 'today'])->name('patrol.today');
         Route::get('patrol/team', [PatrolController::class, 'team'])->name('patrol.team');
+        Route::post('patrol/check', [PatrolController::class, 'check'])->middleware('throttle:60,1')->name('patrol.check');
         Route::post('patrol/scan', [PatrolController::class, 'scan'])->middleware('throttle:attendance')->name('patrol.scan');
         Route::get('patrol/rounds/{id}', [PatrolController::class, 'round'])->whereNumber('id')->name('patrol.rounds.show');
         Route::get('patrol/scans/{id}/photo', [PatrolController::class, 'photo'])->whereNumber('id')->name('patrol.scans.photo');

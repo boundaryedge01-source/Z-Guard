@@ -8,6 +8,8 @@ import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../attendance/attendance_repository.dart';
 import '../auth/auth_controller.dart';
+import '../patrol/patrol_repository.dart';
+import '../patrol/patrol_widgets.dart';
 import 'home_repository.dart';
 
 class HomePage extends ConsumerWidget {
@@ -21,7 +23,11 @@ class HomePage extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(homeProvider.future),
+          onRefresh: () {
+            ref.invalidate(patrolTodayProvider);
+
+            return ref.refresh(homeProvider.future);
+          },
           child: switch (home) {
             AsyncData(:final value) => _HomeContent(data: value, profile: profile),
             AsyncError(:final error) => ListView(
@@ -71,6 +77,10 @@ class _HomeContent extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         _TodayCard(data: data, areaName: profile?.area?.name),
+        const SizedBox(height: 12),
+        const PatrolCard(),
+        const SizedBox(height: 12),
+        const _QuickActions(),
         const SizedBox(height: 20),
         _MenuList(data: data),
         const SizedBox(height: 20),
@@ -230,6 +240,41 @@ class _NotificationBell extends ConsumerWidget {
   }
 }
 
+/// Dua aksi laporan pos yang paling sering: kirim laporan dan minta barang.
+class _QuickActions extends ConsumerWidget {
+  const _QuickActions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    Future<void> open(String route) async {
+      await context.push(route);
+      ref.invalidate(homeProvider);
+    }
+
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+            onPressed: () => open('/reports/new'),
+            icon: const Icon(Icons.edit_note_rounded),
+            label: const Text('Kirim laporan'),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+            onPressed: () => open('/requests/supply-requests/new'),
+            icon: const Icon(Icons.inventory_2_outlined),
+            label: const Text('Minta barang'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _MenuList extends ConsumerWidget {
   const _MenuList({required this.data});
 
@@ -237,13 +282,23 @@ class _MenuList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final items = [
-      if (data.isApprover || data.pendingApprovals > 0) (Icons.task_alt_rounded, 'Approval', '/approvals', data.pendingApprovals),
-      (Icons.history_rounded, 'Riwayat', '/history', 0),
-      (Icons.event_busy_rounded, 'Izin & Cuti', '/requests/leave-requests', 0),
-      (Icons.more_time_rounded, 'Lembur', '/requests/overtime-requests', 0),
-      (Icons.receipt_long_rounded, 'Slip Gaji', '/payslips', 0),
-      (Icons.account_balance_wallet_outlined, 'Kasbon', '/requests/loan-requests', 0),
+    final payroll = data.hasModule('payroll');
+    final items = <(IconData, String, String, String?)>[
+      if (data.hasTeam) (Icons.groups_outlined, 'Patroli Tim', '/patrol/team', null),
+      if (data.isApprover || data.pendingApprovals > 0)
+        (Icons.task_alt_rounded, 'Approval', '/approvals', data.pendingApprovals > 0 ? '${data.pendingApprovals} menunggu' : null),
+      (
+        Icons.forum_outlined,
+        'Laporan Pos',
+        '/reports',
+        data.openFindings > 0 ? '${data.openFindings} temuan terbuka' : null,
+      ),
+      (Icons.inventory_2_outlined, 'Permintaan Barang', '/requests/supply-requests', null),
+      (Icons.history_rounded, 'Riwayat Absensi', '/history', null),
+      (Icons.event_busy_rounded, 'Izin & Cuti', '/requests/leave-requests', null),
+      (Icons.more_time_rounded, 'Lembur', '/requests/overtime-requests', null),
+      if (payroll) (Icons.receipt_long_rounded, 'Slip Gaji', '/payslips', null),
+      if (payroll) (Icons.account_balance_wallet_outlined, 'Kasbon', '/requests/loan-requests', null),
     ];
 
     Future<void> open(String route) async {
@@ -269,7 +324,7 @@ class _MenuList extends ConsumerWidget {
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (badge > 0)
+                  if (badge != null)
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
@@ -277,7 +332,7 @@ class _MenuList extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        '$badge menunggu',
+                        badge,
                         style: const TextStyle(color: ZColors.warning, fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                     ),

@@ -52,6 +52,8 @@ class AuthController extends AsyncNotifier<AuthSession?> {
 
   Future<void> logout() async {
     try {
+      // Hentikan notifikasi ke HP ini sebelum token login dicabut.
+      await _repository.registerDevice(null);
       await _repository.logout();
     } on ApiException {
       // Token tetap dihapus dari HP walau server tidak terjangkau.

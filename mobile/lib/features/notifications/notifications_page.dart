@@ -9,7 +9,7 @@ import '../home/home_repository.dart';
 import '../requests/request_models.dart';
 import '../requests/requests_repository.dart';
 
-/// Daftar notifikasi pengajuan; ketuk untuk membuka pengajuan terkait.
+/// Daftar notifikasi pengajuan dan laporan pos; ketuk untuk membuka yang terkait.
 class NotificationsPage extends ConsumerWidget {
   const NotificationsPage({super.key});
 
@@ -31,6 +31,10 @@ class NotificationsPage extends ConsumerWidget {
       if (context.mounted) {
         await context.push(notification.kind == 'asset_assigned' ? '/assets' : '/payslips');
       }
+      return;
+    }
+    if (notification.reportId case final int reportId when context.mounted) {
+      await context.push('/reports/$reportId');
       return;
     }
     final kind = notification.requestKind;
@@ -113,6 +117,10 @@ class NotificationsPage extends ConsumerWidget {
         'request_decided' => Icons.fact_check_outlined,
         'payslip_released' => Icons.receipt_long_rounded,
         'asset_assigned' => Icons.inventory_2_outlined,
+        'supply_to_ship' || 'supply_shipped' => Icons.local_shipping_outlined,
+        'report_created' => Icons.campaign_outlined,
+        'report_reply' => Icons.forum_outlined,
+        'report_closed' => Icons.check_circle_outline,
         _ => Icons.notifications_none_rounded,
       };
 }

@@ -7,6 +7,8 @@ import 'package:zguard/core/token_storage.dart';
 import 'package:zguard/features/assets/assets_repository.dart';
 import 'package:zguard/features/auth/auth_repository.dart';
 import 'package:zguard/features/home/home_repository.dart';
+import 'package:zguard/features/patrol/patrol_models.dart';
+import 'package:zguard/features/patrol/patrol_repository.dart';
 import 'package:zguard/features/payslips/payslip_models.dart';
 import 'package:zguard/features/payslips/payslips_repository.dart';
 import 'package:zguard/features/requests/request_models.dart';
@@ -71,6 +73,21 @@ class FakeAuthRepository extends AuthRepository {
 
   @override
   Future<void> logout() async {}
+
+  @override
+  Future<void> registerDevice(String? token) async {}
+}
+
+/// Jadwal patroli hari ini di memori (bawaan: belum absen, jadi tanpa ronde).
+class FakePatrolRepository extends PatrolRepository {
+  FakePatrolRepository([Map<String, dynamic>? today])
+      : _today = today ?? const {'is_checked_in': false, 'message': 'Absen masuk dulu untuk mulai patroli.', 'rounds': <Object>[]},
+        super(Dio());
+
+  final Map<String, dynamic> _today;
+
+  @override
+  Future<PatrolToday> today() async => PatrolToday.fromJson(_today);
 }
 
 class FakeHomeRepository extends HomeRepository {

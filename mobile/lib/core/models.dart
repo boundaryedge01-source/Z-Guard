@@ -176,6 +176,7 @@ class EmployeeProfile {
     this.phone,
     this.supervisorName,
     this.supervisorPhone,
+    this.modules,
   });
 
   factory EmployeeProfile.fromJson(Map<String, dynamic> json) {
@@ -197,6 +198,7 @@ class EmployeeProfile {
       phone: json['phone'] as String?,
       supervisorName: supervisor?['name'] as String?,
       supervisorPhone: supervisor?['phone'] as String?,
+      modules: (json['modules'] as List<dynamic>?)?.map((e) => e.toString()).toSet(),
     );
   }
 
@@ -215,6 +217,11 @@ class EmployeeProfile {
   final String? phone;
   final String? supervisorName;
   final String? supervisorPhone;
+
+  /// Modul opsional yang aktif; null = server lama, semua dianggap aktif.
+  final Set<String>? modules;
+
+  bool hasModule(String module) => modules?.contains(module) ?? true;
 }
 
 class MonthSummary {
@@ -257,6 +264,9 @@ class HomeData {
     this.pendingApprovals = 0,
     this.isApprover = false,
     this.unreadNotifications = 0,
+    this.modules,
+    this.hasTeam = false,
+    this.openFindings = 0,
   });
 
   factory HomeData.fromJson(Map<String, dynamic> json) => HomeData(
@@ -275,6 +285,9 @@ class HomeData {
         pendingApprovals: json['pending_approvals'] as int? ?? 0,
         isApprover: json['is_approver'] as bool? ?? false,
         unreadNotifications: json['unread_notifications'] as int? ?? 0,
+        modules: (json['modules'] as List<dynamic>?)?.map((e) => e.toString()).toSet(),
+        hasTeam: json['has_team'] as bool? ?? false,
+        openFindings: json['open_findings'] as int? ?? 0,
       );
 
   final String greeting;
@@ -292,6 +305,17 @@ class HomeData {
   /// User punya tim atau peran approver, sehingga menu Approval ditampilkan.
   final bool isApprover;
   final int unreadNotifications;
+
+  /// Modul opsional yang aktif (payroll, finance, assets, resignation). Null = server lama, semua dianggap aktif.
+  final Set<String>? modules;
+
+  /// Punya anak buah (atasan/Danru): menu Patroli Tim ditampilkan.
+  final bool hasTeam;
+
+  /// Temuan yang belum ditutup dan terlihat oleh user ini.
+  final int openFindings;
+
+  bool hasModule(String module) => modules?.contains(module) ?? true;
 }
 
 class TodayShifts {

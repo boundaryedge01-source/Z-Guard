@@ -37,7 +37,8 @@ class FcmClient
                     'token' => $deviceToken,
                     'notification' => ['title' => $title, 'body' => $body],
                     'data' => array_map('strval', $data),
-                    'android' => ['priority' => 'high'],
+                    // Kanal "laporan" dibuat aplikasi HP (penting, bersuara); HP lama jatuh ke kanal bawaan.
+                    'android' => ['priority' => 'high', 'notification' => ['channel_id' => 'laporan']],
                 ],
             ]);
 

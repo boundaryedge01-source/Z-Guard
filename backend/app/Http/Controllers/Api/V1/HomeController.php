@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Approvals\ApprovalService;
 use App\Domain\Attendance\OpenAttendance;
+use App\Domain\Reports\PostReportService;
 use App\Enums\AttendanceStatus;
 use App\Enums\Module;
+use App\Enums\PostReportKind;
+use App\Enums\PostReportStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AttendanceResource;
 use App\Models\ApprovalStep;
@@ -17,7 +20,7 @@ use Illuminate\Http\Request;
 
 class HomeController extends Controller
 {
-    public function __construct(private ApprovalService $approvals) {}
+    public function __construct(private ApprovalService $approvals, private PostReportService $reports) {}
 
     /**
      * Data beranda: greeting, absensi aktif, rekap bulan, dan 7 hari terakhir.
@@ -72,6 +75,12 @@ class HomeController extends Controller
             'is_approver' => $this->isApprover($request),
             'unread_notifications' => $request->user()->unreadNotifications()->count(),
             'modules' => Module::enabledValues(),
+            // Atasan/Danru: menu patroli tim. Temuan yang belum ditutup: badge menu Laporan.
+            'has_team' => $employee->subordinates()->exists(),
+            'open_findings' => $this->reports->visibleQuery($request->user())
+                ->where('kind', PostReportKind::Finding->value)
+                ->where('status', '!=', PostReportStatus::Closed->value)
+                ->count(),
         ]);
     }
 

@@ -9,6 +9,7 @@ import 'package:zguard/core/token_storage.dart';
 import 'package:zguard/features/assets/assets_repository.dart';
 import 'package:zguard/features/auth/auth_repository.dart';
 import 'package:zguard/features/home/home_repository.dart';
+import 'package:zguard/features/patrol/patrol_repository.dart';
 import 'package:zguard/features/payslips/payslips_repository.dart';
 import 'package:zguard/features/requests/request_form_page.dart';
 import 'package:zguard/features/requests/request_models.dart';
@@ -60,6 +61,7 @@ void main() {
           tokenStorageProvider.overrideWithValue(MemoryTokenStorage('1|token')),
           authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
           homeRepositoryProvider.overrideWithValue(FakeHomeRepository(homeResponse(isApprover: approver, pendingApprovals: approver ? 1 : 0))),
+          patrolRepositoryProvider.overrideWithValue(FakePatrolRepository()),
           brandingProvider.overrideWith((ref) async => null),
           requestsRepositoryProvider.overrideWithValue(requests),
           payslipsRepositoryProvider.overrideWithValue(FakePayslipsRepository()),

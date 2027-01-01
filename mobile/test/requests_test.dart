@@ -8,6 +8,7 @@ import 'package:zguard/core/models.dart';
 import 'package:zguard/core/token_storage.dart';
 import 'package:zguard/features/auth/auth_repository.dart';
 import 'package:zguard/features/home/home_repository.dart';
+import 'package:zguard/features/patrol/patrol_repository.dart';
 import 'package:zguard/features/requests/request_form_page.dart';
 import 'package:zguard/features/requests/request_models.dart';
 import 'package:zguard/features/requests/requests_repository.dart';
@@ -77,6 +78,7 @@ void main() {
           tokenStorageProvider.overrideWithValue(MemoryTokenStorage('1|token')),
           authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
           homeRepositoryProvider.overrideWithValue(FakeHomeRepository(home ?? homeResponse())),
+          patrolRepositoryProvider.overrideWithValue(FakePatrolRepository()),
           brandingProvider.overrideWith((ref) async => null),
           requestsRepositoryProvider.overrideWithValue(repository),
           correctionShiftsProvider.overrideWith((ref) async => const <Shift>[]),

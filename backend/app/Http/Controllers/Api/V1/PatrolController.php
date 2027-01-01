@@ -71,6 +71,28 @@ class PatrolController extends Controller
         ]);
     }
 
+    /**
+     * Periksa QR yang baru terbaca, sebelum petugas memotret: nama titik dan ronde berjalan.
+     */
+    public function check(Request $request, PatrolScanAction $action): JsonResponse
+    {
+        $request->validate(['code' => ['required', 'string', 'max:255']], ['code.required' => 'QR tidak terbaca.']);
+
+        [$round, $checkpoint] = $action->resolve($request->user()->employee, (string) $request->input('code'), CarbonImmutable::now());
+
+        return response()->json([
+            'checkpoint' => ['id' => $checkpoint->id, 'name' => $checkpoint->name, 'area' => $checkpoint->area?->name],
+            'round' => [
+                'id' => $round->id,
+                'round_no' => $round->round_no,
+                'rounds_total' => $round->rounds_total,
+                'scans_count' => $round->scans_count,
+                'checkpoints_total' => $round->checkpoints_total,
+                'window_end' => $round->window_end->toIso8601String(),
+            ],
+        ]);
+    }
+
     public function scan(PatrolScanRequest $request, PatrolScanAction $action): JsonResponse
     {
         $scan = $action->execute(

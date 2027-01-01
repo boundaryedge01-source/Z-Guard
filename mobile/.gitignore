@@ -52,3 +52,4 @@ app.*.map.json
 /tenants/*/key.properties
 /tenants/*/*.jks
 /tenants/*/*.keystore
+/tenants/*/google-services.json

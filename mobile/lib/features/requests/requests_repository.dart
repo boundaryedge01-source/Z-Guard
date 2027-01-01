@@ -53,6 +53,20 @@ class RequestsRepository {
         return _result(response.data!);
       });
 
+  /// Permintaan barang: atasan/admin menandai barang sudah dikirim ke pos.
+  Future<RequestResult> markShipped(int id, {String? note}) => guardApi(() async {
+        final response = await _dio.post<Map<String, dynamic>>('/supply-requests/$id/shipped', data: {'note': ?note});
+
+        return _result(response.data!);
+      });
+
+  /// Permintaan barang: petugas yang meminta menandai barang sudah sampai.
+  Future<RequestResult> markReceived(int id) => guardApi(() async {
+        final response = await _dio.post<Map<String, dynamic>>('/supply-requests/$id/received');
+
+        return _result(response.data!);
+      });
+
   Future<List<LeaveType>> leaveTypes() => guardApi(() async {
         final response = await _dio.get<Map<String, dynamic>>('/leave-types');
 

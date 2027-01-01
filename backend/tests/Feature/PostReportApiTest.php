@@ -104,6 +104,12 @@ it('turns a patrol anomaly into a finding with a command and follow-up loop', fu
     Notification::assertSentTo($org->supervisor, PostReportNotification::class, fn ($n) => $n->kind === 'report_created');
     Notification::assertNotSentTo($org->peer, PostReportNotification::class);
 
+    // Beranda: Danru punya tim dan melihat 1 temuan terbuka; petugas di pos lain tidak.
+    $this->actingAs($org->supervisor, 'sanctum')->getJson('/api/v1/home')
+        ->assertJsonPath('has_team', true)->assertJsonPath('open_findings', 1);
+    $this->actingAs($org->outsider, 'sanctum')->getJson('/api/v1/home')
+        ->assertJsonPath('has_team', false)->assertJsonPath('open_findings', 0);
+
     // Danru memberi perintah.
     $this->actingAs($org->supervisor, 'sanctum')->getJson("/api/v1/reports/{$finding->id}")
         ->assertJsonPath('data.can_command', true)->assertJsonPath('data.from_patrol', true);

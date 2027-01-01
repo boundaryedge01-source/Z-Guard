@@ -5,6 +5,7 @@
 //
 // Membaca tenants/<kode>/tenant.json, menulis android/tenant.properties sementara,
 // menjalankan `flutter build`, lalu menyalin hasilnya ke build/tenants/<kode>/.
+// Bila ada tenants/<kode>/google-services.json (dari Firebase console), notifikasi push ikut diaktifkan.
 import 'dart:convert';
 import 'dart:io';
 
@@ -44,6 +45,14 @@ void main(List<String> args) async {
     if (keyProperties.existsSync()) 'keyProperties': keyProperties.absolute.path,
   };
 
+  final FirebaseDefines? firebase;
+  try {
+    firebase = FirebaseDefines.read(File('${tenantDir.path}/google-services.json'), config.applicationId);
+  } on FormatException catch (error) {
+    stderr.writeln('google-services.json: ${error.message}');
+    exit(65);
+  }
+
   final propertiesFile = File('android/tenant.properties');
   final command = [
     'build',
@@ -53,6 +62,7 @@ void main(List<String> args) async {
     '--dart-define=APP_NAME=${config.appName}',
     '--dart-define=COMPANY_NAME=${config.companyName}',
     '--dart-define=PRIMARY_COLOR=${config.primaryColor}',
+    ...?firebase?.arguments,
   ];
 
   stdout.writeln('Perusahaan : ${config.companyName} ($code)');
@@ -62,7 +72,9 @@ void main(List<String> args) async {
   stdout.writeln(
     'Kunci      : ${keyProperties.existsSync() ? keyProperties.path : 'kunci debug (JANGAN untuk Play Store)'}',
   );
-  stdout.writeln('Perintah   : flutter ${command.join(' ')}');
+  stdout.writeln('Notifikasi : ${firebase == null ? 'tanpa Firebase (pengingat patroli tetap jalan)' : 'Firebase ${firebase.projectId}'}');
+  // Nilai Firebase tidak dicetak utuh di log build.
+  stdout.writeln('Perintah   : flutter ${command.where((arg) => !arg.startsWith('--dart-define=FIREBASE_')).join(' ')}');
 
   if (dryRun) {
     stdout.writeln('\nandroid/tenant.properties:');
@@ -145,4 +157,59 @@ class TenantConfig {
   final String primaryColor;
 
   String get fileSlug => appName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-|-$'), '');
+}
+
+/// Nilai Firebase untuk aplikasi Android ini, diambil dari google-services.json.
+class FirebaseDefines {
+  const FirebaseDefines({required this.apiKey, required this.appId, required this.senderId, required this.projectId});
+
+  /// Null bila file tidak ada. Melempar [FormatException] bila isinya tidak cocok dengan [applicationId].
+  static FirebaseDefines? read(File file, String applicationId) {
+    if (!file.existsSync()) {
+      return null;
+    }
+    final Map<String, dynamic> json;
+    try {
+      json = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+    } on Object {
+      throw const FormatException('bukan JSON yang valid. Unduh ulang dari Firebase console.');
+    }
+    final project = json['project_info'] as Map<String, dynamic>? ?? const {};
+    final clients = (json['client'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
+    final client = clients.where((c) {
+      final info = c['client_info'] as Map<String, dynamic>? ?? const {};
+      final android = info['android_client_info'] as Map<String, dynamic>? ?? const {};
+
+      return android['package_name'] == applicationId;
+    }).firstOrNull;
+    if (client == null) {
+      throw FormatException(
+        'tidak ada aplikasi Android "$applicationId" di file ini. Tambahkan aplikasi dengan package name itu di Firebase console.',
+      );
+    }
+    final apiKeys = (client['api_key'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>();
+    final defines = FirebaseDefines(
+      apiKey: apiKeys.isEmpty ? '' : (apiKeys.first['current_key'] as String? ?? ''),
+      appId: (client['client_info'] as Map<String, dynamic>)['mobilesdk_app_id'] as String? ?? '',
+      senderId: project['project_number'] as String? ?? '',
+      projectId: project['project_id'] as String? ?? '',
+    );
+    if ([defines.apiKey, defines.appId, defines.senderId, defines.projectId].any((v) => v.isEmpty)) {
+      throw const FormatException('isian api_key, mobilesdk_app_id, project_number, atau project_id kosong.');
+    }
+
+    return defines;
+  }
+
+  final String apiKey;
+  final String appId;
+  final String senderId;
+  final String projectId;
+
+  List<String> get arguments => [
+        '--dart-define=FIREBASE_API_KEY=$apiKey',
+        '--dart-define=FIREBASE_APP_ID=$appId',
+        '--dart-define=FIREBASE_SENDER_ID=$senderId',
+        '--dart-define=FIREBASE_PROJECT_ID=$projectId',
+      ];
 }

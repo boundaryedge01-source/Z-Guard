@@ -51,6 +51,9 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
   int? _categoryId;
   final _vendor = TextEditingController();
   final List<_ItemRow> _items = [_ItemRow()];
+  final _itemName = TextEditingController();
+  final _quantity = TextEditingController(text: '1');
+  final _unit = TextEditingController();
 
   bool _submitting = false;
   bool _showErrors = false;
@@ -104,6 +107,10 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
             ..clear()
             ..addAll(items.map(_ItemRow.from));
         }
+      case RequestKind.supply:
+        _itemName.text = initial.detail('item_name') ?? '';
+        _quantity.text = initial.detail('quantity') ?? '1';
+        _unit.text = initial.detail('unit') ?? '';
     }
   }
 
@@ -112,6 +119,9 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
     _reason.dispose();
     _amount.dispose();
     _vendor.dispose();
+    _itemName.dispose();
+    _quantity.dispose();
+    _unit.dispose();
     for (final row in _items) {
       row.dispose();
     }
@@ -182,11 +192,21 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
         } else if (filled.any((row) => !row.isComplete)) {
           errors['items'] = 'Setiap barang wajib punya nama, jumlah, dan harga satuan.';
         }
+      case RequestKind.supply:
+        if (_itemName.text.trim().isEmpty) errors['item_name'] = 'Tulis nama barang yang dibutuhkan.';
+        final quantity = int.tryParse(_quantity.text.trim());
+        if (quantity == null || quantity < 1) {
+          errors['quantity'] = 'Jumlah minimal 1.';
+        } else if (quantity > 999) {
+          errors['quantity'] = 'Jumlah maksimal 999.';
+        }
     }
     if (_reason.text.trim().isEmpty) {
-      errors['reason'] = widget.kind == RequestKind.loan || widget.kind == RequestKind.expenditure
-          ? 'Keperluan wajib diisi.'
-          : 'Alasan wajib diisi.';
+      errors['reason'] = switch (widget.kind) {
+        RequestKind.loan || RequestKind.expenditure => 'Keperluan wajib diisi.',
+        RequestKind.supply => 'Tuliskan untuk apa barang ini dibutuhkan.',
+        _ => 'Alasan wajib diisi.',
+      };
     }
 
     return errors;
@@ -232,6 +252,12 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
             'expenditure_category_id': _categoryId,
             'vendor': _vendor.text.trim().isEmpty ? null : _vendor.text.trim(),
             'items': [for (final row in _items) if (!row.isBlank) row.toItem().toJson()],
+            'reason': _reason.text.trim(),
+          },
+        RequestKind.supply => {
+            'item_name': _itemName.text.trim(),
+            'quantity': int.tryParse(_quantity.text.trim()),
+            'unit': _unit.text.trim().isEmpty ? null : _unit.text.trim(),
             'reason': _reason.text.trim(),
           },
       };
@@ -361,6 +387,7 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
                 labelText: switch (widget.kind) {
                   RequestKind.overtime => 'Pekerjaan yang dilakukan',
                   RequestKind.loan || RequestKind.expenditure => 'Keperluan',
+                  RequestKind.supply => 'Untuk apa barang ini dibutuhkan?',
                   _ => 'Alasan',
                 },
                 alignLabelWithHint: true,
@@ -563,7 +590,57 @@ class _RequestFormPageState extends ConsumerState<RequestFormPage> {
         ],
       RequestKind.loan => _loanFields(types),
       RequestKind.expenditure => _expenditureFields(types),
+      RequestKind.supply => _supplyFields(types),
     };
+  }
+
+  List<Widget> _supplyFields(List<LeaveType> types) {
+    void clearError() => setState(() => _serverErrors = const {});
+
+    return [
+      const InfoBanner(
+        text: 'Yang diminta barangnya, bukan uang. Atasan menyetujui, lalu barang dikirim ke pos. '
+            'Tekan "Sudah diterima" setelah barang sampai.',
+      ),
+      const SizedBox(height: 12),
+      TextFormField(
+        key: const Key('item_name'),
+        controller: _itemName,
+        maxLength: 100,
+        textCapitalization: TextCapitalization.sentences,
+        onChanged: (_) => clearError(),
+        decoration: InputDecoration(
+          labelText: 'Nama barang',
+          hintText: 'Mis. baterai senter AA',
+          errorText: _error('item_name', types),
+        ),
+      ),
+      const SizedBox(height: 4),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: TextFormField(
+              key: const Key('quantity'),
+              controller: _quantity,
+              keyboardType: TextInputType.number,
+              onChanged: (_) => clearError(),
+              decoration: InputDecoration(labelText: 'Jumlah', errorText: _error('quantity', types)),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: TextFormField(
+              key: const Key('unit'),
+              controller: _unit,
+              maxLength: 20,
+              onChanged: (_) => clearError(),
+              decoration: InputDecoration(labelText: 'Satuan (boleh kosong)', hintText: 'buah, pak, set', errorText: _error('unit', types)),
+            ),
+          ),
+        ],
+      ),
+    ];
   }
 
   /// Pesan error server untuk baris barang (items.0.qty, dst.) digabung ke satu pesan.

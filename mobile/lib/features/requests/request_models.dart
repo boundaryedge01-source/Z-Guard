@@ -1,4 +1,4 @@
-/// Model pengajuan (izin/cuti, lembur, resign, koreksi absensi, kasbon, pengeluaran) dan notifikasi dari API v1.
+/// Model pengajuan (izin/cuti, lembur, resign, koreksi absensi, kasbon, pengeluaran, permintaan barang) dan notifikasi dari API v1.
 library;
 
 import 'dart:typed_data';
@@ -12,7 +12,8 @@ enum RequestKind {
   resignation('resignation', 'resignations', 'Resign', 'Ajukan resign'),
   attendanceCorrection('attendance_correction', 'attendance-corrections', 'Koreksi Absensi', 'Ajukan koreksi absensi'),
   loan('loan', 'loan-requests', 'Kasbon', 'Ajukan kasbon'),
-  expenditure('expenditure', 'expenditure-requests', 'Pengeluaran', 'Ajukan pengeluaran');
+  expenditure('expenditure', 'expenditure-requests', 'Pengeluaran', 'Ajukan pengeluaran'),
+  supply('supply_request', 'supply-requests', 'Minta Barang', 'Minta barang');
 
   const RequestKind(this.apiValue, this.path, this.label, this.createLabel);
 
@@ -353,6 +354,7 @@ class AppNotification {
     this.kind,
     this.requestKind,
     this.requestId,
+    this.reportId,
     this.readAt,
   });
 
@@ -364,6 +366,7 @@ class AppNotification {
         kind: json['kind'] as String?,
         requestKind: json['request_type'] == null ? null : RequestKind.parse(json['request_type'] as String),
         requestId: json['request_id'] as int?,
+        reportId: json['report_id'] as int?,
         readAt: json['read_at'] == null ? null : parseServerTime(json['read_at'] as String),
       );
 
@@ -372,10 +375,14 @@ class AppNotification {
   final String body;
   final DateTime createdAt;
 
-  /// approval_requested, request_progressed, request_decided, payslip_released, asset_assigned.
+  /// approval_requested, request_progressed, request_decided, payslip_released, asset_assigned,
+  /// supply_to_ship, supply_shipped, report_created, report_reply, report_closed.
   final String? kind;
   final RequestKind? requestKind;
   final int? requestId;
+
+  /// Laporan pos terkait (laporan baru, perintah, tindak lanjut).
+  final int? reportId;
   final DateTime? readAt;
 
   bool get isRead => readAt != null;

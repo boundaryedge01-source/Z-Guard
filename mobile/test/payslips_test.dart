@@ -9,6 +9,7 @@ import 'package:zguard/core/models.dart';
 import 'package:zguard/core/token_storage.dart';
 import 'package:zguard/features/auth/auth_repository.dart';
 import 'package:zguard/features/home/home_repository.dart';
+import 'package:zguard/features/patrol/patrol_repository.dart';
 import 'package:zguard/features/payslips/payslip_models.dart';
 import 'package:zguard/features/payslips/payslips_repository.dart';
 import 'package:zguard/features/requests/request_form_page.dart';
@@ -68,6 +69,7 @@ void main() {
           tokenStorageProvider.overrideWithValue(MemoryTokenStorage('1|token')),
           authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
           homeRepositoryProvider.overrideWithValue(FakeHomeRepository(homeResponse())),
+          patrolRepositoryProvider.overrideWithValue(FakePatrolRepository()),
           brandingProvider.overrideWith((ref) async => null),
           requestsRepositoryProvider.overrideWithValue(requests),
           payslipsRepositoryProvider.overrideWithValue(payslips),
@@ -84,6 +86,9 @@ void main() {
   testWidgets('opens a payslip from the home menu and downloads its pdf', (tester) async {
     final (payslips, _) = await pumpApp(tester);
 
+    await tester.scrollUntilVisible(find.text('Slip Gaji'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Slip Gaji'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Slip Gaji'));
     await tester.pumpAndSettle();
     expect(find.text('Desember 2026'), findsOneWidget);
@@ -106,6 +111,9 @@ void main() {
   testWidgets('shows the loan balance and validates a new loan request', (tester) async {
     final (_, requests) = await pumpApp(tester, mine: [loanRequestJson()]);
 
+    await tester.scrollUntilVisible(find.text('Kasbon'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Kasbon'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Kasbon'));
     await tester.pumpAndSettle();
     expect(find.text('Sisa kasbon'), findsOneWidget);
@@ -144,6 +152,9 @@ void main() {
   testWidgets('shows the installment schedule of an approved loan', (tester) async {
     await pumpApp(tester, mine: [loanRequestJson()]);
 
+    await tester.scrollUntilVisible(find.text('Kasbon'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Kasbon'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Kasbon'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Rp 800.000, dicicil 4 bulan'));

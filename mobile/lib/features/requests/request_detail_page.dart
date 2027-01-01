@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
 import '../../core/format.dart';
+import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../home/home_repository.dart';
@@ -101,6 +102,16 @@ class _RequestDetailPageState extends ConsumerState<RequestDetailPage> {
       },
       bottomNavigationBar: switch (detail) {
         AsyncData(:final value) when value.canApprove || value.canEdit || value.canCancel => _actions(value),
+        AsyncData(:final value) when value.details['can_mark_shipped'] == true => _deliveryAction(
+            label: 'Tandai sudah dikirim',
+            icon: Icons.local_shipping_outlined,
+            onPressed: () => _run((repository) => repository.markShipped(value.id)),
+          ),
+        AsyncData(:final value) when value.details['can_mark_received'] == true => _deliveryAction(
+            label: 'Barang sudah diterima',
+            icon: Icons.inventory_2_outlined,
+            onPressed: () => _run((repository) => repository.markReceived(value.id)),
+          ),
         _ => null,
       },
     );
@@ -164,6 +175,7 @@ class _RequestDetailPageState extends ConsumerState<RequestDetailPage> {
                     switch (request.kind) {
                       RequestKind.overtime => 'Pekerjaan yang dilakukan',
                       RequestKind.loan || RequestKind.expenditure => 'Keperluan',
+                      RequestKind.supply => 'Dibutuhkan untuk',
                       _ => 'Alasan',
                     },
                     style: const TextStyle(fontWeight: FontWeight.w600),
@@ -283,6 +295,26 @@ class _RequestDetailPageState extends ConsumerState<RequestDetailPage> {
             ),
           ],
         ],
+      RequestKind.supply => [
+          DetailRow('Barang', request.detail('item_name') ?? '-'),
+          DetailRow('Jumlah', [request.detail('quantity'), request.detail('unit')].whereType<String>().join(' ')),
+          if (request.detail('area') != null) DetailRow('Pos', request.detail('area')!),
+          if (request.detail('delivery_label') != null) DetailRow('Pengiriman', request.detail('delivery_label')!),
+          if (request.details['shipped_at'] != null)
+            DetailRow(
+              'Dikirim',
+              [
+                '${Fmt.shortDate(parseServerTime(request.detail('shipped_at')!))} ${Fmt.time(parseServerTime(request.detail('shipped_at')!))}',
+                request.detail('shipped_by'),
+              ].whereType<String>().join(' · '),
+            ),
+          if (request.detail('shipping_note') != null) DetailRow('Catatan kirim', request.detail('shipping_note')!),
+          if (request.details['received_at'] != null)
+            DetailRow(
+              'Diterima',
+              '${Fmt.shortDate(parseServerTime(request.detail('received_at')!))} ${Fmt.time(parseServerTime(request.detail('received_at')!))}',
+            ),
+        ],
       RequestKind.attendanceCorrection => [
           DetailRow('Tanggal kerja', date('work_date')),
           DetailRow('Menjadi', request.detail('requested_status_label') ?? '-'),
@@ -337,6 +369,21 @@ class _RequestDetailPageState extends ConsumerState<RequestDetailPage> {
                 ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Tombol tunggal setelah permintaan barang disetujui: kirim (atasan/admin) atau terima (pemohon).
+  Widget _deliveryAction({required String label, required IconData icon, required VoidCallback onPressed}) {
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          onPressed: _busy ? null : onPressed,
+          icon: Icon(icon),
+          label: Text(label),
         ),
       ),
     );

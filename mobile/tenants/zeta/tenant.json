@@ -2,6 +2,6 @@
   "company_name": "PT. Zeta Karya CIGS",
   "app_name": "ALTERA",
   "application_id": "id.co.zetakarya.altera",
-  "api_url": "https://zeta.altera.id/api/v1",
+  "api_url": "https://altera-solusi-indonesia-zeta.vercel.app/api/v1",
   "primary_color": "#1F3A5F"
 }

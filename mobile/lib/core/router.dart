@@ -11,10 +11,13 @@ import '../features/auth/login_page.dart';
 import '../features/history/history_page.dart';
 import '../features/home/home_page.dart';
 import '../features/notifications/notifications_page.dart';
+import '../features/patrol/patrol_pages.dart';
+import '../features/patrol/patrol_scan_page.dart';
 import '../features/payslips/payslip_detail_page.dart';
 import '../features/payslips/payslip_list_page.dart';
 import '../features/profile/change_password_page.dart';
 import '../features/profile/profile_page.dart';
+import '../features/reports/reports_pages.dart';
 import '../features/requests/request_detail_page.dart';
 import '../features/requests/request_form_page.dart';
 import '../features/requests/request_list_page.dart';
@@ -59,6 +62,29 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/notifications', builder: (_, _) => const NotificationsPage()),
       GoRoute(path: '/approvals', builder: (_, _) => const ApprovalsPage()),
       GoRoute(path: '/assets', builder: (_, _) => const MyAssetsPage()),
+      GoRoute(
+        path: '/patrol',
+        builder: (_, _) => const PatrolTodayPage(),
+        routes: [
+          GoRoute(path: 'scan', builder: (_, _) => const PatrolScanPage()),
+          GoRoute(path: 'team', builder: (_, _) => const TeamPatrolPage()),
+          GoRoute(
+            path: 'rounds/:id',
+            builder: (_, state) => PatrolRoundPage(id: int.parse(state.pathParameters['id']!)),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/reports',
+        builder: (_, _) => const ReportsPage(),
+        routes: [
+          GoRoute(path: 'new', builder: (_, _) => const ReportFormPage()),
+          GoRoute(
+            path: ':id',
+            builder: (_, state) => ReportDetailPage(id: int.parse(state.pathParameters['id']!)),
+          ),
+        ],
+      ),
       GoRoute(
         path: '/payslips',
         builder: (_, _) => const PayslipListPage(),

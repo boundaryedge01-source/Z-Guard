@@ -120,6 +120,21 @@ jobs:
           } > "tenants/$TENANT/key.properties"
           echo "- ✅ Ditandatangani dengan kunci rilis" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Pasang Firebase (opsional)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "- Notifikasi dari server: belum aktif (secret GOOGLE_SERVICES_JSON kosong). Pengingat patroli di HP tetap jalan." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_JSON" > "tenants/$TENANT/google-services.json"
+          if ! jq -e . "tenants/$TENANT/google-services.json" > /dev/null; then
+            echo "::error::Secret GOOGLE_SERVICES_JSON bukan JSON yang valid. Salin ulang seluruh isi file google-services.json."
+            exit 1
+          fi
+          echo "- Notifikasi dari server: Firebase aktif" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Build
         run: |
           if [ "$FORMAT" = "aab" ]; then
@@ -127,7 +142,7 @@ jobs:
           else
             dart run tool/build_tenant.dart "$TENANT"
           fi
-          rm -f "tenants/$TENANT/key.properties"
+          rm -f "tenants/$TENANT/key.properties" "tenants/$TENANT/google-services.json"
 
       - uses: actions/upload-artifact@v4
         with:

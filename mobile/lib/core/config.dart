@@ -15,3 +15,16 @@ class AppConfig {
   /// Warna utama dalam format hex `#RRGGBB`.
   static const String primaryColor = String.fromEnvironment('PRIMARY_COLOR', defaultValue: '#1F3A5F');
 }
+
+/// Firebase untuk notifikasi dari server (laporan, perintah, persetujuan). Diisi `tool/build_tenant.dart`
+/// dari `tenants/<kode>/google-services.json` bila ada; tanpa itu aplikasi tetap jalan, hanya tanpa push.
+class FirebaseConfig {
+  const FirebaseConfig._();
+
+  static const String apiKey = String.fromEnvironment('FIREBASE_API_KEY');
+  static const String appId = String.fromEnvironment('FIREBASE_APP_ID');
+  static const String senderId = String.fromEnvironment('FIREBASE_SENDER_ID');
+  static const String projectId = String.fromEnvironment('FIREBASE_PROJECT_ID');
+
+  static bool get isConfigured => apiKey != '' && appId != '' && senderId != '' && projectId != '';
+}

@@ -3,11 +3,17 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Kamera depan untuk selfie. Mengembalikan path file foto lewat `Navigator.pop`.
+/// Kamera untuk selfie (depan) atau bukti patroli (belakang). Mengembalikan path file foto lewat `Navigator.pop`.
 class CameraPage extends StatefulWidget {
-  const CameraPage({super.key, this.title = 'Foto Selfie'});
+  const CameraPage({super.key, this.title = 'Foto Selfie', this.selfie = true, this.hint});
 
   final String title;
+
+  /// true: kamera depan + bingkai wajah. false: kamera belakang untuk memotret lokasi.
+  final bool selfie;
+
+  /// Petunjuk di bawah pratinjau, mis. "Foto kondisi di titik ini".
+  final String? hint;
 
   @override
   State<CameraPage> createState() => _CameraPageState();
@@ -54,12 +60,13 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
         setState(() => _error = 'Kamera tidak ditemukan di perangkat ini.');
         return;
       }
-      final front = cameras.firstWhere(
-        (camera) => camera.lensDirection == CameraLensDirection.front,
+      final wanted = widget.selfie ? CameraLensDirection.front : CameraLensDirection.back;
+      final camera = cameras.firstWhere(
+        (camera) => camera.lensDirection == wanted,
         orElse: () => cameras.first,
       );
       final controller = CameraController(
-        front,
+        camera,
         ResolutionPreset.high,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.jpeg,
@@ -165,19 +172,26 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
             alignment: Alignment.center,
             children: [
               Center(child: CameraPreview(controller)),
-              IgnorePointer(
-                child: Container(
-                  width: 240,
-                  height: 320,
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.white70, width: 2),
-                    borderRadius: const BorderRadius.all(Radius.elliptical(240, 320)),
+              if (widget.selfie)
+                IgnorePointer(
+                  child: Container(
+                    width: 240,
+                    height: 320,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.white70, width: 2),
+                      borderRadius: const BorderRadius.all(Radius.elliptical(240, 320)),
+                    ),
                   ),
                 ),
-              ),
-              const Positioned(
+              Positioned(
                 bottom: 16,
-                child: Text('Posisikan wajah di dalam bingkai', style: TextStyle(color: Colors.white)),
+                left: 16,
+                right: 16,
+                child: Text(
+                  widget.hint ?? (widget.selfie ? 'Posisikan wajah di dalam bingkai' : 'Arahkan kamera ke lokasi'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white),
+                ),
               ),
             ],
           ),

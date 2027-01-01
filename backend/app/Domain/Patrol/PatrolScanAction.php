@@ -27,25 +27,15 @@ class PatrolScanAction
     ) {}
 
     /**
+     * Periksa QR tanpa menyimpan apa pun: titik mana dan ronde yang sedang berjalan.
+     * Dipakai aplikasi sesudah QR terbaca (sebelum foto) dan oleh {@see execute()}.
+     *
+     * @return array{0: PatrolRound, 1: PatrolCheckpoint}
+     *
      * @throws PatrolException
      */
-    public function execute(
-        Employee $employee,
-        string $qrPayload,
-        float $lat,
-        float $lng,
-        bool $isMockLocation,
-        UploadedFile $photo,
-        ?string $note,
-        bool $isAnomaly,
-        ?string $deviceInfo = null,
-    ): PatrolScan {
-        $now = CarbonImmutable::now();
-
-        if ($isMockLocation) {
-            throw new PatrolException('mock_location', 'Terdeteksi lokasi palsu (fake GPS). Matikan aplikasi pengubah lokasi.');
-        }
-
+    public function resolve(Employee $employee, string $qrPayload, CarbonImmutable $now): array
+    {
         $attendance = OpenAttendance::for($employee, $now);
         if ($attendance === null) {
             throw new PatrolException('not_checked_in', 'Absen masuk dulu sebelum patroli.');
@@ -80,6 +70,31 @@ class PatrolScanAction
         if (PatrolScan::query()->where('patrol_round_id', $round->id)->where('patrol_checkpoint_id', $checkpoint->id)->exists()) {
             throw new PatrolException('already_scanned', "Titik {$checkpoint->name} sudah dipindai di ronde {$round->round_no}.");
         }
+
+        return [$round, $checkpoint];
+    }
+
+    /**
+     * @throws PatrolException
+     */
+    public function execute(
+        Employee $employee,
+        string $qrPayload,
+        float $lat,
+        float $lng,
+        bool $isMockLocation,
+        UploadedFile $photo,
+        ?string $note,
+        bool $isAnomaly,
+        ?string $deviceInfo = null,
+    ): PatrolScan {
+        $now = CarbonImmutable::now();
+
+        if ($isMockLocation) {
+            throw new PatrolException('mock_location', 'Terdeteksi lokasi palsu (fake GPS). Matikan aplikasi pengubah lokasi.');
+        }
+
+        [$round, $checkpoint] = $this->resolve($employee, $qrPayload, $now);
 
         $distance = $checkpoint->latitude !== null && $checkpoint->longitude !== null
             ? (int) round(GeoService::distanceMeters($lat, $lng, $checkpoint->latitude, $checkpoint->longitude))

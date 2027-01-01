@@ -197,3 +197,25 @@ it('lets the direct supervisor see the team rounds but not other employees', fun
     $stranger->assignRole(User::ROLE_PEGAWAI);
     $this->actingAs($stranger, 'sanctum')->getJson("/api/v1/patrol/rounds/{$round->id}")->assertNotFound();
 });
+
+it('checks a scanned QR before the photo without recording anything', function () {
+    $guard = makePatrolGuard();
+    $checkpoint = $guard->checkpoints->get(1);
+    checkInGuard($guard);
+    $this->travelTo('2026-12-09 08:00:00');
+
+    $this->actingAs($guard->user, 'sanctum')->postJson('/api/v1/patrol/check', ['code' => $checkpoint->qrPayload()])
+        ->assertOk()
+        ->assertJsonPath('checkpoint.name', 'Tembok Timur')
+        ->assertJsonPath('round.round_no', 1)
+        ->assertJsonPath('round.rounds_total', 3)
+        ->assertJsonPath('round.scans_count', 0);
+    expect(PatrolScan::query()->count())->toBe(0);
+
+    $this->actingAs($guard->user, 'sanctum')->postJson('/api/v1/patrol/check', ['code' => 'https://contoh.com/qr-lain'])
+        ->assertStatus(422)->assertJsonPath('reason', 'unknown_qr');
+
+    $this->actingAs($guard->user, 'sanctum')->post('/api/v1/patrol/scan', scanPayload($checkpoint), ['Accept' => 'application/json'])->assertCreated();
+    $this->actingAs($guard->user, 'sanctum')->postJson('/api/v1/patrol/check', ['code' => $checkpoint->qrPayload()])
+        ->assertStatus(422)->assertJsonPath('reason', 'already_scanned');
+});

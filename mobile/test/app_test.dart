@@ -7,6 +7,7 @@ import 'package:zguard/core/branding.dart';
 import 'package:zguard/core/token_storage.dart';
 import 'package:zguard/features/auth/auth_repository.dart';
 import 'package:zguard/features/home/home_repository.dart';
+import 'package:zguard/features/patrol/patrol_repository.dart';
 
 import 'fakes.dart';
 import 'fixtures/api_fixtures.dart';
@@ -33,6 +34,7 @@ void main() {
           tokenStorageProvider.overrideWithValue(MemoryTokenStorage(storedToken)),
           authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
           homeRepositoryProvider.overrideWithValue(FakeHomeRepository(home ?? homeResponse())),
+          patrolRepositoryProvider.overrideWithValue(FakePatrolRepository()),
           brandingProvider.overrideWith((ref) async => branding),
         ],
         child: const ZGuardApp(),
@@ -99,6 +101,9 @@ void main() {
     expect(find.text('CMO Malam: 20:00 - 08:00'), findsOneWidget);
     expect(find.text('01.38'), findsOneWidget);
     expect(find.text('Absen Pulang'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Rekap Desember 2026'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Rekap Desember 2026'));
+    await tester.pumpAndSettle();
     expect(find.text('Rekap Desember 2026'), findsOneWidget);
     expect(find.text('7'), findsOneWidget);
     expect(find.text('Beranda'), findsOneWidget);
@@ -107,8 +112,12 @@ void main() {
   testWidgets('payroll menus are active on the home screen', (tester) async {
     await pumpApp(tester, storedToken: '1|token');
 
+    await tester.scrollUntilVisible(find.text('Kasbon'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Kasbon'));
+    await tester.pumpAndSettle();
     expect(find.text('Slip Gaji'), findsOneWidget);
     expect(find.text('Kasbon'), findsOneWidget);
     expect(find.text('Segera'), findsNothing);
   });
 }
+
