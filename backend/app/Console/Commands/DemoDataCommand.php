@@ -41,6 +41,7 @@ class DemoDataCommand extends Command
             }
         });
 
+        $this->focusModules($tenant);
         $this->components->info("Data contoh terisi di perusahaan '{$tenant->id}'.");
         $this->components->twoColumnDetail('Login aplikasi pegawai', 'NIP A0225 (anggota) atau A0100 (Danru/atasan), password: password (ganti: php artisan zguard:demo-password)');
 
@@ -61,8 +62,20 @@ class DemoDataCommand extends Command
         }
 
         $tenant->run(fn () => $this->laravel->make(DemoExtrasSeeder::class)->setContainer($this->laravel)->__invoke());
+        $this->focusModules($tenant);
         $this->components->info("Data peragaan perusahaan '{$tenant->id}' sudah lengkap.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Perusahaan peragaan yang belum pernah diatur modulnya ditampilkan fokus: absensi, patroli, dan laporan pos.
+     * Modul opsional bisa dinyalakan lagi dari panel pemilik; pilihan yang sudah tersimpan tidak diubah.
+     */
+    private function focusModules(Tenant $tenant): void
+    {
+        if ($tenant->modules === null) {
+            $tenant->update(['modules' => []]);
+        }
     }
 }

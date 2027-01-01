@@ -69,6 +69,8 @@ class AdminPanelProvider extends PanelProvider
             ->databaseNotificationsPolling('30s')
             ->navigationGroups([
                 NavigationGroup::make('Absensi'),
+                NavigationGroup::make('Patroli'),
+                NavigationGroup::make('Laporan Pos'),
                 NavigationGroup::make('Pengajuan'),
                 NavigationGroup::make('Penggajian'),
                 NavigationGroup::make('Keuangan'),

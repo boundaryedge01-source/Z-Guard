@@ -29,12 +29,15 @@ use App\Models\LeaveBalance;
 use App\Models\LeaveType;
 use App\Models\OpeningBalance;
 use App\Models\Owner;
+use App\Models\PatrolCheckpoint;
+use App\Models\PatrolRound;
 use App\Models\PayrollAdjustment;
 use App\Models\PayrollPeriod;
 use App\Models\PayrollRateSet;
 use App\Models\Payslip;
 use App\Models\Position;
 use App\Models\PositionSalaryItem;
+use App\Models\PostReport;
 use App\Models\SalaryComponent;
 use App\Models\Setting;
 use App\Models\Shift;
@@ -48,8 +51,11 @@ use App\Policies\FinancePolicy;
 use App\Policies\JournalPolicy;
 use App\Policies\LeaveBalancePolicy;
 use App\Policies\MasterDataPolicy;
+use App\Policies\PatrolPolicy;
+use App\Policies\PatrolRoundPolicy;
 use App\Policies\PayrollPeriodPolicy;
 use App\Policies\PayrollPolicy;
+use App\Policies\PostReportPolicy;
 use App\Policies\RequestPolicy;
 use App\Support\Crypto\BlindIndex;
 use App\Support\Crypto\DataEncrypter;
@@ -121,6 +127,9 @@ class AppServiceProvider extends ServiceProvider
             Gate::policy($assetModel, AssetPolicy::class);
         }
         Gate::policy(ApprovalFlow::class, ApprovalFlowPolicy::class);
+        Gate::policy(PatrolCheckpoint::class, PatrolPolicy::class);
+        Gate::policy(PatrolRound::class, PatrolRoundPolicy::class);
+        Gate::policy(PostReport::class, PostReportPolicy::class);
         foreach ([SalaryComponent::class, PayrollRateSet::class, TerRate::class, Payslip::class, PayrollAdjustment::class] as $payrollModel) {
             Gate::policy($payrollModel, PayrollPolicy::class);
         }

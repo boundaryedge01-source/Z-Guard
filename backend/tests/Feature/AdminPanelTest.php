@@ -76,6 +76,11 @@ dataset('admin pages', [
     'kategori aset' => '/admin/asset-categories',
     'kategori pengeluaran' => '/admin/expenditure-categories',
     'anggaran' => '/admin/budgets',
+    'riwayat patroli' => '/admin/patrol-rounds',
+    'titik patroli' => '/admin/patrol-checkpoints',
+    'laporan pos' => '/admin/post-reports',
+    'permintaan barang' => '/admin/supply-requests',
+    'buat permintaan barang' => '/admin/supply-requests/create',
 ]);
 
 it('lets superadmin open every admin page', function (string $url) {

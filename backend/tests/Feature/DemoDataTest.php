@@ -1,7 +1,9 @@
 <?php
 
 use App\Domain\Ledger\ReportBuilder;
+use App\Enums\PatrolRoundStatus;
 use App\Enums\PayrollPeriodStatus;
+use App\Enums\PostReportStatus;
 use App\Enums\RequestStatus;
 use App\Models\Asset;
 use App\Models\AssetAssignment;
@@ -10,9 +12,14 @@ use App\Models\Expenditure;
 use App\Models\Holiday;
 use App\Models\Journal;
 use App\Models\Loan;
+use App\Models\PatrolCheckpoint;
+use App\Models\PatrolRound;
+use App\Models\PatrolScan;
 use App\Models\PayrollPeriod;
 use App\Models\Payslip;
+use App\Models\PostReport;
 use App\Models\Resignation;
+use App\Models\SupplyRequest;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DemoBusinessSeeder;
@@ -54,6 +61,20 @@ it('fills a fresh company with complete, balanced demo data', function () {
         ->and($approvedLoan?->installments()->count())->toBe(3)
         ->and(Resignation::query()->where('status', RequestStatus::Pending->value)->count())->toBe(1)
         ->and(User::query()->where('email', 'like', '%zguard%')->exists())->toBeFalse();
+
+    // Patroli dan laporan pos: titik QR, riwayat ronde (ada yang terlewat dan sebagian), temuan dengan
+    // perintah dan tindak lanjut, laporan paket, serta permintaan barang menunggu dan sudah dikirim.
+    $finding = PostReport::query()->where('kind', 'finding')->first();
+    expect(PatrolCheckpoint::query()->count())->toBe(7)
+        ->and(PatrolRound::query()->count())->toBeGreaterThan(10)
+        ->and(PatrolRound::query()->where('status', PatrolRoundStatus::Missed->value)->count())->toBeGreaterThanOrEqual(1)
+        ->and(PatrolRound::query()->where('status', PatrolRoundStatus::Partial->value)->count())->toBeGreaterThanOrEqual(1)
+        ->and(PatrolScan::query()->where('is_anomaly', true)->count())->toBe(1)
+        ->and($finding?->status)->toBe(PostReportStatus::InProgress)
+        ->and($finding?->replies()->pluck('kind')->map->value->all())->toBe(['command', 'follow_up'])
+        ->and(PostReport::query()->where('kind', 'info')->where('audience', 'all_post')->count())->toBe(1)
+        ->and(SupplyRequest::query()->where('status', RequestStatus::Pending->value)->count())->toBe(1)
+        ->and(SupplyRequest::query()->whereNotNull('shipped_at')->count())->toBe(1);
 });
 
 it('only completes companies that hold the demo accounts', function () {

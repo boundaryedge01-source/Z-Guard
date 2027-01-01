@@ -10,7 +10,7 @@ use Filament\Widgets\ChartWidget;
 
 class AttendanceTrendChart extends ChartWidget
 {
-    protected static ?int $sort = 3;
+    protected static ?int $sort = 5;
 
     protected ?string $heading = 'Tepat waktu dan terlambat, 30 hari terakhir';
 

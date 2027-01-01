@@ -9,6 +9,7 @@ use App\Filament\Resources\AttendanceCorrections\AttendanceCorrectionResource;
 use App\Filament\Resources\LeaveRequests\LeaveRequestResource;
 use App\Filament\Resources\OvertimeRequests\OvertimeRequestResource;
 use App\Filament\Resources\Resignations\ResignationResource;
+use App\Filament\Resources\SupplyRequests\SupplyRequestResource;
 use App\Models\LeaveRequest;
 use App\Models\User;
 use Filament\Support\Icons\Heroicon;
@@ -20,7 +21,7 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
  */
 class RequestStats extends StatsOverviewWidget
 {
-    protected static ?int $sort = 2;
+    protected static ?int $sort = 3;
 
     protected ?string $pollingInterval = '60s';
 
@@ -47,7 +48,8 @@ class RequestStats extends StatsOverviewWidget
             'Lembur' => OvertimeRequestResource::class,
             'Koreksi' => AttendanceCorrectionResource::class,
             'Resign' => ResignationResource::class,
-        ])->map(fn (string $resource): int => $resource::getEloquentQuery()->where('status', RequestStatus::Pending->value)->count());
+            'Barang' => SupplyRequestResource::class,
+        ])->filter(fn (string $resource): bool => $resource::requestType()->isEnabled())->map(fn (string $resource): int => $resource::getEloquentQuery()->where('status', RequestStatus::Pending->value)->count());
 
         $onLeaveToday = LeaveRequestResource::getEloquentQuery()
             ->where('status', RequestStatus::Approved->value)

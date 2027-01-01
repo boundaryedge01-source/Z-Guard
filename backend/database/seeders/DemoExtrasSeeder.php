@@ -18,7 +18,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Notification;
 
 /**
- * Pelengkap data peragaan: libur nasional, anggaran, kasbon, dan resign, supaya tidak ada menu yang kosong.
+ * Pelengkap data peragaan: libur nasional, anggaran, kasbon, resign, serta patroli dan laporan pos,
+ * supaya tidak ada menu yang kosong.
  * Aman dijalankan ulang (dipakai juga untuk melengkapi perusahaan peragaan yang sudah terisi).
  */
 class DemoExtrasSeeder extends Seeder
@@ -74,6 +75,7 @@ class DemoExtrasSeeder extends Seeder
         $this->budgets($today->year);
         $this->loans();
         $this->resignation($today);
+        $this->call(DemoPatrolSeeder::class);
 
         // Versi lama data peragaan memakai email dengan nama produk lama.
         User::query()->where('email', 'danru@zguard.local')->update(['email' => 'danru@zetakarya.co.id']);

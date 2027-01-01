@@ -10,6 +10,12 @@
     --zg-line: #e2e8f0;
     --zg-canvas: #f8fafc;
     --zg-accent: #b45309;
+    --zg-surface: #ffffff;
+    --zg-danger: #b91c1c;
+    --zg-danger-soft: #fef2f2;
+    --zg-ok: #047857;
+    --zg-ok-soft: #ecfdf5;
+    --zg-info: #1d4ed8;
 
     /* Sudut kecil: 6 px untuk kontrol, 8 px untuk kartu. */
     --radius-md: 4px;
@@ -190,4 +196,173 @@
 
 .zg-privacy-link a:hover {
     color: var(--primary-700);
+}
+
+/* ---------- Patroli: kartu titik dengan foto ---------- */
+.zg-patrol-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.zg-patrol-point {
+    border: 1px solid var(--zg-line);
+    border-radius: 8px;
+    background: var(--zg-surface);
+    overflow: hidden;
+}
+
+.zg-patrol-point.is-anomaly {
+    border-color: var(--zg-danger);
+}
+
+.zg-patrol-photo {
+    display: block;
+    aspect-ratio: 4 / 3;
+    background: var(--zg-canvas);
+}
+
+.zg-patrol-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.zg-patrol-photo-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--zg-muted);
+    font-size: 0.8125rem;
+    border-bottom: 1px dashed var(--zg-line);
+}
+
+.zg-patrol-body {
+    padding: 0.625rem 0.75rem 0.75rem;
+}
+
+.zg-patrol-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.zg-patrol-name {
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.zg-patrol-point.is-missing .zg-patrol-name {
+    color: var(--zg-muted);
+}
+
+.zg-patrol-meta {
+    color: var(--zg-muted);
+    font-size: 0.8125rem;
+    margin-top: 0.125rem;
+}
+
+.zg-patrol-note {
+    margin: 0.375rem 0 0;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+}
+
+.zg-tag {
+    flex-shrink: 0;
+    border-radius: 4px;
+    padding: 0.0625rem 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.zg-tag-ok {
+    background: var(--zg-ok-soft);
+    color: var(--zg-ok);
+}
+
+.zg-tag-danger {
+    background: var(--zg-danger-soft);
+    color: var(--zg-danger);
+}
+
+.zg-empty-note {
+    color: var(--zg-muted);
+    font-size: 0.875rem;
+}
+
+/* ---------- Laporan pos: riwayat perintah dan tindak lanjut ---------- */
+.zg-thread {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.75rem;
+}
+
+.zg-thread-item {
+    border-left: 3px solid var(--zg-line);
+    padding: 0.25rem 0 0.25rem 0.875rem;
+}
+
+.zg-thread-item.is-command {
+    border-left-color: var(--zg-danger);
+}
+
+.zg-thread-item.is-follow_up {
+    border-left-color: var(--zg-info);
+}
+
+.zg-thread-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+}
+
+.zg-thread-author {
+    font-weight: 600;
+    color: var(--zg-ink);
+}
+
+.zg-thread-kind {
+    font-weight: 600;
+}
+
+.zg-thread-item.is-command .zg-thread-kind {
+    color: var(--zg-danger);
+}
+
+.zg-thread-item.is-follow_up .zg-thread-kind {
+    color: var(--zg-info);
+}
+
+.zg-thread-time {
+    color: var(--zg-muted);
+}
+
+.zg-thread-body {
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    white-space: pre-line;
+}
+
+.zg-thread-photo {
+    display: inline-block;
+    margin-top: 0.5rem;
+}
+
+.zg-thread-photo img {
+    width: 180px;
+    height: 135px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--zg-line);
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\RequestType;
 use App\Http\Controllers\AssetLabelController;
+use App\Http\Controllers\PatrolQrController;
 use App\Http\Controllers\PayslipDocumentController;
 use App\Http\Controllers\RequestDocumentController;
 use App\Http\Controllers\SecureFileController;
@@ -38,6 +39,10 @@ Route::middleware([
         ->middleware(['tenant.accessible', 'auth', 'module:payroll', 'throttle:downloads'])
         ->whereNumber('payslip')
         ->name('payslips.pdf');
+
+    Route::get('admin/patrol-qr', PatrolQrController::class)
+        ->middleware(['tenant.accessible', 'auth', 'throttle:downloads'])
+        ->name('patrol.qr');
 
     Route::get('admin/asset-labels', AssetLabelController::class)
         ->middleware(['tenant.accessible', 'auth', 'module:assets', 'throttle:downloads'])
