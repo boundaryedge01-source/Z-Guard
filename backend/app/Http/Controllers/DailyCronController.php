@@ -17,7 +17,7 @@ class DailyCronController extends Controller
         $secret = (string) config('zguard.cron_secret');
         abort_if($secret === '' || ! hash_equals('Bearer '.$secret, (string) $request->header('Authorization')), 404);
 
-        $commands = ['tenants:run zguard:apply-resignations', 'zguard:audit-verify'];
+        $commands = ['tenants:run zguard:apply-resignations', 'tenants:run zguard:close-patrols', 'zguard:audit-verify'];
         // Penyusutan aset bulan sebelumnya hanya pada tanggal 1 (waktu aplikasi).
         if (now()->day === 1) {
             $commands[] = 'tenants:run zguard:depreciate';

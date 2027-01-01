@@ -23,13 +23,16 @@ class AttendancePhotoService
     private const JPEG_QUALITY = 70;
 
     /**
-     * Kecilkan selfie, beri watermark nama, waktu, dan koordinat, lalu simpan terenkripsi (AES-256-GCM) ke disk privat.
+     * Kecilkan foto (selfie absen atau foto titik patroli), beri watermark nama, waktu, dan koordinat, lalu simpan
+     * terenkripsi (AES-256-GCM) ke disk privat. Jenis: in, out, atau patrol.
      *
      * @return string path file di disk privat
      */
     public function store(UploadedFile $photo, Employee $employee, CarbonImmutable $takenAt, float $lat, float $lng, string $type): string
     {
-        $path = sprintf('attendance/%s/%s-%s.jpg', $takenAt->format('Y/m'), $type, Str::uuid());
+        // Foto patroli disimpan terpisah dari foto absen.
+        $folder = $type === 'patrol' ? 'patrol' : 'attendance';
+        $path = sprintf('%s/%s/%s-%s.jpg', $folder, $takenAt->format('Y/m'), $type, Str::uuid());
 
         // Tanpa ekstensi GD (mis. Vercel): selfie disimpan apa adanya, tetap terenkripsi. Waktu dan koordinat
         // tetap tercatat di data absensi dan tampil di web admin.
@@ -53,7 +56,11 @@ class AttendancePhotoService
             $rectangle->background('rgba(0, 0, 0, 0.55)');
         });
 
-        $label = $type === 'in' ? 'ABSEN MASUK' : 'ABSEN PULANG';
+        $label = match ($type) {
+            'in' => 'ABSEN MASUK',
+            'out' => 'ABSEN PULANG',
+            default => 'PATROLI',
+        };
         $lines = [
             sprintf('%s  %s (%s)', $label, $employee->name, $employee->nip),
             sprintf('%s WIB  |  %.6f, %.6f', $takenAt->format('d-m-Y H:i:s'), $lat, $lng),

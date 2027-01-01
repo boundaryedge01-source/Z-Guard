@@ -3,6 +3,7 @@
 namespace App\Domain\Attendance;
 
 use App\Domain\Leave\ApplyApprovedLeave;
+use App\Domain\Patrol\PatrolPlanner;
 use App\Enums\AttendanceStatus;
 use App\Models\Attendance;
 use App\Models\AttendanceRejection;
@@ -13,7 +14,10 @@ use Illuminate\Http\UploadedFile;
 
 class CheckInAction
 {
-    public function __construct(private AttendancePhotoService $photos) {}
+    public function __construct(
+        private AttendancePhotoService $photos,
+        private PatrolPlanner $patrols,
+    ) {}
 
     /**
      * Catat absen masuk. Waktu memakai jam server; lokasi dan radius divalidasi ulang di server.
@@ -89,7 +93,7 @@ class CheckInAction
         $lateMinutes = $now->greaterThan($window->start) ? (int) $window->start->diffInMinutes($now) : 0;
         $status = $lateMinutes > $shift->late_tolerance_minutes ? AttendanceStatus::Terlambat : AttendanceStatus::Hadir;
 
-        return Attendance::query()->create([
+        $attendance = Attendance::query()->create([
             'employee_id' => $employee->id,
             'work_date' => $window->workDate->toDateString(),
             'shift_id' => $shift->id,
@@ -105,6 +109,11 @@ class CheckInAction
             'late_minutes' => $lateMinutes,
             'device_info' => $deviceInfo,
         ]);
+
+        // Jadwal ronde patroli shift ini (aplikasi memasang pengingat dari jadwal ini).
+        $this->patrols->planFor($attendance);
+
+        return $attendance;
     }
 
     private function reject(Employee $employee, string $reason, float $lat, float $lng, ?int $distance, bool $isMock, ?string $deviceInfo): void

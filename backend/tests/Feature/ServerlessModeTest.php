@@ -40,7 +40,7 @@ it('renders asset QR codes as SVG without GD', function () {
 
 it('runs the daily tasks only with the cron secret', function () {
     config(['zguard.cron_secret' => 'rahasia-cron']);
-    Artisan::shouldReceive('call')->twice()->andReturn(0);
+    Artisan::shouldReceive('call')->times(3)->andReturn(0);
 
     $this->get('http://localhost/_cron/harian')->assertNotFound();
     $this->get('http://localhost/_cron/harian', ['Authorization' => 'Bearer salah'])->assertNotFound();
@@ -51,11 +51,11 @@ it('runs the daily tasks only with the cron secret', function () {
 
 it('adds depreciation to the daily tasks on the first of the month', function () {
     config(['zguard.cron_secret' => 'rahasia-cron']);
-    Artisan::shouldReceive('call')->times(3)->andReturn(0);
+    Artisan::shouldReceive('call')->times(4)->andReturn(0);
     $this->travelTo('2027-01-01 00:20:00');
 
     $this->get('http://localhost/_cron/harian', ['Authorization' => 'Bearer rahasia-cron'])
-        ->assertOk()->assertJsonCount(3, 'results');
+        ->assertOk()->assertJsonCount(4, 'results');
 });
 
 it('keeps the cron route closed when no secret is configured', function () {

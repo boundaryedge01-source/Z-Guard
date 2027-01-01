@@ -17,6 +17,12 @@ Schedule::command('tenants:run zguard:apply-resignations')
     ->withoutOverlapping()
     ->onOneServer();
 
+// Ronde patroli yang jamnya lewat ditandai sebagian/terlewat (daftar patroli juga memperbaruinya saat dibuka).
+Schedule::command('tenants:run zguard:close-patrols')
+    ->hourlyAt(5)
+    ->withoutOverlapping()
+    ->onOneServer();
+
 // Periksa keutuhan rantai log audit semua perusahaan; hasil gagal dicatat sebagai log kritis.
 Schedule::command('zguard:audit-verify')
     ->dailyAt('01:30')

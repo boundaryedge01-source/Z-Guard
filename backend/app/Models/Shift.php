@@ -31,7 +31,7 @@ class Shift extends Model
      */
     public function areas(): BelongsToMany
     {
-        return $this->belongsToMany(Area::class);
+        return $this->belongsToMany(Area::class)->withPivot('patrol_rounds');
     }
 
     /**

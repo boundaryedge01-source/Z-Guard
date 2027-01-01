@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\BrandingController;
 use App\Http\Controllers\Api\V1\HomeController;
 use App\Http\Controllers\Api\V1\LeaveController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\PatrolController;
 use App\Http\Controllers\Api\V1\PayslipController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\Requests\AttendanceCorrectionController;
@@ -57,6 +58,12 @@ Route::prefix('v1')->name('api.v1.')->middleware([
             ->middleware('throttle:attendance')
             ->name('attendances.check-out');
         Route::put('me/device-token', [NotificationController::class, 'deviceToken'])->name('me.device-token');
+
+        Route::get('patrol/today', [PatrolController::class, 'today'])->name('patrol.today');
+        Route::get('patrol/team', [PatrolController::class, 'team'])->name('patrol.team');
+        Route::post('patrol/scan', [PatrolController::class, 'scan'])->middleware('throttle:attendance')->name('patrol.scan');
+        Route::get('patrol/rounds/{id}', [PatrolController::class, 'round'])->whereNumber('id')->name('patrol.rounds.show');
+        Route::get('patrol/scans/{id}/photo', [PatrolController::class, 'photo'])->whereNumber('id')->name('patrol.scans.photo');
 
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::post('notifications/read', [NotificationController::class, 'markRead'])->name('notifications.read');

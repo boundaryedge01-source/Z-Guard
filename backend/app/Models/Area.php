@@ -49,7 +49,15 @@ class Area extends Model
      */
     public function shifts(): BelongsToMany
     {
-        return $this->belongsToMany(Shift::class);
+        return $this->belongsToMany(Shift::class)->withPivot('patrol_rounds');
+    }
+
+    /**
+     * @return HasMany<PatrolCheckpoint, $this>
+     */
+    public function checkpoints(): HasMany
+    {
+        return $this->hasMany(PatrolCheckpoint::class)->orderBy('sort_order')->orderBy('id');
     }
 
     /**
