@@ -14,7 +14,15 @@ Pakai proyek yang sama dengan Firebase (**altera-apk**).
 2. **Branding**
    - App name: `ALTERA`
    - User support email: email Anda
-   - Simpan.
+   - **App domain** (wajib agar aplikasi bisa diterbitkan):
+     - Application home page: `https://altera-solusi-indonesia.vercel.app`
+     - Application privacy policy link: `https://altera-solusi-indonesia.vercel.app/kebijakan-privasi`
+     - Application terms of service link: boleh dikosongkan.
+   - **Authorized domains**, klik **Add domain** dua kali:
+     - `altera-solusi-indonesia.vercel.app`
+     - `altera-solusi-indonesia-zeta.vercel.app`
+   - Developer contact information: email Anda.
+   - Klik **Save**.
 3. **Audience**
    - User type: **External**.
    - Klik **Publish app**, lalu **Confirm**. Status berubah menjadi *In production*.
@@ -90,3 +98,4 @@ APK tidak perlu dibangun ulang karena login Google memakai browser. Cukup pakai 
 | "Akun Google ini sudah tersambung ke akun lain" | Satu akun Google hanya untuk satu akun. Lepas dulu dari akun lama (admin: menu Keamanan). |
 | "Kode tidak cocok" saat memasang 2FA | Jam HP tidak otomatis. Buka Setelan → Tanggal & waktu → nyalakan **Otomatis**, lalu coba kode terbaru. |
 | `Access blocked: app has not completed verification` | Aplikasi masih *Testing*. Kembali ke langkah A.3 dan klik **Publish app**. |
+| Tombol **Publish app** abu-abu | Isian App domain di langkah A.2 (beranda, kebijakan privasi, authorized domains) belum lengkap. |
