@@ -145,6 +145,19 @@ Web ini terbuka di internet, jadi pegawai contoh tidak memakai password bawaan. 
 `ALTERA_PEGAWAI_PASSWORD` di secret `ALTERA_ENV` lalu jalankan ulang workflow **Deploy Vercel**. Akun yang passwordnya
 berubah harus login ulang di aplikasi.
 
+### Akun uji untuk partner (opsional)
+
+Buat secret GitHub terpisah **`ALTERA_REZA_PASSWORD`** (minimal 12 karakter, jangan password email atau password
+admin), lalu jalankan ulang **Deploy Vercel**. Dua akun dibuat dengan password itu:
+
+| Akses | Login | Peran |
+| --- | --- | --- |
+| Aplikasi HP | NIP `REZA01` | Satpam di area Head Office, atasan Danru `A0100` |
+| Web admin | `reza@altera.id` | Admin HR (login pertama meminta pemasangan 2FA) |
+
+Mengganti isi secret lalu deploy ulang akan mengganti password kedua akun. Setelah uji coba selesai, hapus secret itu
+dan nonaktifkan kedua akun dari web admin (Data Pegawai dan Admin & Akun). Deploy berikutnya tidak mengaktifkannya lagi.
+
 ## 6. APK Android
 
 1. Tab **Actions** → **Build APK** → **Run workflow**.

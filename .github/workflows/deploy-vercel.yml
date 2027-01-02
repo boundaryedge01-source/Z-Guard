@@ -29,6 +29,7 @@ jobs:
       FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
       GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
       GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
+      ALTERA_REZA_PASSWORD: ${{ secrets.ALTERA_REZA_PASSWORD }}
       VERCEL_TELEMETRY_DISABLED: "1"
     steps:
       - name: Periksa secret

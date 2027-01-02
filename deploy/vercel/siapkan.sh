@@ -64,6 +64,12 @@ else
     echo "Notifikasi Firebase: belum aktif (secret FCM_SERVICE_ACCOUNT kosong)"
 fi
 
+# Akun uji untuk partner (opsional): secret ALTERA_REZA_PASSWORD, terpisah dari ALTERA_ENV.
+if [ -n "${ALTERA_REZA_PASSWORD:-}" ]; then
+    [ "${#ALTERA_REZA_PASSWORD}" -ge 12 ] || fail "ALTERA_REZA_PASSWORD minimal 12 karakter."
+    mask "$ALTERA_REZA_PASSWORD"
+fi
+
 # "Lanjutkan dengan Google" (opsional). Klien OAuth tipe Web application dari Google Cloud console
 # (Google Auth Platform, Clients). Keduanya harus diisi; tanpa itu tombol Google disembunyikan.
 if [ -n "${GOOGLE_OAUTH_CLIENT_ID:-}" ] || [ -n "${GOOGLE_OAUTH_CLIENT_SECRET:-}" ]; then
@@ -206,6 +212,13 @@ pegawai_password="${ISI[ALTERA_PEGAWAI_PASSWORD]:-${ISI[ALTERA_ADMIN_PASSWORD]}}
 hasil="$(php artisan zguard:demo-password zeta --password="$pegawai_password")" \
     || fail "Gagal mengganti password pegawai contoh."
 echo "Password pegawai contoh: $(grep -o '[0-9]* akun diganti' <<< "$hasil")."
+if [ -n "${ALTERA_REZA_PASSWORD:-}" ]; then
+    php artisan zguard:akun-uji zeta --nama=Reza --nip=REZA01 --email=reza@altera.id \
+        --password="$ALTERA_REZA_PASSWORD" >/dev/null || fail "Gagal menyiapkan akun uji Pak Reza."
+    echo "Akun uji Pak Reza: siap (aplikasi NIP REZA01, web admin sebagai Admin HR)."
+else
+    echo "Akun uji Pak Reza: dilewati (secret ALTERA_REZA_PASSWORD kosong)."
+fi
 php artisan zguard:owner-create "${ISI[ZGUARD_OPERATOR_EMAIL]}" --name="${ISI[ZGUARD_OPERATOR_NAME]}" \
     --password="${ISI[ALTERA_OWNER_PASSWORD]}" >/dev/null
 echo "Akun pemilik siap."

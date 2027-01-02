@@ -79,6 +79,7 @@ SUPABASE_S3_KEY=kunciuji
 SUPABASE_S3_SECRET=rahasiauji
 EOF
 )"
+export ALTERA_REZA_PASSWORD="RahasiaReza12345"
 export ALTERA_ENV VERCEL_TOKEN="$TOKEN" VERCEL_API="http://127.0.0.1:$API_PORT" VERCEL_BIN="$UJI/vercel_tiruan.sh"
 export SUPABASE_DB_HOST_OVERRIDE=127.0.0.1 SUPABASE_DB_PORT_OVERRIDE="$PG_PORT" SUPABASE_URL_OVERRIDE=http://127.0.0.1:9000 SUPABASE_S3_ENDPOINT_OVERRIDE=http://127.0.0.1:9000
 export RUNNER_TEMP="$WORK/runner" GITHUB_ACTIONS="${GITHUB_ACTIONS:-true}"
@@ -92,7 +93,7 @@ key1="$(env_vercel | val DATA_ENCRYPTION_KEY)"
 cek "backend/.env dihapus setelah selesai" test ! -e "$ROOT/backend/.env"
 bersih() {
     # Tidak ada rahasia (dicari sebagai teks biasa) di luar baris ::add-mask::.
-    ! grep -v '::add-mask::' "$1" | grep -qF -e RahasiaPemilik123 -e 'Rahasia$Admin123' -e RahasiaDb123 -e rahasiauji \
+    ! grep -v '::add-mask::' "$1" | grep -qF -e RahasiaPemilik123 -e 'Rahasia$Admin123' -e RahasiaDb123 -e rahasiauji -e RahasiaReza12345 \
         -e pemilik@contoh.id -e "$key1"
 }
 cek "log tidak memuat password, email, atau kunci" bersih "$WORK/siapkan1.log"
@@ -162,6 +163,9 @@ cek "CSS panel dilayani" test "$(curl -s -o /dev/null -w '%{http_code}' "${zeta[
 cek "password bawaan pegawai contoh ditolak" test "$(curl -s -o /dev/null -w '%{http_code}' "${zeta[@]}" -H 'Accept: application/json' -d nip=A0225 -d password=password -d device_name=uji "$Z/api/v1/auth/login")" = 422
 token="$(curl -s "${zeta[@]}" -H 'Accept: application/json' -d nip=A0225 --data-urlencode 'password=Rahasia$Admin123' -d device_name=uji "$Z/api/v1/auth/login" | val token)"
 cek "login aplikasi pegawai" test -n "$token"
+cek "akun uji Pak Reza disiapkan" grep -q "Akun uji Pak Reza: siap" "$WORK/siapkan1.log"
+reza="$(curl -s "${zeta[@]}" -H 'Accept: application/json' -d nip=REZA01 -d password=RahasiaReza12345 -d device_name=uji "$Z/api/v1/auth/login" | val token)"
+cek "login aplikasi akun uji REZA01" test -n "$reza"
 python3 -c "import base64,sys; sys.stdout.buffer.write(base64.b64decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA='))" > "$WORK/foto.jpg"
 cek "unggah foto profil ke S3" test "$(curl -s -o /dev/null -w '%{http_code}' "${zeta[@]}" -H 'Accept: application/json' -H "Authorization: Bearer $token" -F photo=@"$WORK/foto.jpg" "$Z/api/v1/me/photo")" = 200
 stored="$(find "$WORK/s3/altera-privat/app/tenant_zeta/employees/photos" -type f | head -n 1)"
