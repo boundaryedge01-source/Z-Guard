@@ -146,7 +146,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.TENANT }}-${{ env.FORMAT }}-${{ github.run_number }}
+          name: ALTERA-${{ env.TENANT }}-${{ env.FORMAT }}-${{ github.run_number }}
           path: mobile/build/tenants/${{ env.TENANT }}/*
           if-no-files-found: error
           retention-days: 30
